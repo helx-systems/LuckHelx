@@ -22,9 +22,9 @@ export default function Toast({ toasts, onDismiss }: ToastProps) {
         <div key={toast.id} className={`toast-item ${toast.type}`}>
           <span style={{ display: 'flex' }}>
             {toast.type === 'success' ? (
-              <IconCheck size={18} color="#10b981" />
+              <IconCheck size={18} color="var(--accent-primary)" />
             ) : toast.type === 'error' ? (
-              <IconClose size={18} color="#ef4444" />
+              <IconClose size={18} color="var(--error)" />
             ) : (
               <IconInfo size={18} />
             )}

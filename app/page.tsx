@@ -401,7 +401,7 @@ export default function Home() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Hola de nuevo</h1>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Tareas</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
               Crea y completa tareas para ganar XP y desbloquear recompensas.
             </p>
@@ -486,7 +486,7 @@ export default function Home() {
           </div>
           <input
             type="text"
-            placeholder="Buscar tarea..."
+            placeholder="Buscar"
             aria-label="Buscar tarea"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -632,7 +632,7 @@ export default function Home() {
                     </span>
                     <span
                       className="ledger-status"
-                      style={{ color: 'var(--text-muted)', textTransform: 'uppercase' }}
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       {task.status}
                     </span>

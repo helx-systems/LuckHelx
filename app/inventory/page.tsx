@@ -130,7 +130,7 @@ export default function InventoryPage() {
       const credited =
         data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
       setSuccessMessage(
-        `¡Venta completada! +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
+        `Venta completada: +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
       );
       await load();
     } catch {
@@ -283,13 +283,13 @@ export default function InventoryPage() {
                   dropStats.luckRating === 'lucky'
                     ? 'rgba(34, 197, 94, 0.15)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'rgba(239, 68, 68, 0.15)'
+                      ? 'color-mix(in srgb, var(--error) 12%, transparent)'
                       : 'var(--bg-card)',
                 color:
                   dropStats.luckRating === 'lucky'
                     ? 'var(--accent-primary)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'var(--error, #ef4444)'
+                      ? 'color-mix(in srgb, var(--error) 70%, var(--text-main))'
                       : 'var(--text-muted)',
                 border: '1px solid var(--border)',
                 cursor: 'default',
@@ -361,7 +361,7 @@ export default function InventoryPage() {
 
             <input
               type="text"
-              placeholder="Buscar skin..."
+              placeholder="Buscar"
               aria-label="Buscar skin"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

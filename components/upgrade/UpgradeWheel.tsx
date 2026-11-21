@@ -36,6 +36,8 @@ export default function UpgradeWheel({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
+      // canvas no resuelve var(): se lee el token musgo del tema activo
+      const moss = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim();
       const width = canvas.width;
       const height = canvas.height;
       const cx = width / 2;
@@ -67,14 +69,11 @@ export default function UpgradeWheel({
         ctx.arc(cx, cy, radius - 2, startAngleRad, endAngleRad, false);
         ctx.closePath();
 
-        const greenGrad = ctx.createRadialGradient(cx, cy, radius * 0.3, cx, cy, radius);
-        greenGrad.addColorStop(0, '#10b981');
-        greenGrad.addColorStop(1, '#059669');
-        ctx.fillStyle = greenGrad;
+        ctx.fillStyle = moss;
         ctx.fill();
 
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = moss;
         ctx.stroke();
         ctx.restore();
       }
@@ -128,7 +127,7 @@ export default function UpgradeWheel({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 42px monospace';
-      ctx.fillStyle = '#10b981';
+      ctx.fillStyle = moss;
       ctx.fillText(calculation ? `${formatPercent(calculation.winPercentage)}%` : '—', cx, cy + 40);
       if (calculation) {
         ctx.font = '700 26px monospace';

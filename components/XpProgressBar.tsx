@@ -18,7 +18,7 @@ export default function XpProgressBar({ xp }: { xp: number }) {
           fontSize: '0.88rem',
         }}
       >
-        <span style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>
+        <span style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
           Nivel {currentLevel}
         </span>
         <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>

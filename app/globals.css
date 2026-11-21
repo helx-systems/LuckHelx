@@ -384,7 +384,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -516,7 +516,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -592,7 +592,7 @@ h1, h2, h3, h4 {
 
 .brand-title {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 600;
   font-family: var(--font-heading);
   white-space: nowrap;
   color: var(--text-main);
@@ -615,7 +615,7 @@ h1, h2, h3, h4 {
   padding: 0.35rem 0.75rem;
   border-radius: 6px;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
@@ -663,7 +663,7 @@ h1, h2, h3, h4 {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -929,7 +929,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .toast-item.error {
-  border-left-color: #b3452f;
+  border-left-color: var(--error);
 }
 
 @keyframes toastIn {
@@ -1139,7 +1139,7 @@ dialog.modal-backdrop::backdrop {
 .ledger-gutter {
   font-family: var(--font-mono);
   color: var(--accent-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Folio-style date/id column — mono, letter-spaced, deliberately quiet */
@@ -1202,7 +1202,7 @@ dialog.modal-backdrop::backdrop {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
   border-bottom: 3px double var(--accent-xp);
   padding-bottom: 0.15rem;
@@ -1542,7 +1542,7 @@ dialog.modal-backdrop::backdrop {
   margin: 0;
   font-family: var(--font-heading);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
   display: flex;
   align-items: center;
@@ -1557,7 +1557,7 @@ dialog.modal-backdrop::backdrop {
   background: color-mix(in srgb, var(--accent-xp) 12%, transparent);
   color: var(--accent-xp);
   border: 1px solid color-mix(in srgb, var(--accent-xp) 25%, transparent);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1579,9 +1579,10 @@ dialog.modal-backdrop::backdrop {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 4px;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+  /* error puro sobre su tinte 12% da 4,29:1 en claro; 70% error + 30% texto da >= 6:1 */
+  color: color-mix(in srgb, var(--error) 70%, var(--text-main));
   font-size: 0.85rem;
 }
 
@@ -1613,7 +1614,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-combatant-card.is-loser {
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: color-mix(in srgb, var(--error) 40%, transparent);
   opacity: 0.8;
 }
 
@@ -1667,7 +1668,7 @@ dialog.modal-backdrop::backdrop {
 .battle-combatant-value {
   font-family: var(--font-mono);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -1854,7 +1855,7 @@ dialog.modal-backdrop::backdrop {
   border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
@@ -1878,9 +1879,9 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-verdict-card.bot {
-  border-color: rgba(239, 68, 68, 0.35);
-  border-left-color: #ef4444;
-  background: rgba(239, 68, 68, 0.06);
+  border-color: color-mix(in srgb, var(--error) 35%, transparent);
+  border-left-color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, transparent);
 }
 
 .battle-verdict-card.tie {
@@ -1899,7 +1900,7 @@ dialog.modal-backdrop::backdrop {
   margin: 0;
   font-family: var(--font-heading);
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
 }
 
@@ -1985,7 +1986,7 @@ dialog.modal-backdrop::backdrop {
   border: 1px solid var(--border);
   font-size: 0.78rem;
   color: var(--text-muted);
-  font-style: italic;
+  border-left: 2px solid var(--divider-dash);
 }
 
 .battle-cost-summary {
@@ -2008,7 +2009,7 @@ dialog.modal-backdrop::backdrop {
 .battle-cost-val {
   font-family: var(--font-mono);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -2017,7 +2018,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-cost-val.unaffordable {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .battle-actions {
@@ -2060,8 +2061,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .inventory-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  border-color: var(--border-hover);
 }
 
 .inventory-card:active {
@@ -2446,7 +2446,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-size: 0.85rem;
 }
 .upg-value {
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-mono);
   display: inline-flex;
   align-items: center;
@@ -2539,7 +2539,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   position: absolute;
   right: 0.6rem;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
   pointer-events: none;
 }
@@ -2641,7 +2641,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .upg-price {
   display: inline-flex;
