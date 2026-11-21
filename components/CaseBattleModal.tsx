@@ -146,12 +146,14 @@ export default function CaseBattleModal({
     soundFX.playClick();
 
     try {
+      const operationId = crypto.randomUUID();
       const res = await fetch('/api/case-battle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chestId: chest.id,
           botId: selectedBot.id,
+          operationId,
         }),
       });
 
