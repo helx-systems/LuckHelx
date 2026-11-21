@@ -632,7 +632,7 @@ export default function Home() {
                     </span>
                     <span
                       className="ledger-status"
-                      style={{ color: 'var(--text-muted)', textTransform: 'uppercase' }}
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       {task.status}
                     </span>

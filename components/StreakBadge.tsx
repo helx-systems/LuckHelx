@@ -21,7 +21,7 @@ export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
         color: 'var(--accent-xp)',
         padding: '0.35rem 0.85rem',
         borderRadius: '4px',
-        fontWeight: 700,
+        fontWeight: 600,
         fontSize: '0.9rem',
       }}
       title="Días consecutivos activo completando tareas"
