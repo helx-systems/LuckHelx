@@ -193,6 +193,7 @@ function insertRow(db: Db, table: string, row: Record<string, unknown>): void {
       'winner',
       'xp_spent',
       'created_at',
+      'rounds_json',
     ],
     upgrades: [
       'id',

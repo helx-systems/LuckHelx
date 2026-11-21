@@ -358,4 +358,68 @@ describe('createTestDb', () => {
       expect(row.requires_key).toBe(1);
     });
   });
+
+  describe('case_battles.rounds_json', () => {
+    it('agrega rounds_json a una base vieja, es idempotente y deja filas viejas en NULL', () => {
+      const db = new Database(':memory:');
+      db.exec(`
+        CREATE TABLE rewards (
+          id TEXT PRIMARY KEY,
+          type TEXT NOT NULL CHECK (type IN ('shop', 'chest', 'chest_item')),
+          name TEXT NOT NULL,
+          xp_cost INTEGER NOT NULL CHECK (xp_cost > 0),
+          rarity TEXT CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
+          image TEXT,
+          rarity_color TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE case_battles (
+          id TEXT PRIMARY KEY,
+          chest_id TEXT NOT NULL REFERENCES rewards(id),
+          chest_name TEXT NOT NULL,
+          bot_id TEXT NOT NULL,
+          bot_name TEXT NOT NULL,
+          player_item_id TEXT NOT NULL,
+          player_item_name TEXT NOT NULL,
+          player_item_rarity TEXT,
+          player_item_image TEXT,
+          player_item_value REAL NOT NULL,
+          bot_item_id TEXT NOT NULL,
+          bot_item_name TEXT NOT NULL,
+          bot_item_rarity TEXT,
+          bot_item_image TEXT,
+          bot_item_value REAL NOT NULL,
+          winner TEXT NOT NULL CHECK (winner IN ('player', 'bot', 'tie')),
+          xp_spent INTEGER NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO rewards (id, type, name, xp_cost) VALUES ('c1', 'chest', 'Case A', 100);
+        INSERT INTO case_battles (
+          id, chest_id, chest_name, bot_id, bot_name,
+          player_item_id, player_item_name, player_item_rarity, player_item_image, player_item_value,
+          bot_item_id, bot_item_name, bot_item_rarity, bot_item_image, bot_item_value,
+          winner, xp_spent
+        ) VALUES (
+          'cb1', 'c1', 'Case A', 'bot-gaben', 'Lord Gaben',
+          'p1', 'Player Skin', 'common', null, 1.25,
+          'b1', 'Bot Skin', 'common', null, 0.75,
+          'player', 100
+        );
+      `);
+
+      initSchema(db);
+      expect(() => initSchema(db)).not.toThrow();
+
+      const cols = (db.prepare("PRAGMA table_info('case_battles')").all() as { name: string }[]).map(
+        (c) => c.name
+      );
+      expect(cols).toContain('rounds_json');
+
+      const row = db.prepare('SELECT id, rounds_json FROM case_battles WHERE id = ?').get('cb1') as {
+        id: string;
+        rounds_json: string | null;
+      };
+      expect(row.rounds_json).toBeNull();
+    });
+  });
 });
