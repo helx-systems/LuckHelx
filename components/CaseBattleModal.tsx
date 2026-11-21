@@ -57,7 +57,6 @@ interface CaseBattleModalProps {
   onBattleComplete?: () => void;
 }
 
-const BATTLE_SPIN_DURATION_MS = 5000;
 // Retardo de la fanfarria de victoria o derrota respecto del revelado (ver endBattleAudio).
 const JINGLE_DELAY_MS = 500;
 
@@ -87,6 +86,11 @@ export default function CaseBattleModal({
   onBattleComplete,
 }: CaseBattleModalProps) {
   const [selectedBot, setSelectedBot] = useState<CaseBattleBot>(BOTS[0]);
+  const [selectedRounds, setSelectedRounds] = useState<1 | 3 | 5>(3);
+  const [currentRoundIndex, setCurrentRoundIndex] = useState(0);
+  const [playerRunningTotal, setPlayerRunningTotal] = useState(0);
+  const [botRunningTotal, setBotRunningTotal] = useState(0);
+  const [spinDurationMs, setSpinDurationMs] = useState(3800);
   const [phase, setPhase] = useState<'idle' | 'spinning' | 'finished'>('idle');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -103,6 +107,8 @@ export default function CaseBattleModal({
 
   const playerViewportRef = useRef<HTMLDivElement>(null);
   const botViewportRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const rematchButtonRef = useRef<HTMLButtonElement>(null);
   const [cellWidth, setCellWidth] = useState(BATTLE_CELL_WIDTH);
 
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -116,7 +122,8 @@ export default function CaseBattleModal({
   const aliveRef = useRef(true);
 
   // keyCost llega ya resuelto por caja (effectiveKeyCostUnits): 0 en las que no usan llave.
-  const totalCost = chest.xp_cost + keyCost;
+  const costPerRound = chest.xp_cost + keyCost;
+  const totalCost = costPerRound * selectedRounds;
   const canAfford = userBalance >= totalCost;
 
   function stopAll() {
@@ -139,11 +146,18 @@ export default function CaseBattleModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (phase === 'finished') {
+      rematchButtonRef.current?.focus();
+    }
+  }, [phase]);
+
   async function startBattle() {
     if (!canAfford || loading || phase === 'spinning') return;
     setError('');
     setLoading(true);
     soundFX.playClick();
+    titleRef.current?.focus();
 
     try {
       const operationId = crypto.randomUUID();
@@ -154,6 +168,7 @@ export default function CaseBattleModal({
           chestId: chest.id,
           botId: selectedBot.id,
           operationId,
+          rounds: selectedRounds,
         }),
       });
 
@@ -174,75 +189,141 @@ export default function CaseBattleModal({
         : BATTLE_CELL_WIDTH;
       const pWidth = playerViewportRef.current?.clientWidth ?? 700;
       const bWidth = botViewportRef.current?.clientWidth ?? 700;
-
-      const pReel = buildReel(pool, result.playerItem.id, cw, pWidth);
-      const bReel = buildReel(pool, result.botItem.id, cw, bWidth);
-      reelsRef.current = { player: pReel, bot: bReel };
-      endedRef.current = false;
       setCellWidth(cw);
-      setPlayerReel(pReel.items);
-      setBotReel(bReel.items);
 
       const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       if (skip || prefersReduced) {
+        const lastRound = result.rounds[result.rounds.length - 1];
+        const pReel = buildReel(pool, lastRound.playerItem.id, cw, pWidth);
+        const bReel = buildReel(pool, lastRound.botItem.id, cw, bWidth);
+        reelsRef.current = { player: pReel, bot: bReel };
+        setPlayerReel(pReel.items);
+        setBotReel(bReel.items);
         setPlayerOffset(pReel.targetOffset);
         setBotOffset(bReel.targetOffset);
+        setCurrentRoundIndex(result.rounds.length - 1);
+        setPlayerRunningTotal(result.playerTotalUsd);
+        setBotRunningTotal(result.botTotalUsd);
         setPhase('finished');
         setLoading(false);
         // Diferido un tick: en dev, StrictMode monta, limpia y vuelve a montar, y en línea
         // sonaría dos veces. El cleanup cancela el primero.
-        timersRef.current.push(setTimeout(() => endBattleAudio(result), 0));
+        timersRef.current.push(
+          setTimeout(() => endBattleAudio(result, { noConfetti: prefersReduced }), 0)
+        );
         return;
       }
 
-      // Preparación (el botón sigue en "Preparando duelo..."): imágenes de ambas tiras y
-      // clips, con techo de 2 s.
+      // Preparación (el botón sigue en "Preparando duelo..."): imágenes de todas las rondas y clips
+      const allItemIds = new Set<string>();
+      for (const r of result.rounds) {
+        allItemIds.add(r.playerItem.id);
+        allItemIds.add(r.botItem.id);
+      }
+      const initialPReel = buildReel(pool, result.rounds[0].playerItem.id, cw, pWidth);
+      const initialBReel = buildReel(pool, result.rounds[0].botItem.id, cw, bWidth);
+      reelsRef.current = { player: initialPReel, bot: initialBReel };
+      setPlayerReel(initialPReel.items);
+      setBotReel(initialBReel.items);
+
       const urls = Array.from(
         new Set(
-          [...pReel.items, ...bReel.items].map((i) => i.image).filter((u): u is string => !!u)
+          [
+            ...pool.filter((i) => allItemIds.has(i.id)),
+            ...initialPReel.items,
+            ...initialBReel.items,
+          ]
+            .map((i) => i.image)
+            .filter((u): u is string => !!u)
         )
       );
       await prepareReelMedia(urls, REEL_PREPARE_CAP_MS);
       if (!aliveRef.current) return;
 
       let unlockPlayed = false;
-      const startSpin = () => {
+
+      const runRound = (roundIdx: number) => {
         if (!aliveRef.current || endedRef.current) return;
+        setCurrentRoundIndex(roundIdx);
+        const curRound = result.rounds[roundIdx];
+
+        const curPReel = buildReel(pool, curRound.playerItem.id, cw, pWidth);
+        const curBReel = buildReel(pool, curRound.botItem.id, cw, bWidth);
+        reelsRef.current = { player: curPReel, bot: curBReel };
+
+        const dur = roundIdx === 0 ? 3800 : 2400;
+        setSpinDurationMs(dur);
+        setPlayerReel(curPReel.items);
+        setBotReel(curBReel.items);
+        setPlayerOffset(0);
+        setBotOffset(0);
         setPhase('spinning');
         setLoading(false);
 
-        // Doble frame: el primero pinta las tiras en su posición inicial; la transición
-        // arranca en el segundo, junto con los ticks.
+        // Doble frame: el primero pinta las tiras en offset 0; la transición arranca en el segundo
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             if (!aliveRef.current || endedRef.current) return;
-            if (!unlockPlayed) soundFX.playCaseUnlock();
-            // Una sola tanda para los dos carretes: tienen la misma celda. Si el viewport
-            // del bot mide distinto, mandan los ticks del jugador.
+            if (roundIdx === 0 && !unlockPlayed) soundFX.playCaseUnlock();
             cancelTicksRef.current = soundFX.scheduleReelTicks(
-              reelTickTimes(BATTLE_SPIN_DURATION_MS, pReel)
+              reelTickTimes(dur, curPReel)
             );
-            setPlayerOffset(pReel.targetOffset);
-            setBotOffset(bReel.targetOffset);
+            setPlayerOffset(curPReel.targetOffset);
+            setBotOffset(curBReel.targetOffset);
           });
         });
 
         timersRef.current.push(
           setTimeout(() => {
-            setPhase('finished');
-            endBattleAudio(result);
-          }, BATTLE_SPIN_DURATION_MS + 120)
+            if (!aliveRef.current || endedRef.current) return;
+            cancelTicksRef.current?.();
+            cancelTicksRef.current = null;
+
+            // Al frenar el carrete: sube el marcador y suena playReveal
+            const rarities: string[] = [];
+            if (curRound.playerItem.rarity) rarities.push(curRound.playerItem.rarity);
+            if (curRound.botItem.rarity) rarities.push(curRound.botItem.rarity);
+            if (rarities.length > 0) {
+              soundFX.playReveal(highestRarity(rarities));
+            }
+
+            const roundsSoFar = result.rounds.slice(0, roundIdx + 1);
+            const pTotalCents = roundsSoFar.reduce(
+              (sum, r) => sum + Math.round(r.playerItem.valueUsd * 100),
+              0
+            );
+            const bTotalCents = roundsSoFar.reduce(
+              (sum, r) => sum + Math.round(r.botItem.valueUsd * 100),
+              0
+            );
+            setPlayerRunningTotal(pTotalCents / 100);
+            setBotRunningTotal(bTotalCents / 100);
+
+            if (roundIdx < result.rounds.length - 1) {
+              timersRef.current.push(
+                setTimeout(() => {
+                  runRound(roundIdx + 1);
+                }, 1000)
+              );
+            } else {
+              setPhase('finished');
+              endBattleAudio(result);
+            }
+          }, dur + 100)
         );
       };
 
-      // La arena sigue quieta mientras suena el desbloqueo; el giro espera su ventaja.
+      // Desbloqueo solo en la ronda 1
       stopUnlockRef.current = soundFX.playCaseUnlockClip();
       unlockPlayed = stopUnlockRef.current !== null;
-      if (unlockPlayed) timersRef.current.push(setTimeout(startSpin, REEL_UNLOCK_LEAD_MS));
-      else startSpin();
+      if (unlockPlayed) {
+        timersRef.current.push(setTimeout(() => runRound(0), REEL_UNLOCK_LEAD_MS));
+      } else {
+        runRound(0);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado');
       setLoading(false);
@@ -250,13 +331,10 @@ export default function CaseBattleModal({
     }
   }
 
-  function endBattleAudio(result: CaseBattleResult) {
+  function endBattleAudio(result: CaseBattleResult, opts?: { noConfetti?: boolean }) {
     if (endedRef.current) return;
     endedRef.current = true;
-    soundFX.playReveal(
-      highestRarity([result.playerItem.rarity, result.botItem.rarity].filter((r) => r !== null))
-    );
-    if (result.winner === 'player') setShowConfetti(true);
+    if (result.winner === 'player' && !opts?.noConfetti) setShowConfetti(true);
     // La fanfarria entra después del golpe del revelado (sus primeros ~0,5 s): juntos se
     // tapaban, y la derrota sonaba disonante contra él. stopAll y el cleanup limpian timersRef.
     timersRef.current.push(
@@ -272,9 +350,14 @@ export default function CaseBattleModal({
     setSkip(true);
     stopAll();
     const reels = reelsRef.current;
-    if (battleResult && reels) {
-      setPlayerOffset(reels.player.targetOffset);
-      setBotOffset(reels.bot.targetOffset);
+    if (battleResult) {
+      if (reels) {
+        setPlayerOffset(reels.player.targetOffset);
+        setBotOffset(reels.bot.targetOffset);
+      }
+      setCurrentRoundIndex(battleResult.rounds.length - 1);
+      setPlayerRunningTotal(battleResult.playerTotalUsd);
+      setBotRunningTotal(battleResult.botTotalUsd);
       setPhase('finished');
       endBattleAudio(battleResult);
     }
@@ -289,6 +372,10 @@ export default function CaseBattleModal({
     setShowConfetti(false);
     endedRef.current = false;
     setError('');
+    setCurrentRoundIndex(0);
+    setPlayerRunningTotal(0);
+    setBotRunningTotal(0);
+    setSpinDurationMs(3800);
   }
 
   return (
@@ -314,8 +401,14 @@ export default function CaseBattleModal({
               <IconSwords size={20} />
             </span>
             <div>
-              <h2 id="case-battle-modal-title" className="battle-title">
-                Case Battle 1v1
+              <h2
+                id="case-battle-modal-title"
+                ref={titleRef}
+                tabIndex={-1}
+                className="battle-title"
+                style={{ outline: 'none' }}
+              >
+                Case Battle {selectedRounds > 1 ? `${selectedRounds} Rondas` : '1v1'}
                 <span className="battle-tag">Winner Takes All</span>
               </h2>
               <p className="battle-subtitle">Duelo en tiempo real contra contrincante simulado</p>
@@ -324,7 +417,7 @@ export default function CaseBattleModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => (phase === 'spinning' ? handleSkip() : onClose())}
             className="btn"
             style={{
               padding: '0.4rem',
@@ -337,7 +430,7 @@ export default function CaseBattleModal({
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            aria-label="Cerrar modal"
+            aria-label={phase === 'spinning' ? 'Saltar animación' : 'Cerrar modal'}
           >
             <IconClose size={18} />
           </button>
@@ -346,6 +439,26 @@ export default function CaseBattleModal({
         {/* Modal Body */}
         <div className="battle-body">
           {error && <div className="battle-error-banner">{error}</div>}
+
+          {/* Marcador de Ronda y Totales Acumulados */}
+          {phase !== 'idle' && (
+            <div className="battle-round-marker">
+              <div className="battle-round-badge">
+                <IconSwords size={14} />
+                Ronda {currentRoundIndex + 1} de {battleResult?.rounds.length ?? selectedRounds}
+              </div>
+              <div className="battle-running-totals">
+                <div className="battle-total-col">
+                  <span className="battle-total-label">Tú (valor estimado):</span>
+                  <span className="battle-total-value">${playerRunningTotal.toFixed(2)} USD</span>
+                </div>
+                <div className="battle-total-col">
+                  <span className="battle-total-label">{selectedBot.name} (valor estimado):</span>
+                  <span className="battle-total-value">${botRunningTotal.toFixed(2)} USD</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Arena Visuals (Dual Vertical Stacked Reels) */}
           <div className="battle-arena">
@@ -370,9 +483,8 @@ export default function CaseBattleModal({
                 </div>
                 {phase === 'finished' && battleResult && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <SkinGradeBadge item={battleResult.playerItem} size="xs" />
                     <span className="battle-combatant-value">
-                      ${battleResult.playerItem.valueUsd.toFixed(2)} USD
+                      ${battleResult.playerTotalUsd.toFixed(2)} USD
                     </span>
                   </div>
                 )}
@@ -393,13 +505,12 @@ export default function CaseBattleModal({
                 {/* Track */}
                 <div
                   className="reel-track"
-                  // Los premios no se leen antes de frenar.
-                  aria-hidden={phase !== 'finished'}
+                  aria-hidden="true"
                   style={{
                     transform: `translateX(-${playerOffset}px)`,
                     transition:
                       phase === 'spinning' && !skip
-                        ? `transform ${BATTLE_SPIN_DURATION_MS}ms ${SPIN_EASING}`
+                        ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
                         : 'none',
                   }}
                 >
@@ -462,9 +573,8 @@ export default function CaseBattleModal({
                 </div>
                 {phase === 'finished' && battleResult && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <SkinGradeBadge item={battleResult.botItem} size="xs" />
                     <span className="battle-combatant-value">
-                      ${battleResult.botItem.valueUsd.toFixed(2)} USD
+                      ${battleResult.botTotalUsd.toFixed(2)} USD
                     </span>
                   </div>
                 )}
@@ -485,12 +595,12 @@ export default function CaseBattleModal({
                 {/* Track */}
                 <div
                   className="reel-track"
-                  aria-hidden={phase !== 'finished'}
+                  aria-hidden="true"
                   style={{
                     transform: `translateX(-${botOffset}px)`,
                     transition:
                       phase === 'spinning' && !skip
-                        ? `transform ${BATTLE_SPIN_DURATION_MS}ms ${SPIN_EASING}`
+                        ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
                         : 'none',
                   }}
                 >
@@ -534,7 +644,7 @@ export default function CaseBattleModal({
                       <h4>
                         {battleResult.isTiebreaker
                           ? 'Victoria en Muerte Súbita (Desempate 50/50)'
-                          : 'Victoria: Obtienes ambas piezas'}
+                          : `Victoria: Obtienes las ${battleResult.rounds.length * 2} piezas`}
                       </h4>
                     </>
                   ) : battleResult.winner === 'bot' ? (
@@ -543,44 +653,143 @@ export default function CaseBattleModal({
                       <h4>
                         {battleResult.isTiebreaker
                           ? 'Derrota en Muerte Súbita (Desempate 50/50)'
-                          : 'Derrota: El contrincante se lleva ambas piezas'}
+                          : `Derrota: El contrincante se lleva las ${battleResult.rounds.length * 2} piezas`}
                       </h4>
                     </>
                   ) : (
                     <>
                       <IconScale size={18} color="var(--text-muted)" />
-                      <h4>Empate: Cada participante conserva su drop</h4>
+                      <h4>Empate: Cada participante conserva sus drops</h4>
                     </>
                   )}
                 </div>
                 <p className="battle-verdict-desc">
                   {battleResult.winner === 'player'
                     ? battleResult.isTiebreaker
-                      ? `¡Desempate Coinflip 50/50 a tu favor! Ambas skins tenían valor equivalente ($${battleResult.playerItem.valueUsd.toFixed(
+                      ? `¡Desempate Coinflip 50/50 a tu favor! Ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
                           2
-                        )} USD), pero la tirada de muerte súbita te otorgó ambas piezas en tu inventario.`
-                      : `Tu skin superó la de ${selectedBot.name} en cotización ($${battleResult.playerItem.valueUsd.toFixed(
+                        )} USD), pero la tirada te otorgó las ${battleResult.rounds.length * 2} piezas en tu inventario.`
+                      : `Tu total superó al de ${selectedBot.name} en valor estimado ($${battleResult.playerTotalUsd.toFixed(
                           2
-                        )} vs $${battleResult.botItem.valueUsd.toFixed(2)} USD). Ambas piezas acreditadas en tu inventario.`
+                        )} vs $${battleResult.botTotalUsd.toFixed(2)} USD). Las ${battleResult.rounds.length * 2} piezas han sido acreditadas en tu inventario.`
                     : battleResult.winner === 'bot'
                       ? battleResult.isTiebreaker
-                        ? `Desempate Coinflip a favor de ${selectedBot.name}. Ambas piezas cotizaron en valor equivalente ($${battleResult.playerItem.valueUsd.toFixed(
+                        ? `Desempate Coinflip a favor de ${selectedBot.name}. Ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
                             2
                           )} USD), y el bot se llevó el pozo.`
-                        : `${selectedBot.name} obtuvo una skin de mayor cotización ($${battleResult.botItem.valueUsd.toFixed(
+                        : `${selectedBot.name} acumuló mayor valor estimado ($${battleResult.botTotalUsd.toFixed(
                             2
-                          )} vs $${battleResult.playerItem.valueUsd.toFixed(2)} USD). Costo debitado sin premio.`
-                      : `Ambas piezas cotizaron en valor equivalente ($${battleResult.playerItem.valueUsd.toFixed(
+                          )} vs $${battleResult.playerTotalUsd.toFixed(2)} USD). Costo debitado sin premio.`
+                      : `Ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
                           2
-                        )} USD). Conservas tu recompensa en el inventario.`}
+                        )} USD). Conservas tus recompensas en el inventario.`}
                 </p>
               </div>
             )}
           </div>
 
-          {/* Controls and Bot Selector (when idle) */}
+          {/* Grilla de 2N piezas en juego (resultado final) */}
+          {phase === 'finished' && battleResult && (
+            <div className="battle-results-loot">
+              <div className="battle-results-title">
+                Piezas en Juego ({battleResult.rounds.length * 2} piezas - valor estimado):
+              </div>
+              <div className="battle-items-grid">
+                {battleResult.rounds.flatMap((rnd) => [
+                  <div key={`r-${rnd.round}-player`} className="battle-result-item-card">
+                    {rnd.playerItem.image ? (
+                      <img
+                        src={rnd.playerItem.image}
+                        alt={rnd.playerItem.name}
+                        className="battle-result-item-img"
+                      />
+                    ) : (
+                      <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
+                    )}
+                    <div className="battle-result-item-info">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                          R{rnd.round} Tú:
+                        </span>
+                        <SkinGradeBadge item={rnd.playerItem} size="xs" />
+                      </div>
+                      <span className="battle-result-item-name" title={rnd.playerItem.name}>
+                        {rnd.playerItem.rarity === 'legendary'
+                          ? '★ Objeto especial'
+                          : rnd.playerItem.name}
+                      </span>
+                      <span className="battle-result-item-val">
+                        ${rnd.playerItem.valueUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  </div>,
+                  <div key={`r-${rnd.round}-bot`} className="battle-result-item-card">
+                    {rnd.botItem.image ? (
+                      <img
+                        src={rnd.botItem.image}
+                        alt={rnd.botItem.name}
+                        className="battle-result-item-img"
+                      />
+                    ) : (
+                      <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
+                    )}
+                    <div className="battle-result-item-info">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                          R{rnd.round} {selectedBot.name}:
+                        </span>
+                        <SkinGradeBadge item={rnd.botItem} size="xs" />
+                      </div>
+                      <span className="battle-result-item-name" title={rnd.botItem.name}>
+                        {rnd.botItem.rarity === 'legendary'
+                          ? '★ Objeto especial'
+                          : rnd.botItem.name}
+                      </span>
+                      <span className="battle-result-item-val">
+                        ${rnd.botItem.valueUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  </div>,
+                ])}
+              </div>
+            </div>
+          )}
+
+          {/* Controls and Selectors (when idle) */}
           {phase === 'idle' && (
             <div>
+              {/* Selector de Rondas */}
+              <div className="rounds-selector-group">
+                <h4
+                  style={{
+                    display: 'block',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.4rem',
+                  }}
+                >
+                  Número de Rondas:
+                </h4>
+                <div className="rounds-btn-row">
+                  {([1, 3, 5] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        soundFX.playClick();
+                        setSelectedRounds(r);
+                      }}
+                      aria-pressed={selectedRounds === r}
+                      className={`rounds-btn${selectedRounds === r ? ' is-active' : ''}`}
+                    >
+                      {r} {r === 1 ? 'ronda' : 'rondas'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Bot Selector */}
               <div style={{ marginBottom: '1.25rem' }}>
                 <div
@@ -627,7 +836,8 @@ export default function CaseBattleModal({
               <div className="battle-cost-summary">
                 <div>
                   <span className="battle-cost-label">
-                    Costo de Inscripción ({keyCost > 0 ? 'Cofre + Llave' : 'Cofre'}):
+                    Costo de Inscripción ({selectedRounds} {selectedRounds === 1 ? 'ronda' : 'rondas'}
+                    {keyCost > 0 ? ', cofre + llave' : ''}):
                   </span>
                   <span className="battle-cost-val">{formatXp(totalCost)} XP</span>
                 </div>
@@ -664,6 +874,7 @@ export default function CaseBattleModal({
                   Cerrar
                 </button>
                 <button
+                  ref={rematchButtonRef}
                   type="button"
                   onClick={resetForRematch}
                   className="btn btn-primary"
