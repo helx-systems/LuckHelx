@@ -2027,6 +2027,165 @@ dialog.modal-backdrop::backdrop {
   justify-content: flex-end;
 }
 
+/* Multi-round Battle Extensions (#11) */
+.rounds-selector-group {
+  margin-bottom: 1.25rem;
+}
+
+.rounds-btn-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.rounds-btn {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rounds-btn:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.rounds-btn[aria-pressed="true"],
+.rounds-btn.is-active {
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-card));
+  color: var(--accent-primary);
+}
+
+.battle-round-marker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 0.75rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-card) 80%, var(--bg));
+  border: 1px solid var(--border);
+}
+
+.battle-round-badge {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.battle-running-totals {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.battle-total-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.battle-total-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.battle-total-value {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-xp);
+}
+
+.battle-results-loot {
+  margin-top: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.battle-results-title {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.battle-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.battle-result-item-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.battle-result-item-img {
+  width: 40px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.battle-result-item-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.battle-result-item-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battle-result-item-val {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-xp);
+}
+
+@media (max-width: 480px) {
+  /* Dos columnas en 360 px cortan la insignia de grado ("GRADO MIL..."). */
+  .battle-items-grid {
+    grid-template-columns: 1fr;
+  }
+  .battle-round-marker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .battle-running-totals {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}
+
 /* ---- Inventario ---- */
 .inventory-grid {
   display: grid;

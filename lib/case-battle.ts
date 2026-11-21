@@ -82,6 +82,12 @@ export interface BattleItemResult {
   valueUsd: number;
 }
 
+export interface BattleRound {
+  round: number;
+  playerItem: BattleItemResult;
+  botItem: BattleItemResult;
+}
+
 export interface CaseBattleResult {
   battleId: string;
   chestId: string;
@@ -90,6 +96,9 @@ export interface CaseBattleResult {
   bot: CaseBattleBot;
   playerItem: BattleItemResult;
   botItem: BattleItemResult;
+  rounds: BattleRound[];
+  playerTotalUsd: number;
+  botTotalUsd: number;
   winner: BattleWinner;
   isTiebreaker?: boolean;
   xpSpent: number;
@@ -100,9 +109,12 @@ export interface ExecuteCaseBattleInput {
   chestId: string;
   botId?: string;
   operationId?: string;
+  rounds?: number;
   rand?: () => number;
   overridePlayerItem?: ChestItem;
   overrideBotItem?: ChestItem;
+  overridePlayerItems?: ChestItem[];
+  overrideBotItems?: ChestItem[];
   allowTie?: boolean;
 }
 
@@ -125,6 +137,7 @@ export interface CaseBattleRow {
   winner: BattleWinner;
   xp_spent: number;
   created_at: string;
+  rounds_json?: string | null;
 }
 
 export function listCaseBattles(db: Db, limit = 20): CaseBattleRow[] {
@@ -134,6 +147,18 @@ export function listCaseBattles(db: Db, limit = 20): CaseBattleRow[] {
 }
 
 export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBattleResult {
+  if (input.rounds !== undefined) {
+    if (
+      typeof input.rounds !== 'number' ||
+      !Number.isInteger(input.rounds) ||
+      input.rounds < 1 ||
+      input.rounds > 5
+    ) {
+      throw new Error('cantidad de rondas invalida (debe ser un entero entre 1 y 5)');
+    }
+  }
+  const roundsCount = input.rounds ?? 1;
+
   if (input.operationId) {
     const existing = db.prepare('SELECT * FROM case_battles WHERE id = ?').get(input.operationId) as
       | CaseBattleRow
@@ -149,32 +174,75 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
       };
       const chest = getRewardById(db, existing.chest_id);
 
+      let rounds: BattleRound[];
+      if (existing.rounds_json) {
+        // Sin catch: un rounds_json corrupto es un error de datos y tiene que verse.
+        rounds = JSON.parse(existing.rounds_json) as BattleRound[];
+      } else {
+        rounds = [
+          {
+            round: 1,
+            playerItem: {
+              id: existing.player_item_id,
+              name: existing.player_item_name,
+              rarity: existing.player_item_rarity,
+              image: existing.player_item_image,
+              rarityColor: null,
+              valueUsd: existing.player_item_value,
+            },
+            botItem: {
+              id: existing.bot_item_id,
+              name: existing.bot_item_name,
+              rarity: existing.bot_item_rarity,
+              image: existing.bot_item_image,
+              rarityColor: null,
+              valueUsd: existing.bot_item_value,
+            },
+          },
+        ];
+      }
+
+      const playerTotalCents = rounds.reduce(
+        (sum, r) => sum + Math.round(r.playerItem.valueUsd * 100),
+        0
+      );
+      const botTotalCents = rounds.reduce(
+        (sum, r) => sum + Math.round(r.botItem.valueUsd * 100),
+        0
+      );
+
+      const firstRound = rounds[0];
+      const playerItem = firstRound?.playerItem ?? {
+        id: existing.player_item_id,
+        name: existing.player_item_name,
+        rarity: existing.player_item_rarity,
+        image: existing.player_item_image,
+        rarityColor: null,
+        valueUsd: existing.player_item_value,
+      };
+      const botItem = firstRound?.botItem ?? {
+        id: existing.bot_item_id,
+        name: existing.bot_item_name,
+        rarity: existing.bot_item_rarity,
+        image: existing.bot_item_image,
+        rarityColor: null,
+        valueUsd: existing.bot_item_value,
+      };
+
       return {
         battleId: existing.id,
         chestId: existing.chest_id,
         chestName: existing.chest_name,
         chestImage: chest?.image ?? null,
         bot,
-        playerItem: {
-          id: existing.player_item_id,
-          name: existing.player_item_name,
-          rarity: existing.player_item_rarity,
-          image: existing.player_item_image,
-          rarityColor: null,
-          valueUsd: existing.player_item_value,
-        },
-        botItem: {
-          id: existing.bot_item_id,
-          name: existing.bot_item_name,
-          rarity: existing.bot_item_rarity,
-          image: existing.bot_item_image,
-          rarityColor: null,
-          valueUsd: existing.bot_item_value,
-        },
+        playerItem,
+        botItem,
+        rounds,
+        playerTotalUsd: playerTotalCents / 100,
+        botTotalUsd: botTotalCents / 100,
         winner: existing.winner,
-        // No se guarda: un ganador con valores iguales solo sale del desempate.
         isTiebreaker:
-          existing.winner !== 'tie' && existing.player_item_value === existing.bot_item_value,
+          existing.winner !== 'tie' && playerTotalCents === botTotalCents,
         xpSpent: existing.xp_spent,
         createdAt: existing.created_at,
       };
@@ -204,7 +272,8 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
   }
 
   const keyCost = effectiveKeyCostUnits(chest, getSaleEconomy(db).keyCostXpUnits);
-  const totalCost = chest.xp_cost + keyCost;
+  const costPerRound = chest.xp_cost + keyCost;
+  const totalCost = costPerRound * roundsCount;
 
   const poolItems: ChestItem[] = pool.map((r) => ({
     id: r.id,
@@ -227,27 +296,59 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
 
     incrementXpBalance(db, -totalCost);
 
-    // Pick items independently
-    const playerPicked = input.overridePlayerItem ?? pickChestItem(poolItems, input.rand);
-    const botPicked = input.overrideBotItem ?? pickChestItem(poolItems, input.rand);
+    const rounds: BattleRound[] = [];
+    let playerTotalCents = 0;
+    let botTotalCents = 0;
 
-    const playerRow = pool.find((r) => r.id === playerPicked.id) ?? pool[0];
-    const botRow = pool.find((r) => r.id === botPicked.id) ?? pool[0];
+    for (let r = 0; r < roundsCount; r++) {
+      const playerPicked =
+        input.overridePlayerItems?.[r] ??
+        input.overridePlayerItem ??
+        pickChestItem(poolItems, input.rand);
+      const botPicked =
+        input.overrideBotItems?.[r] ??
+        input.overrideBotItem ??
+        pickChestItem(poolItems, input.rand);
 
-    const playerValue = getBattleItemValue(db, playerRow.name, playerRow.rarity);
-    const botValue = getBattleItemValue(db, botRow.name, botRow.rarity);
+      const playerRow = pool.find((item) => item.id === playerPicked.id) ?? pool[0];
+      const botRow = pool.find((item) => item.id === botPicked.id) ?? pool[0];
+
+      const playerValue = getBattleItemValue(db, playerRow.name, playerRow.rarity);
+      const botValue = getBattleItemValue(db, botRow.name, botRow.rarity);
+
+      playerTotalCents += Math.round(playerValue * 100);
+      botTotalCents += Math.round(botValue * 100);
+
+      rounds.push({
+        round: r + 1,
+        playerItem: {
+          id: playerRow.id,
+          name: playerRow.name,
+          rarity: playerRow.rarity,
+          image: playerRow.image,
+          rarityColor: playerRow.rarity_color,
+          valueUsd: playerValue,
+        },
+        botItem: {
+          id: botRow.id,
+          name: botRow.name,
+          rarity: botRow.rarity,
+          image: botRow.image,
+          rarityColor: botRow.rarity_color,
+          valueUsd: botValue,
+        },
+      });
+    }
 
     let winner: BattleWinner;
     let isTiebreaker = false;
-    if (playerValue > botValue) {
+    if (playerTotalCents > botTotalCents) {
       winner = 'player';
-    } else if (botValue > playerValue) {
+    } else if (botTotalCents > playerTotalCents) {
       winner = 'bot';
     } else if (input.allowTie) {
       winner = 'tie';
     } else {
-      // Mecánica de Desempate Instantáneo (Sudden Death Coinflip estándar de páginas de apuestas CS2)
-      // En Case Battles "Winner Takes All", los empates insulsos están erradicados.
       const tieRoll = input.rand ? input.rand() : Math.random();
       winner = tieRoll < 0.5 ? 'player' : 'bot';
       isTiebreaker = true;
@@ -255,99 +356,109 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
 
     // Ledger Impact in `redemptions`
     if (winner === 'player') {
-      // 1. Player's won skin (primary cost)
       const victorySnapshot = isTiebreaker
         ? `${chest.name} (Case Battle - Victoria por Desempate)`
         : `${chest.name} (Case Battle)`;
-      const playerFloat = rollFloatForSkin(playerRow.name);
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        randomUUID(),
-        chest.id,
-        totalCost,
-        now,
-        victorySnapshot,
-        playerRow.id,
-        playerRow.name,
-        playerRow.rarity,
-        playerRow.image,
-        playerFloat
-      );
+      const botSnapshot = `Bot Loot: ${selectedBot.name} (Case Battle${isTiebreaker ? ' - Desempate' : ''})`;
 
-      // 2. Bot's skin awarded to player as spoils (xp_spent = 0)
-      const botFloat = rollFloatForSkin(botRow.name);
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        randomUUID(),
-        chest.id,
-        now,
-        `Bot Loot: ${selectedBot.name} (Case Battle${isTiebreaker ? ' - Desempate' : ''})`,
-        botRow.id,
-        botRow.name,
-        botRow.rarity,
-        botRow.image,
-        botFloat
-      );
+      for (const round of rounds) {
+        const playerFloat = rollFloatForSkin(round.playerItem.name);
+        db.prepare(
+          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          randomUUID(),
+          chest.id,
+          costPerRound,
+          now,
+          victorySnapshot,
+          round.playerItem.id,
+          round.playerItem.name,
+          round.playerItem.rarity,
+          round.playerItem.image,
+          playerFloat
+        );
+      }
+
+      for (const round of rounds) {
+        const botFloat = rollFloatForSkin(round.botItem.name);
+        db.prepare(
+          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
+           VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          randomUUID(),
+          chest.id,
+          now,
+          botSnapshot,
+          round.botItem.id,
+          round.botItem.name,
+          round.botItem.rarity,
+          round.botItem.image,
+          botFloat
+        );
+      }
     } else if (winner === 'bot') {
-      // Player lost both skins: record financial expense, but won_item_id = NULL
       const defeatSnapshot = isTiebreaker
         ? `${chest.name} (Case Battle - Derrota por Desempate vs ${selectedBot.name})`
         : `${chest.name} (Case Battle - Derrota vs ${selectedBot.name})`;
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL)`
-      ).run(randomUUID(), chest.id, totalCost, now, defeatSnapshot);
+
+      for (let r = 0; r < roundsCount; r++) {
+        db.prepare(
+          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
+           VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL)`
+        ).run(randomUUID(), chest.id, costPerRound, now, defeatSnapshot);
+      }
     } else {
-      // Tie: player retains their own rolled item
-      const tieFloat = rollFloatForSkin(playerRow.name);
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        randomUUID(),
-        chest.id,
-        totalCost,
-        now,
-        `${chest.name} (Case Battle - Empate)`,
-        playerRow.id,
-        playerRow.name,
-        playerRow.rarity,
-        playerRow.image,
-        tieFloat
-      );
+      for (const round of rounds) {
+        const tieFloat = rollFloatForSkin(round.playerItem.name);
+        db.prepare(
+          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          randomUUID(),
+          chest.id,
+          costPerRound,
+          now,
+          `${chest.name} (Case Battle - Empate)`,
+          round.playerItem.id,
+          round.playerItem.name,
+          round.playerItem.rarity,
+          round.playerItem.image,
+          tieFloat
+        );
+      }
     }
 
-    // Record battle history in `case_battles`
+    const firstRound = rounds[0];
+    const roundsJson = JSON.stringify(rounds);
+
     db.prepare(
       `INSERT INTO case_battles (
         id, chest_id, chest_name, bot_id, bot_name,
         player_item_id, player_item_name, player_item_rarity, player_item_image, player_item_value,
         bot_item_id, bot_item_name, bot_item_rarity, bot_item_image, bot_item_value,
-        winner, xp_spent, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        winner, xp_spent, created_at, rounds_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       battleId,
       chest.id,
       chest.name,
       selectedBot.id,
       selectedBot.name,
-      playerRow.id,
-      playerRow.name,
-      playerRow.rarity,
-      playerRow.image,
-      playerValue,
-      botRow.id,
-      botRow.name,
-      botRow.rarity,
-      botRow.image,
-      botValue,
+      firstRound.playerItem.id,
+      firstRound.playerItem.name,
+      firstRound.playerItem.rarity,
+      firstRound.playerItem.image,
+      firstRound.playerItem.valueUsd,
+      firstRound.botItem.id,
+      firstRound.botItem.name,
+      firstRound.botItem.rarity,
+      firstRound.botItem.image,
+      firstRound.botItem.valueUsd,
       winner,
       totalCost,
-      now
+      now,
+      roundsJson
     );
 
     battleResult = {
@@ -356,22 +467,11 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
       chestName: chest.name,
       chestImage: chest.image ?? null,
       bot: selectedBot,
-      playerItem: {
-        id: playerRow.id,
-        name: playerRow.name,
-        rarity: playerRow.rarity,
-        image: playerRow.image,
-        rarityColor: playerRow.rarity_color,
-        valueUsd: playerValue,
-      },
-      botItem: {
-        id: botRow.id,
-        name: botRow.name,
-        rarity: botRow.rarity,
-        image: botRow.image,
-        rarityColor: botRow.rarity_color,
-        valueUsd: botValue,
-      },
+      playerItem: firstRound.playerItem,
+      botItem: firstRound.botItem,
+      rounds,
+      playerTotalUsd: playerTotalCents / 100,
+      botTotalUsd: botTotalCents / 100,
       winner,
       isTiebreaker,
       xpSpent: totalCost,

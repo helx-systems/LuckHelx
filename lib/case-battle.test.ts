@@ -322,4 +322,215 @@ describe('case-battle domain', () => {
     const battle = listCaseBattles(db)[0];
     expect(battle.xp_spent).toBe(chest.xp_cost);
   });
+
+  describe('multi-round battles (#11)', () => {
+    it('N=3 victoria del jugador: descuenta 3x costo, genera 2N filas de redemptions y rounds_json con 3 elementos', () => {
+      const { db, chest, legendarySkin, commonSkin } = setupTestScenario();
+      const initialBalance = getXpBalance(db);
+      const costPerRound = chest.xp_cost + 249;
+
+      const result = executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-clucky',
+        rounds: 3,
+        overridePlayerItem: {
+          id: legendarySkin.id,
+          name: legendarySkin.name,
+          rarity: 'legendary',
+        },
+        overrideBotItem: {
+          id: commonSkin.id,
+          name: commonSkin.name,
+          rarity: 'common',
+        },
+      });
+
+      expect(result.winner).toBe('player');
+      expect(result.rounds).toHaveLength(3);
+      expect(result.xpSpent).toBe(costPerRound * 3);
+      expect(getXpBalance(db)).toBe(initialBalance - result.xpSpent);
+
+      // Totales
+      expect(result.playerTotalUsd).toBe(1200.0 * 3);
+      expect(result.botTotalUsd).toBe(0.45 * 3);
+
+      // Compatibilidad ronda 1
+      expect(result.playerItem.id).toBe(legendarySkin.id);
+      expect(result.botItem.id).toBe(commonSkin.id);
+
+      // 2N = 6 filas en redemptions (3 propias con xp_spent = costo ronda, 3 botín con xp_spent = 0)
+      const redemptions = db
+        .prepare('SELECT id, xp_spent, won_item_id FROM redemptions')
+        .all() as Array<{ id: string; xp_spent: number; won_item_id: string | null }>;
+      expect(redemptions).toHaveLength(6);
+
+      const playerRedemptions = redemptions.filter((r) => r.won_item_id === legendarySkin.id);
+      const botRedemptions = redemptions.filter((r) => r.won_item_id === commonSkin.id);
+      expect(playerRedemptions).toHaveLength(3);
+      expect(botRedemptions).toHaveLength(3);
+
+      for (const r of playerRedemptions) {
+        expect(r.xp_spent).toBe(costPerRound);
+      }
+      for (const r of botRedemptions) {
+        expect(r.xp_spent).toBe(0);
+      }
+
+      // rounds_json en case_battles
+      const battles = listCaseBattles(db);
+      expect(battles).toHaveLength(1);
+      expect(battles[0].rounds_json).toBeTruthy();
+      const storedRounds = JSON.parse(battles[0].rounds_json as string);
+      expect(storedRounds).toHaveLength(3);
+      expect(storedRounds[0].round).toBe(1);
+      expect(storedRounds[1].round).toBe(2);
+      expect(storedRounds[2].round).toBe(3);
+    });
+
+    it('N=3 derrota del jugador: descuenta 3x costo, genera N filas con won_item_id NULL', () => {
+      const { db, chest, legendarySkin, commonSkin } = setupTestScenario();
+      const initialBalance = getXpBalance(db);
+      const costPerRound = chest.xp_cost + 249;
+
+      const result = executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-gaben',
+        rounds: 3,
+        overridePlayerItem: {
+          id: commonSkin.id,
+          name: commonSkin.name,
+          rarity: 'common',
+        },
+        overrideBotItem: {
+          id: legendarySkin.id,
+          name: legendarySkin.name,
+          rarity: 'legendary',
+        },
+      });
+
+      expect(result.winner).toBe('bot');
+      expect(result.rounds).toHaveLength(3);
+      expect(getXpBalance(db)).toBe(initialBalance - costPerRound * 3);
+
+      // N = 3 filas en redemptions con won_item_id NULL y xp_spent = costo ronda
+      const redemptions = db
+        .prepare('SELECT id, xp_spent, won_item_id FROM redemptions')
+        .all() as Array<{ id: string; xp_spent: number; won_item_id: string | null }>;
+      expect(redemptions).toHaveLength(3);
+      for (const r of redemptions) {
+        expect(r.won_item_id).toBeNull();
+        expect(r.xp_spent).toBe(costPerRound);
+      }
+
+      // 0 skins en inventario
+      expect(listInventory(db)).toHaveLength(0);
+    });
+
+    it('empate en centavos resuelto por desempate 50/50 e idempotencia con rounds_json', () => {
+      const { db, chest, commonSkin } = setupTestScenario();
+      const initialBalance = getXpBalance(db);
+      const costPerRound = chest.xp_cost + 249;
+      const opId = 'multi-round-tie-op';
+
+      // rand < 0.5 da victoria al jugador en el tiebreaker
+      const result = executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-neo',
+        rounds: 3,
+        operationId: opId,
+        rand: () => 0.2,
+        overridePlayerItem: {
+          id: commonSkin.id,
+          name: commonSkin.name,
+          rarity: 'common',
+        },
+        overrideBotItem: {
+          id: commonSkin.id,
+          name: commonSkin.name,
+          rarity: 'common',
+        },
+      });
+
+      expect(result.winner).toBe('player');
+      expect(result.isTiebreaker).toBe(true);
+      expect(result.playerTotalUsd).toBe(result.botTotalUsd);
+      expect(result.rounds).toHaveLength(3);
+
+      const balanceAfter = getXpBalance(db);
+      expect(balanceAfter).toBe(initialBalance - costPerRound * 3);
+
+      // Replay por operationId
+      const replay = executeCaseBattle(db, {
+        chestId: chest.id,
+        operationId: opId,
+      });
+
+      expect(replay.battleId).toBe(opId);
+      expect(replay.winner).toBe('player');
+      expect(replay.isTiebreaker).toBe(true);
+      expect(replay.rounds).toHaveLength(3);
+      expect(replay.playerTotalUsd).toBe(result.playerTotalUsd);
+      expect(replay.botTotalUsd).toBe(result.botTotalUsd);
+      expect(getXpBalance(db)).toBe(balanceAfter); // no cobra de nuevo
+    });
+
+    it('saldo insuficiente para N rondas no cobra ni escribe filas', () => {
+      const { db, chest } = setupTestScenario();
+      // Saldo suficiente para 1 ronda (449), pero insuficiente para 3 rondas (1347)
+      db.prepare('UPDATE meta SET value = ? WHERE key = ?').run('1000', 'xp_balance');
+
+      expect(() => {
+        executeCaseBattle(db, {
+          chestId: chest.id,
+          rounds: 3,
+        });
+      }).toThrow(/XP insuficiente/);
+
+      expect(getXpBalance(db)).toBe(1000);
+      expect(listCaseBattles(db)).toHaveLength(0);
+      expect(db.prepare('SELECT COUNT(*) as c FROM redemptions').get()).toEqual({ c: 0 });
+    });
+
+    it('validacion de rounds en executeCaseBattle: rechaza 0, 6, 2.5 y string, asume 1 si falta', () => {
+      const { db, chest } = setupTestScenario();
+      const costPerRound = chest.xp_cost + 249;
+
+      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: 0 })).toThrow(
+        /cantidad de rondas invalida/
+      );
+      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: 6 })).toThrow(
+        /cantidad de rondas invalida/
+      );
+      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: 2.5 })).toThrow(
+        /cantidad de rondas invalida/
+      );
+      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: '3' as unknown as number })).toThrow(
+        /cantidad de rondas invalida/
+      );
+
+      // Sin rounds asume 1
+      const defaultRun = executeCaseBattle(db, { chestId: chest.id });
+      expect(defaultRun.rounds).toHaveLength(1);
+      expect(defaultRun.xpSpent).toBe(costPerRound);
+    });
+
+    it('validacion de rounds en POST /api/case-battle devuelve 400', async () => {
+      const { POST } = await import('@/app/api/case-battle/route');
+
+      for (const invalidRounds of [0, 6, 2.5, '3']) {
+        const req = new Request('http://localhost/api/case-battle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chestId: 'some-chest',
+            rounds: invalidRounds,
+          }),
+        });
+        const res = await POST(req);
+        expect(res.status).toBe(400);
+        const data = await res.json();
+        expect(data.error).toMatch(/cantidad de rondas invalida/);
+      }
+    });
+  });
 });
