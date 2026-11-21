@@ -283,13 +283,13 @@ export default function InventoryPage() {
                   dropStats.luckRating === 'lucky'
                     ? 'rgba(34, 197, 94, 0.15)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'rgba(239, 68, 68, 0.15)'
+                      ? 'color-mix(in srgb, var(--error) 12%, transparent)'
                       : 'var(--bg-card)',
                 color:
                   dropStats.luckRating === 'lucky'
                     ? 'var(--accent-primary)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'var(--error, #ef4444)'
+                      ? 'color-mix(in srgb, var(--error) 70%, var(--text-main))'
                       : 'var(--text-muted)',
                 border: '1px solid var(--border)',
                 cursor: 'default',

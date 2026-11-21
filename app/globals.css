@@ -929,7 +929,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .toast-item.error {
-  border-left-color: #b3452f;
+  border-left-color: var(--error);
 }
 
 @keyframes toastIn {
@@ -1579,9 +1579,10 @@ dialog.modal-backdrop::backdrop {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 4px;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+  /* error puro sobre su tinte 12% da 4,29:1 en claro; 70% error + 30% texto da >= 6:1 */
+  color: color-mix(in srgb, var(--error) 70%, var(--text-main));
   font-size: 0.85rem;
 }
 
@@ -1613,7 +1614,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-combatant-card.is-loser {
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: color-mix(in srgb, var(--error) 40%, transparent);
   opacity: 0.8;
 }
 
@@ -1878,9 +1879,9 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-verdict-card.bot {
-  border-color: rgba(239, 68, 68, 0.35);
-  border-left-color: #ef4444;
-  background: rgba(239, 68, 68, 0.06);
+  border-color: color-mix(in srgb, var(--error) 35%, transparent);
+  border-left-color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, transparent);
 }
 
 .battle-verdict-card.tie {
@@ -2017,7 +2018,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-cost-val.unaffordable {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .battle-actions {

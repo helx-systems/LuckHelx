@@ -10,10 +10,10 @@ interface ActivityHeatmapProps {
 
 const LEVEL_COLORS = [
   'var(--border)', // Level 0: no tasks
-  'rgba(34, 197, 94, 0.35)', // Level 1: 1 task
-  'rgba(34, 197, 94, 0.60)', // Level 2: 2-3 tasks
-  'rgba(34, 197, 94, 0.85)', // Level 3: 4-5 tasks
-  '#22c55e', // Level 4: 6+ tasks
+  'color-mix(in srgb, var(--accent-primary) 30%, transparent)', // Level 1: 1 task
+  'color-mix(in srgb, var(--accent-primary) 55%, transparent)', // Level 2: 2-3 tasks
+  'color-mix(in srgb, var(--accent-primary) 80%, transparent)', // Level 3: 4-5 tasks
+  'var(--accent-primary)', // Level 4: 6+ tasks
 ];
 
 const DAYS_OF_WEEK = ['L', '', 'M', '', 'V', '', 'D'];
@@ -64,7 +64,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
         }}
       >
         <div>
-          <h3 style={{ fontSize: '1rem', margin: 0, fontWeight: 600 }}>Constancia y Hábitos</h3>
+          <h3 style={{ fontSize: '1rem', margin: 0, fontWeight: 600 }}>Constancia y hábitos</h3>
           <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             {data.totalCompletedInRange}{' '}
             {data.totalCompletedInRange === 1 ? 'tarea completada' : 'tareas completadas'}{' '}
@@ -124,7 +124,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                 style={{
                   position: 'absolute',
                   left: `${m.weekIndex * (CELL_SIZE + CELL_GAP)}px`,
-                  fontSize: '10px',
+                  fontSize: '11px',
                   lineHeight: '12px',
                   color: 'var(--text-muted)',
                   fontFamily: 'var(--font-mono)',
@@ -154,7 +154,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                   key={idx}
                   style={{
                     height: `${CELL_SIZE}px`,
-                    fontSize: '9px',
+                    fontSize: '11px',
                     lineHeight: `${CELL_SIZE}px`,
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--text-muted)',

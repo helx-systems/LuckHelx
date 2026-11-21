@@ -537,7 +537,7 @@ export default function CaseBattleModal({
                     </>
                   ) : battleResult.winner === 'bot' ? (
                     <>
-                      <IconClose size={18} color="#ef4444" />
+                      <IconClose size={18} color="var(--error)" />
                       <h4>
                         {battleResult.isTiebreaker
                           ? 'Derrota en Muerte Súbita (Desempate 50/50)'
