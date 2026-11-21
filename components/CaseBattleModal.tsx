@@ -108,6 +108,8 @@ export default function CaseBattleModal({
   const playerViewportRef = useRef<HTMLDivElement>(null);
   const botViewportRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const rematchPendingRef = useRef(false);
   const rematchButtonRef = useRef<HTMLButtonElement>(null);
   const [cellWidth, setCellWidth] = useState(BATTLE_CELL_WIDTH);
 
@@ -149,6 +151,10 @@ export default function CaseBattleModal({
   useEffect(() => {
     if (phase === 'finished') {
       rematchButtonRef.current?.focus();
+    } else if (phase === 'idle' && rematchPendingRef.current) {
+      // Revancha desmonta su propio boton: el foco pasa a "Iniciar Duelo".
+      rematchPendingRef.current = false;
+      startButtonRef.current?.focus();
     }
   }, [phase]);
 
@@ -364,6 +370,7 @@ export default function CaseBattleModal({
   }
 
   function resetForRematch() {
+    rematchPendingRef.current = true;
     setPhase('idle');
     setBattleResult(null);
     setPlayerOffset(0);
@@ -707,7 +714,7 @@ export default function CaseBattleModal({
                       <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
                     )}
                     <div className="battle-result-item-info">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                           R{rnd.round} Tú:
                         </span>
@@ -734,7 +741,7 @@ export default function CaseBattleModal({
                       <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
                     )}
                     <div className="battle-result-item-info">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                           R{rnd.round} {selectedBot.name}:
                         </span>
@@ -902,6 +909,7 @@ export default function CaseBattleModal({
 
                 <button
                   type="button"
+                  ref={startButtonRef}
                   onClick={startBattle}
                   disabled={!canAfford || loading}
                   className="btn btn-primary"

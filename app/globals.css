@@ -2169,6 +2169,10 @@ dialog.modal-backdrop::backdrop {
 }
 
 @media (max-width: 480px) {
+  /* Dos columnas en 360 px cortan la insignia de grado ("GRADO MIL..."). */
+  .battle-items-grid {
+    grid-template-columns: 1fr;
+  }
   .battle-round-marker {
     flex-direction: column;
     align-items: flex-start;

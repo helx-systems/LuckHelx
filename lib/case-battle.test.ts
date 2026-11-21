@@ -504,7 +504,7 @@ describe('case-battle domain', () => {
       expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: 2.5 })).toThrow(
         /cantidad de rondas invalida/
       );
-      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: '3' as any })).toThrow(
+      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: '3' as unknown as number })).toThrow(
         /cantidad de rondas invalida/
       );
 

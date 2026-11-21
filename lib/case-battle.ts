@@ -176,11 +176,8 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
 
       let rounds: BattleRound[];
       if (existing.rounds_json) {
-        try {
-          rounds = JSON.parse(existing.rounds_json) as BattleRound[];
-        } catch {
-          rounds = [];
-        }
+        // Sin catch: un rounds_json corrupto es un error de datos y tiene que verse.
+        rounds = JSON.parse(existing.rounds_json) as BattleRound[];
       } else {
         rounds = [
           {
