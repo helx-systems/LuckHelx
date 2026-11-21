@@ -432,7 +432,8 @@ export default function InventoryPage() {
                       border: 0,
                       padding: 0,
                       color: 'inherit',
-                      font: 'inherit',
+                      fontFamily: 'inherit',
+                      lineHeight: 'inherit',
                       fontSize: '0.86rem',
                       cursor: 'pointer',
                     }}

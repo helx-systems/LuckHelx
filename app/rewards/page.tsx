@@ -44,6 +44,7 @@ import { getCs2Grade } from '@/lib/cs2-grade';
 import { chestTierOdds, type Rarity, type TierOdds } from '@/lib/rewards';
 import { effectiveKeyCostUnits } from '@/lib/settings-store';
 import { soundFX } from '@/lib/sound';
+import { shouldElementBeInert } from '@/lib/stage-inert';
 import { calculateStreakFromDates } from '@/lib/streak';
 import { formatXp, parseXpInput, XP_SCALE } from '@/lib/xp';
 
@@ -203,27 +204,47 @@ export default function RewardsPage() {
 
   // Mientras el escenario esta abierto, el foco entra a el y el resto de la pagina queda
   // inert (sin Tab ni lector). El escenario nunca se marca: su region aria-live tiene que
-  // seguir anunciando el premio. Los toasts tampoco: sus avisos tienen que oirse. Al cerrar se
-  // quita inert y recien ahi el foco vuelve a la tarjeta: un elemento inert no lo recibe.
+  // seguir anunciando el premio. Los toasts tampoco: sus avisos tienen que oirse. Nodos con
+  // role="alert" tampoco van inert. Al cerrar se quita inert y recien ahi el foco vuelve
+  // a la tarjeta: un elemento inert no lo recibe.
   const stageOpen = !!opening;
   useEffect(() => {
     const stage = stageRef.current;
     if (!stageOpen || !stage) return;
     const main = stage.parentElement;
-    const others = [
-      ...Array.from(main?.children ?? []),
-      ...Array.from(main?.parentElement?.children ?? []),
-    ].filter(
-      (el): el is HTMLElement =>
-        el instanceof HTMLElement &&
-        el !== stage &&
-        el !== main &&
-        !el.classList.contains('toast-container')
-    );
-    for (const el of others) el.toggleAttribute('inert', true);
+    const parent = main?.parentElement;
+
+    const inertElements = new Set<HTMLElement>();
+
+    const applyInert = () => {
+      const candidates = [
+        ...Array.from(main?.children ?? []),
+        ...Array.from(parent?.children ?? []),
+      ];
+      for (const el of candidates) {
+        if (el instanceof HTMLElement && shouldElementBeInert(el, stage, main)) {
+          if (!el.hasAttribute('inert')) {
+            el.toggleAttribute('inert', true);
+            inertElements.add(el);
+          }
+        }
+      }
+    };
+
+    applyInert();
     stage.focus();
+
+    const observer = new MutationObserver(() => {
+      applyInert();
+    });
+    if (main) observer.observe(main, { childList: true });
+    if (parent) observer.observe(parent, { childList: true });
+
     return () => {
-      for (const el of others) el.toggleAttribute('inert', false);
+      observer.disconnect();
+      for (const el of inertElements) {
+        el.toggleAttribute('inert', false);
+      }
       openerRef.current?.focus();
     };
     // Solo al abrir y al cerrar: cambiar de caja a mitad de apertura no pasa.
@@ -351,7 +372,6 @@ export default function RewardsPage() {
         return;
       }
       if (reward.type === 'chest' && data.redeemed?.id) {
-        openerRef.current = document.activeElement as HTMLElement | null;
         setRevealed(false);
         // Sin animacion cuando el sistema la desaconseja: el giro es decoracion y el
         // canje ya ocurrio en el servidor, saltearlo no cambia el premio.
@@ -568,6 +588,7 @@ export default function RewardsPage() {
         itemCount={oddsByChest.counts.get(r.id) ?? 0}
         onOpen={() => {
           soundFX.playClick();
+          openerRef.current = document.activeElement as HTMLElement | null;
           setDetailChestId(r.id);
         }}
       />
@@ -968,6 +989,7 @@ export default function RewardsPage() {
                               className="btn-action"
                               onClick={() => {
                                 soundFX.playClick();
+                                openerRef.current = document.activeElement as HTMLElement | null;
                                 setConfirmRedeemReward(r);
                               }}
                               disabled={!canAfford}

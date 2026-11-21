@@ -7,12 +7,30 @@ export default function AnimatedNumber({ value }: { value: number }) {
   const [display, setDisplay] = useState(value);
   const [pulsing, setPulsing] = useState(false);
   const prevValue = useRef(value);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  // Si la preferencia cambia a reduce a mitad de un pulso, el número no queda
+  // escalado y el transform se resetea inmediatamente.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setPulsing(false);
+        setDisplay(valueRef.current);
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     if (prevValue.current === value) return;
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setDisplay(value);
+      setPulsing(false);
       prevValue.current = value;
       return;
     }
