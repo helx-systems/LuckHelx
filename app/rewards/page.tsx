@@ -348,10 +348,6 @@ export default function RewardsPage() {
 
   async function executeRedeem(reward: Reward) {
     if (redeemingId) return;
-    // Captura del elemento activador antes del primer await (G7.b)
-    if (!openerRef.current || !openerRef.current.isConnected) {
-      openerRef.current = document.activeElement as HTMLElement | null;
-    }
     soundFX.playClick();
     setConfirmRedeemReward(null);
     // Se bloquea al despachar el POST, no al recibir la respuesta. El botón solo miraba
@@ -592,6 +588,7 @@ export default function RewardsPage() {
         itemCount={oddsByChest.counts.get(r.id) ?? 0}
         onOpen={() => {
           soundFX.playClick();
+          openerRef.current = document.activeElement as HTMLElement | null;
           setDetailChestId(r.id);
         }}
       />
@@ -1389,7 +1386,6 @@ export default function RewardsPage() {
           // mostraba nada).
           onRedeem={() => {
             soundFX.playClick();
-            openerRef.current = document.activeElement as HTMLElement | null;
             setDetailChestId(null);
             setConfirmRedeemReward(detailChest);
           }}
