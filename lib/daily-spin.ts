@@ -53,7 +53,7 @@ export function executeDailySpin(
 
   if (roll < 0.05) {
     rewardType = 'jackpot';
-    label = '¡Premio Mayor! +15.00 XP';
+    label = 'Premio mayor: +15.00 XP';
     xpAwardedUnits = 1500;
   } else if (roll < 0.2) {
     rewardType = 'free_key';

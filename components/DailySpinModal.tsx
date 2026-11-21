@@ -23,14 +23,14 @@ interface WheelSegment {
 }
 
 const WHEEL_SEGMENTS: WheelSegment[] = [
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: '#1e293b', textColor: '#f1f5f9' },
-  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: '#2563eb', textColor: '#ffffff' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: '#334155', textColor: '#f1f5f9' },
-  { type: 'free_key', label: 'Llave CS2', sublabel: '+2.49 XP', color: '#9333ea', textColor: '#ffffff' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: '#1e293b', textColor: '#f1f5f9' },
-  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: '#0284c7', textColor: '#ffffff' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: '#334155', textColor: '#f1f5f9' },
-  { type: 'jackpot', label: '15.00 XP', sublabel: '★ JACKPOT ★', color: '#f59e0b', textColor: '#0f172a' },
+  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg-card)', textColor: 'var(--text-main)' },
+  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
+  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg)', textColor: 'var(--text-main)' },
+  { type: 'free_key', label: 'Llave CS2', sublabel: '+2.49 XP', color: 'var(--accent-primary)', textColor: 'var(--on-accent)' },
+  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg-card)', textColor: 'var(--text-main)' },
+  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
+  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg)', textColor: 'var(--text-main)' },
+  { type: 'jackpot', label: '15.00 XP', sublabel: '★ JACKPOT ★', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
 ];
 
 const SEGMENT_COUNT = WHEEL_SEGMENTS.length;
@@ -273,13 +273,13 @@ export default function DailySpinModal({
             <svg width="100%" height="100%" viewBox="0 0 360 360" style={{ display: 'block' }}>
               <defs>
                 <radialGradient id="wheel-center-gradient" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#1e293b" />
-                  <stop offset="100%" stopColor="#0f172a" />
+                  <stop offset="0%" stopColor="var(--bg-card)" />
+                  <stop offset="100%" stopColor="var(--bg)" />
                 </radialGradient>
               </defs>
 
               {/* Borde exterior */}
-              <circle cx="180" cy="180" r="176" fill="#0f172a" stroke="var(--border)" strokeWidth="6" />
+              <circle cx="180" cy="180" r="176" fill="var(--bg)" stroke="var(--border)" strokeWidth="6" />
 
               {/* Sectores */}
               {WHEEL_SEGMENTS.map((seg, idx) => {
@@ -293,7 +293,7 @@ export default function DailySpinModal({
                     <path
                       d={pathData}
                       fill={seg.color}
-                      stroke="#0f172a"
+                      stroke="var(--bg)"
                       strokeWidth="2.5"
                     />
                     {/* Texto del premio orientado hacia afuera */}
@@ -313,7 +313,7 @@ export default function DailySpinModal({
                       <text
                         x="180"
                         y="62"
-                        fill={seg.type === 'jackpot' ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.85)'}
+                        fill={seg.textColor}
                         fontSize="9.5"
                         fontWeight="700"
                         fontFamily="var(--font-mono, monospace)"
@@ -346,7 +346,7 @@ export default function DailySpinModal({
             role="status"
             aria-live="polite"
             style={{
-              background: 'rgba(34, 197, 94, 0.12)',
+              background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)',
               border: '1px solid var(--accent-primary)',
               borderRadius: '6px',
               padding: '0.85rem 1rem',
@@ -362,7 +362,7 @@ export default function DailySpinModal({
                 letterSpacing: '0.05em',
               }}
             >
-              ¡Premio Obtenido!
+              Premio obtenido
             </span>
             <div
               style={{
@@ -396,7 +396,7 @@ export default function DailySpinModal({
               fontSize: '1rem',
               fontWeight: 700,
               background: canSpin && !spinning ? 'var(--accent-xp)' : 'var(--bg)',
-              color: canSpin && !spinning ? '#000' : 'var(--text-muted)',
+              color: canSpin && !spinning ? 'var(--on-accent)' : 'var(--text-muted)',
               cursor: canSpin && !spinning ? 'pointer' : 'not-allowed',
             }}
             onClick={handleSpin}
@@ -405,7 +405,7 @@ export default function DailySpinModal({
             {spinning
               ? 'Girando ruleta...'
               : canSpin
-                ? '¡Girar Ruleta Gratis!'
+                ? 'Girar ruleta gratis'
                 : 'Ya giraste hoy (vuelve mañana)'}
           </button>
         ) : (
@@ -417,11 +417,11 @@ export default function DailySpinModal({
               padding: '0.8rem',
               fontWeight: 700,
               background: 'var(--accent-primary)',
-              color: '#000',
+              color: 'var(--on-accent)',
             }}
             onClick={onClose}
           >
-            ¡Genial! Aceptar
+            Aceptar
           </button>
         )}
       </div>

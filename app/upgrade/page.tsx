@@ -1048,7 +1048,7 @@ export default function UpgradePage() {
                   marginBottom: '0.5rem',
                 }}
               >
-                ¡Upgrade Exitoso!
+                Upgrade exitoso
               </div>
 
               <h2 style={{ fontSize: '1.4rem', margin: '0 0 0.5rem' }}>
@@ -1099,7 +1099,7 @@ export default function UpgradePage() {
               <p
                 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem' }}
               >
-                ¡Felicidades! Esta skin ya se encuentra agregada a tu inventario.
+                Esta skin ya se encuentra agregada a tu inventario.
               </p>
 
               <button

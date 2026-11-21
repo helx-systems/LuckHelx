@@ -130,7 +130,7 @@ export default function InventoryPage() {
       const credited =
         data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
       setSuccessMessage(
-        `¡Venta completada! +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
+        `Venta completada: +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
       );
       await load();
     } catch {
@@ -361,7 +361,7 @@ export default function InventoryPage() {
 
             <input
               type="text"
-              placeholder="Buscar skin..."
+              placeholder="Buscar"
               aria-label="Buscar skin"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

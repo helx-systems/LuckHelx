@@ -838,7 +838,7 @@ export default function RewardsPage() {
                   disabled={submitting || !name.trim()}
                   style={{ width: '100%' }}
                 >
-                  {submitting ? '...' : editingReward ? 'Guardar cambios' : 'Guardar Recompensa'}
+                  {submitting ? '...' : editingReward ? 'Guardar cambios' : 'Guardar recompensa'}
                 </button>
                 {editingReward && (
                   <button
@@ -1103,7 +1103,7 @@ export default function RewardsPage() {
                         <input
                           type="search"
                           aria-label="Buscar caja"
-                          placeholder="Buscar caja..."
+                          placeholder="Buscar"
                           value={chestSearch}
                           onChange={(e) => setChestSearch(e.target.value)}
                           className="chest-filter-search"

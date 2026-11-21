@@ -554,7 +554,7 @@ export default function CaseBattleModal({
                 <p className="battle-verdict-desc">
                   {battleResult.winner === 'player'
                     ? battleResult.isTiebreaker
-                      ? `¡Desempate Coinflip 50/50 a tu favor! Ambas skins tenían valor equivalente ($${battleResult.playerItem.valueUsd.toFixed(
+                      ? `Desempate Coinflip 50/50 a tu favor: Ambas skins tenían valor equivalente ($${battleResult.playerItem.valueUsd.toFixed(
                           2
                         )} USD), pero la tirada de muerte súbita te otorgó ambas piezas en tu inventario.`
                       : `Tu skin superó la de ${selectedBot.name} en cotización ($${battleResult.playerItem.valueUsd.toFixed(

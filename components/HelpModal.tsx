@@ -159,7 +159,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
 
         <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
           <button className="btn" onClick={onClose} style={{ width: 'auto' }}>
-            ¡Entendido!
+            Entendido
           </button>
         </div>
       </div>

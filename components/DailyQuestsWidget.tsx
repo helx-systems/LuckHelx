@@ -280,7 +280,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                       fontWeight: 700,
                     }}
                   >
-                    {claimingId === q.id ? 'Reclamando...' : '¡Reclamar Bonus!'}
+                    {claimingId === q.id ? 'Reclamando...' : 'Reclamar bono'}
                   </button>
                 ) : (
                   <button
