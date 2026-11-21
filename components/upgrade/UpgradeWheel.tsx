@@ -69,14 +69,11 @@ export default function UpgradeWheel({
         ctx.arc(cx, cy, radius - 2, startAngleRad, endAngleRad, false);
         ctx.closePath();
 
-        const greenGrad = ctx.createRadialGradient(cx, cy, radius * 0.3, cx, cy, radius);
-        greenGrad.addColorStop(0, moss);
-        greenGrad.addColorStop(1, '#059669');
-        ctx.fillStyle = greenGrad;
+        ctx.fillStyle = moss;
         ctx.fill();
 
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = moss;
         ctx.stroke();
         ctx.restore();
       }
