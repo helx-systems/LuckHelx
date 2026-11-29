@@ -36,8 +36,9 @@ import {
   REEL_UNLOCK_LEAD_MS,
 } from '@/lib/chest-reel-sequence';
 import { getCs2Color } from '@/lib/cs2-grade';
+import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
-import { formatXp } from '@/lib/xp';
+import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 import SkinGradeBadge from './SkinGradeBadge';
 
@@ -85,6 +86,7 @@ export default function CaseBattleModal({
   onClose,
   onBattleComplete,
 }: CaseBattleModalProps) {
+  const { t, fmtXp } = useI18n();
   const [selectedBot, setSelectedBot] = useState<CaseBattleBot>(BOTS[0]);
   const [selectedRounds, setSelectedRounds] = useState<1 | 3 | 5>(3);
   const [currentRoundIndex, setCurrentRoundIndex] = useState(0);
@@ -130,6 +132,9 @@ export default function CaseBattleModal({
   const costPerRound = chest.xp_cost + keyCost;
   const totalCost = costPerRound * selectedRounds;
   const canAfford = userBalance >= totalCost;
+  const pieces = battleResult ? battleResult.rounds.length * 2 : 0;
+  const playerUsd = battleResult ? battleResult.playerTotalUsd.toFixed(2) : '0.00';
+  const botUsd = battleResult ? battleResult.botTotalUsd.toFixed(2) : '0.00';
 
   function stopAll() {
     for (const t of timersRef.current) clearTimeout(t);
@@ -183,7 +188,7 @@ export default function CaseBattleModal({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Error al iniciar la batalla');
+        throw new Error(data.error || t('battle.errStart'));
       }
 
       const result: CaseBattleResult = await res.json();
@@ -334,7 +339,7 @@ export default function CaseBattleModal({
         runRound(0);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperado');
+      setError(err instanceof Error ? err.message : t('battle.errUnexpected'));
       setLoading(false);
       setPhase('idle');
     }
@@ -434,10 +439,12 @@ export default function CaseBattleModal({
                 className="battle-title"
                 style={{ outline: 'none' }}
               >
-                Batalla de cajas {selectedRounds > 1 ? `${selectedRounds} rondas` : '1v1'}
-                <span className="battle-tag">El ganador se lo lleva todo</span>
+                {selectedRounds > 1
+                  ? t('battle.titleN', { n: selectedRounds })
+                  : t('battle.title1')}
+                <span className="battle-tag">{t('battle.tag')}</span>
               </h2>
-              <p className="battle-subtitle">Duelo en tiempo real contra contrincante simulado</p>
+              <p className="battle-subtitle">{t('battle.subtitle')}</p>
             </div>
           </div>
 
@@ -456,7 +463,7 @@ export default function CaseBattleModal({
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            aria-label={phase === 'spinning' ? 'Saltar animación' : 'Cerrar modal'}
+            aria-label={phase === 'spinning' ? t('battle.skipAria') : t('battle.closeAria')}
           >
             <IconClose size={18} />
           </button>
@@ -475,11 +482,13 @@ export default function CaseBattleModal({
               </div>
               <div className="battle-running-totals">
                 <div className="battle-total-col">
-                  <span className="battle-total-label">Tú (valor estimado):</span>
+                  <span className="battle-total-label">{t('battle.youEst')}</span>
                   <span className="battle-total-value">${playerRunningTotal.toFixed(2)} USD</span>
                 </div>
                 <div className="battle-total-col">
-                  <span className="battle-total-label">{selectedBot.name} (valor estimado):</span>
+                  <span className="battle-total-label">
+                    {t('battle.botEst', { name: selectedBot.name })}
+                  </span>
                   <span className="battle-total-value">${botRunningTotal.toFixed(2)} USD</span>
                 </div>
               </div>
@@ -505,7 +514,7 @@ export default function CaseBattleModal({
                   <span className="battle-combatant-badge player">
                     <IconUser size={14} />
                   </span>
-                  <span className="battle-combatant-name">Tú</span>
+                  <span className="battle-combatant-name">{t('battle.you')}</span>
                 </div>
                 {phase === 'finished' && battleResult && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -559,7 +568,7 @@ export default function CaseBattleModal({
                           <div className="reel-item-blank" />
                         )}
                         <span title={item.name} className="battle-item-name">
-                          {isLegendary ? 'Objeto especial' : item.name}
+                          {isLegendary ? t('reel.special') : item.name}
                         </span>
                       </div>
                     );
@@ -649,7 +658,7 @@ export default function CaseBattleModal({
                           <div className="reel-item-blank" />
                         )}
                         <span title={item.name} className="battle-item-name">
-                          {isLegendary ? 'Objeto especial' : item.name}
+                          {isLegendary ? t('reel.special') : item.name}
                         </span>
                       </div>
                     );
@@ -669,8 +678,8 @@ export default function CaseBattleModal({
                       <IconCheck size={18} color="var(--accent-primary)" />
                       <h4>
                         {battleResult.isTiebreaker
-                          ? 'Victoria en Muerte Súbita (Desempate 50/50)'
-                          : `Victoria: Obtienes las ${battleResult.rounds.length * 2} piezas`}
+                          ? t('battle.vWinTie')
+                          : t('battle.vWin', { n: pieces })}
                       </h4>
                     </>
                   ) : battleResult.winner === 'bot' ? (
@@ -678,37 +687,36 @@ export default function CaseBattleModal({
                       <IconClose size={18} color="var(--error)" />
                       <h4>
                         {battleResult.isTiebreaker
-                          ? 'Derrota en Muerte Súbita (Desempate 50/50)'
-                          : `Derrota: El contrincante se lleva las ${battleResult.rounds.length * 2} piezas`}
+                          ? t('battle.vLoseTie')
+                          : t('battle.vLose', { n: pieces })}
                       </h4>
                     </>
                   ) : (
                     <>
                       <IconScale size={18} color="var(--text-muted)" />
-                      <h4>Empate: Cada participante conserva sus drops</h4>
+                      <h4>{t('battle.vDraw')}</h4>
                     </>
                   )}
                 </div>
                 <p className="battle-verdict-desc">
                   {battleResult.winner === 'player'
                     ? battleResult.isTiebreaker
-                      ? `Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
-                          2
-                        )} USD), pero la tirada te otorgó las ${battleResult.rounds.length * 2} piezas en tu inventario.`
-                      : `Tu total superó al de ${selectedBot.name} en valor estimado ($${battleResult.playerTotalUsd.toFixed(
-                          2
-                        )} vs $${battleResult.botTotalUsd.toFixed(2)} USD). Las ${battleResult.rounds.length * 2} piezas han sido acreditadas en tu inventario.`
+                      ? t('battle.dWinTie', { player: playerUsd, n: pieces })
+                      : t('battle.dWin', {
+                          bot: selectedBot.name,
+                          player: playerUsd,
+                          botTotal: botUsd,
+                          n: pieces,
+                        })
                     : battleResult.winner === 'bot'
                       ? battleResult.isTiebreaker
-                        ? `Desempate Coinflip a favor de ${selectedBot.name}. Ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
-                            2
-                          )} USD), y el bot se llevó el pozo.`
-                        : `${selectedBot.name} acumuló mayor valor estimado ($${battleResult.botTotalUsd.toFixed(
-                            2
-                          )} vs $${battleResult.playerTotalUsd.toFixed(2)} USD). Costo debitado sin premio.`
-                      : `Ambos acumularon valor estimado equivalente ($${battleResult.playerTotalUsd.toFixed(
-                          2
-                        )} USD). Conservas tus recompensas en el inventario.`}
+                        ? t('battle.dLoseTie', { bot: selectedBot.name, player: playerUsd })
+                        : t('battle.dLose', {
+                            bot: selectedBot.name,
+                            player: playerUsd,
+                            botTotal: botUsd,
+                          })
+                      : t('battle.dDraw', { player: playerUsd })}
                 </p>
               </div>
             )}
@@ -742,7 +750,7 @@ export default function CaseBattleModal({
                         }}
                       >
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                          R{rnd.round} Tú:
+                          {t('battle.roundYou', { n: rnd.round })}
                         </span>
                         <SkinGradeBadge item={rnd.playerItem} size="xs" />
                       </div>
@@ -776,7 +784,7 @@ export default function CaseBattleModal({
                         }}
                       >
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                          R{rnd.round} {selectedBot.name}:
+                          {t('battle.roundBot', { n: rnd.round, name: selectedBot.name })}
                         </span>
                         <SkinGradeBadge item={rnd.botItem} size="xs" />
                       </div>
@@ -809,7 +817,7 @@ export default function CaseBattleModal({
                     marginBottom: '0.4rem',
                   }}
                 >
-                  Número de rondas:
+                  {t('battle.roundsLabel')}
                 </h4>
                 <div className="rounds-btn-row">
                   {([1, 3, 5] as const).map((r) => (
@@ -863,29 +871,35 @@ export default function CaseBattleModal({
                       <span className="bot-card-icon">{renderBotIcon(bot.avatar, 18)}</span>
                       <div className="bot-card-info">
                         <div className="bot-card-name">{bot.name}</div>
-                        <div className="bot-card-title">{bot.title}</div>
+                        <div className="bot-card-title">
+                          {t(`bot.${bot.id}.title` as MessageKey)}
+                        </div>
                       </div>
                     </button>
                   ))}
                 </div>
 
-                <div className="bot-quote">&ldquo;{selectedBot.personality}&rdquo;</div>
+                <div className="bot-quote">
+                  &ldquo;{t(`bot.${selectedBot.id}.quote` as MessageKey)}&rdquo;
+                </div>
               </div>
 
               {/* Battle Price Info */}
               <div className="battle-cost-summary">
                 <div>
                   <span className="battle-cost-label">
-                    Costo de inscripción ({selectedRounds}{' '}
-                    {selectedRounds === 1 ? 'ronda' : 'rondas'}
-                    {keyCost > 0 ? ', cofre + llave' : ''}):
+                    {t('battle.costLabel', {
+                      n: selectedRounds,
+                      unit: t(selectedRounds === 1 ? 'battle.roundOne' : 'battle.roundOther'),
+                      extra: keyCost > 0 ? t('battle.extraKey') : '',
+                    })}
                   </span>
-                  <span className="battle-cost-val">{formatXp(totalCost)} XP</span>
+                  <span className="battle-cost-val">{fmtXp(totalCost)} XP</span>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span className="battle-cost-label">Tu saldo actual:</span>
+                  <span className="battle-cost-label">{t('battle.balance')}</span>
                   <span className={`battle-cost-val ${canAfford ? 'affordable' : 'unaffordable'}`}>
-                    {formatXp(userBalance)} XP
+                    {fmtXp(userBalance)} XP
                   </span>
                 </div>
               </div>
@@ -905,14 +919,14 @@ export default function CaseBattleModal({
                   gap: '0.4rem',
                 }}
               >
-                <IconFastForward size={16} /> Saltar giro
+                <IconFastForward size={16} /> {t('battle.skip')}
               </button>
             )}
 
             {phase === 'finished' && (
               <>
                 <button type="button" onClick={onClose} className="btn btn-secondary">
-                  Cerrar
+                  {t('battle.close')}
                 </button>
                 <button
                   ref={rematchButtonRef}
@@ -938,7 +952,7 @@ export default function CaseBattleModal({
                   disabled={loading}
                   className="btn btn-secondary"
                 >
-                  Cancelar
+                  {t('common.cancel')}
                 </button>
 
                 <button
@@ -955,10 +969,10 @@ export default function CaseBattleModal({
                 >
                   <IconSwords size={16} />
                   {loading
-                    ? 'Preparando duelo...'
+                    ? t('battle.preparing')
                     : canAfford
-                      ? `Iniciar duelo (${formatXp(totalCost)} XP)`
-                      : 'XP insuficiente'}
+                      ? t('battle.start', { xp: fmtXp(totalCost) })
+                      : t('rw.notEnoughXp')}
                 </button>
               </>
             )}
