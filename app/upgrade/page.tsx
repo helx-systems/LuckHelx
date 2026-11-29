@@ -25,7 +25,6 @@ import {
   calculateUpgradeOdds,
   formatMultiplier,
   formatPercent,
-  formatUsdCents,
   type SectorMode,
   UPGRADE_DEFAULT_EDGE,
   UPGRADE_MAX_LIST_MULT,
@@ -71,6 +70,14 @@ const SEARCH_DEBOUNCE_MS = 250;
 const NOTICE_UNAVAILABLE =
   'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".';
 const LOADING_REASON = 'Actualizando objetivos…';
+/** "~" visible; el lector de pantalla lo anuncia como "aprox." */
+const Approx = () => (
+  <>
+    <span aria-hidden="true">~</span>
+    <span className="sr-only">aprox. </span>
+  </>
+);
+
 const EMPTY_TARGETS: TargetList = { items: [], total: 0, maxValueCents: 0, byMultiplier: {} };
 
 // Misma regla que executeUpgrade: precio de la API de inventario (real o por rareza) con piso de 1.
@@ -123,6 +130,7 @@ export default function UpgradePage() {
     if (failure) restartRef.current?.focus();
   }, [failure]);
   const entrySummaryRef = useRef('');
+  const targetApproxRef = useRef(false);
   const dialRef = useRef<HTMLDivElement | null>(null);
   const locked = isSpinning || failure !== null;
 
@@ -202,14 +210,21 @@ export default function UpgradePage() {
     return total;
   }, [selectedQty, inventoryItems, xpInputCents]);
 
+  // "~" solo si algun item sumado va con precio de respaldo (mismo criterio que el inventario)
+  const inputHasFallback = inventoryItems.some(
+    (i) => i.priceIsFallback && (selectedQty[i.id] ?? 0) > 0
+  );
+
   const selection = useMemo(() => {
     let count = 0;
     let cents = 0;
+    let approx = false;
     for (const item of inventoryItems) {
       count += item.count;
       cents += inventoryValueCents(item) * item.count;
+      if (item.priceIsFallback) approx = true;
     }
-    return { count, cents };
+    return { count, cents, approx };
   }, [inventoryItems]);
 
   const searchText = query.trim();
@@ -338,7 +353,7 @@ export default function UpgradePage() {
       .map((o) => `x${formatMultiplier(o.m)}`);
     if (byMax.length > 0) {
       notes.push(
-        `${byMax.join(', ')} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale ~US$ ${formatUsdCents(targets.maxValueCents)}).`
+        `${byMax.join(', ')} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale unos ${formatXp(targets.maxValueCents)} XP).`
       );
     }
     if (multOptions.some((o) => o.reason === 'empty')) {
@@ -448,6 +463,7 @@ export default function UpgradePage() {
 
     soundFX.playClick();
     // Resumen de la entrada antes de que onSpinEnd la vacie: lo necesita el panel de fracaso
+    targetApproxRef.current = targetItem.priceIsFallback;
     entrySummaryRef.current = summarizeUpgradeEntry(
       inventoryItems.map((i) => ({ name: i.name, qty: selectedQty[i.id] ?? 0 })),
       xpInputCents
@@ -633,8 +649,8 @@ export default function UpgradePage() {
                   }}
                 >
                   <p style={{ margin: '0 0 0.7rem', fontWeight: 600, fontSize: '0.95rem' }}>
-                    No salió. Se perdió {failure.summary} (~US${' '}
-                    {formatUsdCents(failure.totalInCents)})
+                    No salió. Se perdió {failure.summary} ({inputHasFallback && <Approx />}
+                    {formatXp(failure.totalInCents)} XP)
                   </p>
                   <button
                     ref={restartRef}
@@ -711,7 +727,8 @@ export default function UpgradePage() {
               <div className="upg-summary-row">
                 <span className="upg-label">Tu Entrada</span>
                 <span className="upg-value">
-                  ~US$ {formatUsdCents(inputValueCents)}
+                  {inputHasFallback && <Approx />}
+                  {formatXp(inputValueCents)} XP
                   {xpInputCents > 0 && (
                     <small
                       style={{ marginLeft: '0.4rem', color: 'var(--accent-xp)', fontWeight: 600 }}
@@ -730,7 +747,8 @@ export default function UpgradePage() {
                       <span className="upg-target-name" title={targetItem.name}>
                         {targetItem.name}
                       </span>
-                      ~US$ {formatUsdCents(targetItem.valueCents)}
+                      {targetItem.priceIsFallback && <Approx />}
+                      {formatXp(targetItem.valueCents)} XP
                       {!targetItem.priceIsFallback && <span className="upg-chip">mercado</span>}
                     </>
                   ) : (
@@ -896,7 +914,8 @@ export default function UpgradePage() {
                 onClick={selectAll}
                 disabled={locked || selection.count === 0}
               >
-                Seleccionar todo: {selection.count} · ~US$ {formatUsdCents(selection.cents)}
+                Seleccionar todo: {selection.count} · {selection.approx && <Approx />}
+                {formatXp(selection.cents)} XP
               </button>
               <button
                 type="button"
@@ -924,7 +943,7 @@ export default function UpgradePage() {
                       className="upg-card"
                       aria-pressed={qty > 0}
                       disabled={locked}
-                      title={`${item.name}: ~US$ ${formatUsdCents(valCents)}`}
+                      title={`${item.name}: ${item.priceIsFallback ? '~' : ''}${formatXp(valCents)} XP`}
                       style={{ borderBottom: `3px solid ${grade.hex}` }}
                       onClick={() => toggleInputItem(item)}
                     >
@@ -932,7 +951,8 @@ export default function UpgradePage() {
                       <span className="upg-name">{item.name}</span>
                       <SkinGradeBadge grade={grade} size="xs" variant="text" />
                       <span className="upg-price">
-                        ~US$ {formatUsdCents(valCents)}
+                        {item.priceIsFallback && <Approx />}
+                        {formatXp(valCents)} XP
                         {!item.priceIsFallback && <span className="upg-chip">mercado</span>}
                       </span>
                       {item.count > 1 && (
@@ -1064,7 +1084,7 @@ export default function UpgradePage() {
                     className="upg-card upg-card-target"
                     aria-pressed={targetItem?.id === target.id}
                     disabled={locked}
-                    title={`${target.name}: ~US$ ${formatUsdCents(target.valueCents)}`}
+                    title={`${target.name}: ${target.priceIsFallback ? '~' : ''}${formatXp(target.valueCents)} XP`}
                     style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
                     onClick={() => pickTarget(target)}
                   >
@@ -1072,7 +1092,8 @@ export default function UpgradePage() {
                     <span className="upg-name">{target.name}</span>
                     <SkinGradeBadge grade={targetGrade} size="xs" variant="text" />
                     <span className="upg-price" style={{ color: 'var(--accent-xp)' }}>
-                      ~US$ {formatUsdCents(target.valueCents)}
+                      {target.priceIsFallback && <Approx />}
+                      {formatXp(target.valueCents)} XP
                       {!target.priceIsFallback && <span className="upg-chip">mercado</span>}
                     </span>
                     {targetItem?.id === target.id && (
@@ -1170,8 +1191,8 @@ export default function UpgradePage() {
                   marginBottom: '1.2rem',
                 }}
               >
-                ~US$ {formatUsdCents(lastResult.targetItem.valueCents)} (
-                {formatXp(lastResult.targetItem.valueCents)} XP)
+                {targetApproxRef.current && <Approx />}
+                {formatXp(lastResult.targetItem.valueCents)} XP
               </div>
 
               <p
@@ -1427,7 +1448,7 @@ export default function UpgradePage() {
                           row.outcome === 'won' ? 'var(--accent-primary)' : 'var(--text-muted)',
                       }}
                     >
-                      ~US$ {formatUsdCents(row.target_value_cents)}
+                      {formatXp(row.target_value_cents)} XP
                     </span>
                   </div>
                 </div>

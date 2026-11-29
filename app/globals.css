@@ -912,7 +912,7 @@ input::placeholder, textarea::placeholder {
 .toast-item {
   pointer-events: auto;
   background: var(--bg-card);
-  border: 1px solid var(--accent-primary);
+  border: 1px solid var(--text-dim);
   border-radius: 4px;
   padding: 1rem 1.25rem;
   color: var(--text-main);

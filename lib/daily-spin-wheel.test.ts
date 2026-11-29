@@ -4,8 +4,10 @@ import {
   DAILY_REWARDS,
   type DailyRewardType,
   drawDailyReward,
+  labelUprightDeg,
   PEG_PITCH_DEG,
   SPIN_DURATION_MS,
+  sectorOf,
   wheelTargetAngle,
 } from './daily-spin-wheel';
 
@@ -104,6 +106,25 @@ describe('wheelTargetAngle', () => {
       const lastTickRotation =
         start + spinProgressAt(ticks[ticks.length - 1] / SPIN_DURATION_MS) * offset;
       expect(lastTickRotation).toBeCloseTo(lastPeg, 1);
+    }
+  });
+});
+
+describe('cifras de la ruleta', () => {
+  it('quedan derechas en pantalla: (mid + R + giro) mod 360 == 0 para cada sector y cada R', () => {
+    for (const type of TYPES) {
+      const { start, end } = sectorOf(type);
+      const mid = (start + end) / 2;
+      for (const wheel of [
+        0,
+        90,
+        1234.5,
+        wheelTargetAngle(type, 0, 0.3),
+        wheelTargetAngle(type, 720, 0.9),
+      ]) {
+        const onScreen = (((mid + wheel + labelUprightDeg(mid, wheel)) % 360) + 360) % 360;
+        expect(onScreen, `${type} R=${wheel}`).toBeCloseTo(0, 9);
+      }
     }
   });
 });

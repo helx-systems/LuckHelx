@@ -7,6 +7,7 @@ import type { DailySpinResult } from '@/lib/daily-spin';
 import {
   DAILY_REWARDS,
   getDailyReward,
+  labelUprightDeg,
   PEG_PITCH_DEG,
   SPIN_DURATION_MS,
   sectorOf,
@@ -34,8 +35,6 @@ const REWARD_COLOR: Record<Rarity, string> = {
 // Sectores proporcionales a la probabilidad (180/108/54/18 grados): la rueda es su propia tabla.
 const SECTORS = DAILY_REWARDS.map((reward) => ({ reward, ...sectorOf(reward.type) }));
 const PEG_ANGLES = Array.from({ length: 360 / PEG_PITCH_DEG }, (_, i) => i * PEG_PITCH_DEG);
-// Por debajo de este ancho la cifra no cabe en horizontal y se dibuja radial.
-const RADIAL_LABEL_MAX_DEG = 30;
 
 function polarToCartesian(
   centerX: number,
@@ -273,7 +272,6 @@ export default function DailySpinModal({
               {/* Sectores: los demás bajan de opacidad cuando se resuelve el premio */}
               {SECTORS.map(({ reward, start, end }) => {
                 const mid = (start + end) / 2;
-                const radial = end - start < RADIAL_LABEL_MAX_DEG;
                 const dimmed = winnerType !== undefined && winnerType !== reward.type;
                 return (
                   <g key={reward.type} opacity={dimmed ? 0.35 : 1}>
@@ -284,19 +282,29 @@ export default function DailySpinModal({
                       strokeWidth="2.5"
                     />
                     <g transform={`rotate(${mid}, 180, 180)`}>
-                      <text
-                        x="180"
-                        y={radial ? 96 : 66}
-                        fill="var(--on-accent)"
-                        fontSize={radial ? 15 : 22}
-                        fontWeight="900"
-                        fontFamily="var(--font-mono, monospace)"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        transform={radial ? 'rotate(-90, 180, 96)' : undefined}
+                      {/* Contrarrota sobre su propio centro con la misma transición que la rueda */}
+                      <g
+                        style={{
+                          transform: `rotate(${labelUprightDeg(mid, rotated ? targetDeg : 0)}deg)`,
+                          transformOrigin: '180px 66px',
+                          transition: reduced
+                            ? 'none'
+                            : `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`,
+                        }}
                       >
-                        {formatXp(reward.xpUnits)}
-                      </text>
+                        <text
+                          x="180"
+                          y="66"
+                          fill="var(--on-accent)"
+                          fontSize="22"
+                          fontWeight="900"
+                          fontFamily="var(--font-mono, monospace)"
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                        >
+                          {formatXp(reward.xpUnits)}
+                        </text>
+                      </g>
                     </g>
                   </g>
                 );
