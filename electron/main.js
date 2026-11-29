@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell } = require('electron');
 const path = require('path');
 const http = require('http');
 const { spawn, spawnSync } = require('child_process');
@@ -105,6 +105,11 @@ function createWindow() {
     height: 900,
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { contextIsolation: true },
+  });
+  // Los enlaces target="_blank" abren el navegador, no otra ventana de Electron.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https:')) shell.openExternal(url);
+    return { action: 'deny' };
   });
   win.loadURL(`http://127.0.0.1:${activePort}`);
 }

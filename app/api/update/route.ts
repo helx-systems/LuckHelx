@@ -1,0 +1,54 @@
+import { NextResponse } from 'next/server';
+import { compareVersions, type LatestRelease, parseLatestRelease } from '@/lib/update-check';
+import pkg from '@/package.json';
+
+// Sin esto `next build` prerenderiza la ruta y congela la respuesta del dia del build.
+export const dynamic = 'force-dynamic';
+
+const RELEASE_URL = 'https://api.github.com/repos/helx-systems/LuckHelx/releases/latest';
+const CACHE_MS = 6 * 60 * 60 * 1000;
+
+// Cache en memoria del servidor: 60 consultas/hora por IP sin token se agotan rapido.
+let cached: { at: number; release: LatestRelease } | null = null;
+// Tras un fallo no se reintenta solo durante 5 min: cada carga de pagina gastaria cupo.
+const RETRY_MS = 5 * 60 * 1000;
+let failedAt = 0;
+
+export async function GET(request: Request) {
+  const force = new URL(request.url).searchParams.get('force') === '1';
+  const current = pkg.version;
+
+  try {
+    const stale = !cached || Date.now() - cached.at > CACHE_MS;
+    if (!force && stale && Date.now() - failedAt < RETRY_MS) {
+      throw new Error('GitHub fallo hace menos de 5 min');
+    }
+    if (force || stale) {
+      try {
+        const res = await fetch(RELEASE_URL, {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LuckHelx-update-check' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) throw new Error(`GitHub respondio ${res.status}`);
+        const release = parseLatestRelease(await res.json());
+        // Un tag ilegible no entra a la cache: quedaria 6 h dando 502 sin volver a consultar
+        if (compareVersions(current, release.latest) === 'invalid') {
+          throw new Error(`version ilegible: ${release.latest}`);
+        }
+        cached = { at: Date.now(), release };
+      } catch (err) {
+        failedAt = Date.now();
+        throw err;
+      }
+    }
+    if (!cached) throw new Error('sin datos de GitHub');
+    const { latest, releaseUrl, assetUrl } = cached.release;
+    const status = compareVersions(current, latest);
+    if (status === 'invalid') throw new Error(`version ilegible: ${latest}`);
+    return NextResponse.json({ current, latest, status, releaseUrl, assetUrl });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'no se pudo consultar GitHub';
+    return NextResponse.json({ error: message, current }, { status: 502 });
+  }
+}

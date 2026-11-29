@@ -3,6 +3,7 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '@/lib/sound';
+import type { UpdateResponse } from '@/lib/update-check';
 import { parseXpInput, XP_SCALE } from '@/lib/xp';
 import ConfirmModal from './ConfirmModal';
 import { IconClose, IconDownload, IconLogo, IconUpload } from './Icons';
@@ -28,6 +29,12 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   const [volume, setVolume] = useState(0.8);
   const [optimizing, setOptimizing] = useState(false);
   const [optimizeMsg, setOptimizeMsg] = useState('');
+  const [update, setUpdate] = useState<{
+    state: 'checking' | 'done' | 'error';
+    data: UpdateResponse | null;
+    // La ruta devuelve la version local tambien cuando GitHub falla
+    current?: string;
+  }>({ state: 'checking', data: null });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -36,6 +43,32 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  // force=true salta la cache de 6 h del servidor (boton manual); al abrir se usa la cache.
+  // Solo la consulta mas reciente escribe: una vieja en vuelo (cerrar y reabrir) no pisa a la nueva.
+  const updateReqRef = useRef(0);
+  const checkUpdate = (force: boolean) => {
+    const req = ++updateReqRef.current;
+    setUpdate((u) => ({ ...u, state: 'checking' }));
+    fetch(force ? '/api/update?force=1' : '/api/update')
+      .then(async (res) => {
+        const data = await res.json();
+        if (req !== updateReqRef.current) return;
+        if (!res.ok) {
+          setUpdate((u) => ({ ...u, state: 'error', current: data?.current }));
+          return;
+        }
+        setUpdate({ state: 'done', data });
+      })
+      .catch(() => {
+        if (req === updateReqRef.current) setUpdate((u) => ({ ...u, state: 'error' }));
+      });
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checkUpdate solo usa setters estables
+  useEffect(() => {
+    if (isOpen) checkUpdate(false);
+  }, [isOpen]);
 
   // Foco atrapado, fondo inerte, Escape y devolucion del foco los da <dialog> (./Modal).
 
@@ -489,7 +522,60 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             <IconLogo size={20} />
             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>LuckHelx</span>
           </div>
-          <span style={{ fontFamily: 'var(--font-mono)' }}>v0.3.0</span>
+          <span style={{ fontFamily: 'var(--font-mono)' }}>
+            {(update.data?.current ?? update.current)
+              ? `v${update.data?.current ?? update.current}`
+              : '—'}
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '1rem' }}>
+          <p
+            role="status"
+            aria-live="polite"
+            style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}
+          >
+            {update.state === 'checking' && 'Buscando…'}
+            {update.state === 'error' && 'No se pudo consultar GitHub.'}
+            {update.state === 'done' &&
+              update.data?.status === 'same' &&
+              `Estás al día (v${update.data.current}).`}
+            {update.state === 'done' &&
+              update.data?.status === 'older' &&
+              'Tu versión es más nueva que la publicada.'}
+            {update.state === 'done' &&
+              update.data?.status === 'newer' &&
+              `Hay una versión nueva: v${update.data.latest}.`}
+          </p>
+          {update.state === 'done' && update.data?.status === 'newer' && (
+            <a
+              href={update.data.assetUrl ?? update.data.releaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn"
+              style={{ width: '100%', textDecoration: 'none', minHeight: '44px' }}
+            >
+              {update.data.assetUrl ? `Descargar v${update.data.latest}` : 'Ver release'}
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{
+              width: '100%',
+              minHeight: '44px',
+              opacity: update.state === 'checking' ? 0.5 : 1,
+              cursor: update.state === 'checking' ? 'not-allowed' : 'pointer',
+            }}
+            aria-disabled={update.state === 'checking'}
+            onClick={() => {
+              if (update.state === 'checking') return;
+              soundFX.playClick();
+              checkUpdate(true);
+            }}
+          >
+            {update.state === 'error' ? 'Reintentar' : 'Buscar actualizaciones'}
+          </button>
         </div>
       </div>
     </Modal>
