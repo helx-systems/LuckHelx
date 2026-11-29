@@ -1,8 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { reelTickTimes, SPIN_EASING } from '@/lib/chest-reel';
+import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import type { DailySpinResult } from '@/lib/daily-spin';
-import { soundFX } from '@/lib/sound';
+import {
+  DAILY_REWARDS,
+  getDailyReward,
+  PEG_PITCH_DEG,
+  SPIN_DURATION_MS,
+  sectorOf,
+  wheelTargetAngle,
+} from '@/lib/daily-spin-wheel';
+import type { Rarity } from '@/lib/rewards';
 import { formatXp } from '@/lib/xp';
 import { IconClose, IconDice } from './Icons';
 import Modal from './Modal';
@@ -14,29 +24,25 @@ interface DailySpinModalProps {
   onSpinCompleted: () => void;
 }
 
-interface WheelSegment {
-  type: DailySpinResult['rewardType'];
-  label: string;
-  sublabel: string;
-  color: string;
-  textColor: string;
-}
+const REWARD_COLOR: Record<Rarity, string> = {
+  common: 'var(--rarity-common)',
+  rare: 'var(--rarity-rare)',
+  epic: 'var(--rarity-epic)',
+  legendary: 'var(--rarity-legendary)',
+};
 
-const WHEEL_SEGMENTS: WheelSegment[] = [
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg-card)', textColor: 'var(--text-main)' },
-  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg)', textColor: 'var(--text-main)' },
-  { type: 'free_key', label: 'Llave CS2', sublabel: '+2.49 XP', color: 'var(--accent-primary)', textColor: 'var(--on-accent)' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg-card)', textColor: 'var(--text-main)' },
-  { type: 'xp_medium', label: '3.50 XP', sublabel: 'Bono XP', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
-  { type: 'xp_small', label: '1.50 XP', sublabel: 'Caja CS2', color: 'var(--bg)', textColor: 'var(--text-main)' },
-  { type: 'jackpot', label: '15.00 XP', sublabel: '★ JACKPOT ★', color: 'var(--accent-xp)', textColor: 'var(--on-accent)' },
-];
+// Sectores proporcionales a la probabilidad (180/108/54/18 grados): la rueda es su propia tabla.
+const SECTORS = DAILY_REWARDS.map((reward) => ({ reward, ...sectorOf(reward.type) }));
+const PEG_ANGLES = Array.from({ length: 360 / PEG_PITCH_DEG }, (_, i) => i * PEG_PITCH_DEG);
+// Por debajo de este ancho la cifra no cabe en horizontal y se dibuja radial.
+const RADIAL_LABEL_MAX_DEG = 30;
 
-const SEGMENT_COUNT = WHEEL_SEGMENTS.length;
-const SEGMENT_ANGLE = 360 / SEGMENT_COUNT; // 45 deg
-
-function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
+function polarToCartesian(
+  centerX: number,
+  centerY: number,
+  radius: number,
+  angleInDegrees: number
+) {
   // 0 grados = arriba (12 en punto). Ángulos crecen en sentido horario.
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
   return {
@@ -52,42 +58,69 @@ function describeArc(x: number, y: number, radius: number, startAngle: number, e
   return `M ${x} ${y} L ${end.x} ${end.y} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${start.x} ${start.y} Z`;
 }
 
+// El giro se renueva a la medianoche local (misma regla que localDayKey).
+function nextSpinText(): string {
+  const next = new Date();
+  next.setHours(24, 0, 0, 0);
+  const day = next.toLocaleDateString('es', { weekday: 'long' });
+  const time = next.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day} a las ${time}`;
+}
+
 export default function DailySpinModal({
   isOpen,
   canSpin,
   onClose,
   onSpinCompleted,
 }: DailySpinModalProps) {
-  const [spinning, setSpinning] = useState(false);
-  const [rotationAngle, setRotationAngle] = useState(0);
+  const [requesting, setRequesting] = useState(false);
+  // Respuesta del servidor ya acreditada; arranca la secuencia de la rueda.
+  const [pending, setPending] = useState<DailySpinResult | null>(null);
+  const [targetDeg, setTargetDeg] = useState(0);
+  const [reduced, setReduced] = useState(false);
   const [result, setResult] = useState<DailySpinResult | null>(null);
   const [error, setError] = useState('');
-  const tickAudioTimerRef = useRef<NodeJS.Timeout[]>([]);
+  const acceptRef = useRef<HTMLButtonElement>(null);
 
-  // Limpieza al desmontar el componente
-  useEffect(() => {
-    return () => {
-      tickAudioTimerRef.current.forEach(clearTimeout);
-      tickAudioTimerRef.current = [];
-    };
-  }, []);
+  // Antes de cualquier return: el hook no puede depender de isOpen.
+  const { spinning, landed } = useChestReelSequence({
+    ready: pending !== null,
+    imageUrls: [],
+    spinDurationMs: SPIN_DURATION_MS,
+    winnerRarity: pending ? getDailyReward(pending.rewardType).rarity : 'common',
+    getTickTimes: () =>
+      reelTickTimes(SPIN_DURATION_MS, {
+        pitchPx: PEG_PITCH_DEG,
+        markerStartPx: 0,
+        targetOffset: targetDeg,
+      }),
+    onDone: () => {
+      setResult(pending);
+      onSpinCompleted();
+    },
+  });
 
   useEffect(() => {
     if (!isOpen) {
+      setRequesting(false);
+      setPending(null);
       setResult(null);
       setError('');
-      setSpinning(false);
-      setRotationAngle(0);
-      tickAudioTimerRef.current.forEach(clearTimeout);
-      tickAudioTimerRef.current = [];
+      setTargetDeg(0);
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (result) acceptRef.current?.focus();
+  }, [result]);
+
   if (!isOpen) return null;
 
+  const busy = requesting || (pending !== null && !result);
+
   async function handleSpin() {
-    if (spinning || !canSpin) return;
-    setSpinning(true);
+    if (busy || !canSpin) return;
+    setRequesting(true);
     setError('');
     setResult(null);
 
@@ -96,78 +129,24 @@ export default function DailySpinModal({
       const data = await res.json();
       if (!res.ok || data.error) {
         setError(data.error ?? 'Error al girar ruleta');
-        setSpinning(false);
+        setRequesting(false);
         return;
       }
-
-      // Buscar todos los sectores que coinciden con el premio
-      const matchingIndices = WHEEL_SEGMENTS.map((seg, idx) => (seg.type === data.rewardType ? idx : -1)).filter(
-        (idx) => idx !== -1
-      );
-      const chosenSegmentIndex = matchingIndices[Math.floor(Math.random() * matchingIndices.length)];
-
-      // Calcular ángulo central del sector
-      const segmentCenterAngle = chosenSegmentIndex * SEGMENT_ANGLE + SEGMENT_ANGLE / 2;
-      // Pequeño jitter aleatorio para no caer siempre en el centro exacto (+-10 grados)
-      const jitter = (Math.random() - 0.5) * 20;
-
-      // Giros completos (5 vueltas completas = 1800 deg)
-      const fullRotations = 5 * 360;
-      const targetAngle = fullRotations + (360 - segmentCenterAngle) + jitter;
-
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (prefersReduced) {
-        setRotationAngle(targetAngle);
-        setResult(data);
-        soundFX.playLevelUp();
-        setSpinning(false);
-        onSpinCompleted();
-        return;
-      }
-
-      // Sonido de inicio de giro
-      soundFX.playCaseUnlock();
-
-      // Programar ticks de audio durante el frenado
-      tickAudioTimerRef.current.forEach(clearTimeout);
-      tickAudioTimerRef.current = [];
-      const tickTimestamps = [
-        100, 250, 400, 600, 800, 1050, 1300, 1600, 1950, 2350, 2800, 3300, 3750, 4100,
-      ];
-      tickTimestamps.forEach((ms) => {
-        const timer = setTimeout(() => {
-          soundFX.playClick();
-        }, ms);
-        tickAudioTimerRef.current.push(timer);
-      });
-
-      // Disparar la animación de giro
-      setRotationAngle(targetAngle);
-
-      // Esperar 4.3s a que termine la animación
-      const doneTimer = setTimeout(() => {
-        setResult(data);
-        if (data.rewardType === 'jackpot') {
-          soundFX.playRankPromotionSound();
-        } else {
-          soundFX.playLevelUp();
-        }
-        setSpinning(false);
-        onSpinCompleted();
-      }, 4300);
-      tickAudioTimerRef.current.push(doneTimer);
+      setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      setTargetDeg(wheelTargetAngle(data.rewardType, 0, Math.random()));
+      setRequesting(false);
+      setPending(data);
     } catch {
       setError('Error al procesar giro');
-      setSpinning(false);
+      setRequesting(false);
     }
   }
 
+  const rotated = spinning || landed;
+  const winnerType = result?.rewardType;
+
   return (
-    <Modal onClose={spinning ? () => {} : onClose} labelledBy="daily-spin-title">
+    <Modal onClose={busy ? () => {} : onClose} labelledBy="daily-spin-title">
       <div
         className="modal-dialog"
         style={{
@@ -200,9 +179,9 @@ export default function DailySpinModal({
               fontWeight: 700,
             }}
           >
-            <IconDice size={24} color="var(--accent-xp)" /> Ruleta Diaria CS2
+            <IconDice size={24} color="var(--accent-xp)" /> Ruleta Diaria
           </h2>
-          {!spinning && (
+          {!busy && (
             <button
               type="button"
               onClick={onClose}
@@ -226,7 +205,7 @@ export default function DailySpinModal({
         </div>
 
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: '0 0 1.25rem' }}>
-          Gira gratis cada 24 horas para ganar XP y llaves oficiales de CS2.
+          Gira gratis una vez por día para ganar XP.
         </p>
 
         {/* Ruleta Wheel Visual Graphic */}
@@ -251,7 +230,12 @@ export default function DailySpinModal({
             aria-hidden="true"
           >
             <svg width="32" height="32" viewBox="0 0 32 32">
-              <polygon points="4,2 28,2 16,28" fill="var(--accent-xp)" stroke="#000" strokeWidth="2.5" />
+              <polygon
+                points="4,2 28,2 16,28"
+                fill="var(--accent-xp)"
+                stroke="#000"
+                strokeWidth="2.5"
+              />
             </svg>
           </div>
 
@@ -265,8 +249,8 @@ export default function DailySpinModal({
               boxShadow: spinning
                 ? '0 0 35px rgba(234, 179, 8, 0.5), 0 0 60px rgba(0,0,0,0.9)'
                 : '0 6px 25px rgba(0,0,0,0.5)',
-              transform: `rotate(${rotationAngle}deg)`,
-              transition: spinning ? 'transform 4.2s cubic-bezier(0.12, 0.8, 0.2, 1)' : 'none',
+              transform: `rotate(${rotated ? targetDeg : 0}deg)`,
+              transition: reduced ? 'none' : `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`,
               overflow: 'hidden',
             }}
           >
@@ -279,50 +263,60 @@ export default function DailySpinModal({
               </defs>
 
               {/* Borde exterior */}
-              <circle cx="180" cy="180" r="176" fill="var(--bg)" stroke="var(--border)" strokeWidth="6" />
+              <circle
+                cx="180"
+                cy="180"
+                r="176"
+                fill="var(--bg)"
+                stroke="var(--border)"
+                strokeWidth="6"
+              />
 
-              {/* Sectores */}
-              {WHEEL_SEGMENTS.map((seg, idx) => {
-                const startAngle = idx * SEGMENT_ANGLE;
-                const endAngle = (idx + 1) * SEGMENT_ANGLE;
-                const midAngle = startAngle + SEGMENT_ANGLE / 2;
-                const pathData = describeArc(180, 180, 172, startAngle, endAngle);
-
+              {/* Sectores: los demás bajan de opacidad cuando se resuelve el premio */}
+              {SECTORS.map(({ reward, start, end }) => {
+                const mid = (start + end) / 2;
+                const radial = end - start < RADIAL_LABEL_MAX_DEG;
+                const dimmed = winnerType !== undefined && winnerType !== reward.type;
                 return (
-                  <g key={idx}>
+                  <g key={reward.type} opacity={dimmed ? 0.35 : 1}>
                     <path
-                      d={pathData}
-                      fill={seg.color}
+                      d={describeArc(180, 180, 172, start, end)}
+                      fill={REWARD_COLOR[reward.rarity]}
                       stroke="var(--bg)"
                       strokeWidth="2.5"
                     />
-                    {/* Texto del premio orientado hacia afuera */}
-                    <g transform={`rotate(${midAngle}, 180, 180)`}>
+                    <g transform={`rotate(${mid}, 180, 180)`}>
                       <text
                         x="180"
-                        y="46"
-                        fill={seg.textColor}
-                        fontSize="13"
+                        y={radial ? 96 : 66}
+                        fill="var(--on-accent)"
+                        fontSize={radial ? 15 : 22}
                         fontWeight="900"
                         fontFamily="var(--font-mono, monospace)"
                         textAnchor="middle"
-                        letterSpacing="-0.02em"
+                        dominantBaseline="central"
+                        transform={radial ? 'rotate(-90, 180, 96)' : undefined}
                       >
-                        {seg.label}
-                      </text>
-                      <text
-                        x="180"
-                        y="62"
-                        fill={seg.textColor}
-                        fontSize="9.5"
-                        fontWeight="700"
-                        fontFamily="var(--font-mono, monospace)"
-                        textAnchor="middle"
-                      >
-                        {seg.sublabel}
+                        {formatXp(reward.xpUnits)}
                       </text>
                     </g>
                   </g>
+                );
+              })}
+
+              {/* Clavijas cada 18 grados: cada una que pasa bajo el puntero suena como un tick */}
+              {PEG_ANGLES.map((deg) => {
+                const p = polarToCartesian(180, 180, 167, deg);
+                return (
+                  <circle
+                    key={deg}
+                    cx={p.x}
+                    cy={p.y}
+                    r="3"
+                    fill="var(--bg)"
+                    stroke="var(--text-muted)"
+                    strokeWidth="1"
+                  />
                 );
               })}
 
@@ -339,6 +333,40 @@ export default function DailySpinModal({
             </svg>
           </div>
         </div>
+
+        {/* Leyenda fuera del SVG: es lo que leen los lectores de pantalla (la rueda es aria-hidden) */}
+        <ul
+          aria-label="Premios y probabilidades"
+          style={{
+            listStyle: 'none',
+            margin: '0 0 1.25rem',
+            padding: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: '0.4rem 1rem',
+            fontSize: '0.82rem',
+            color: 'var(--text-muted)',
+          }}
+        >
+          {DAILY_REWARDS.map((reward) => (
+            <li key={reward.type} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '0.8rem',
+                  height: '0.8rem',
+                  borderRadius: '2px',
+                  background: REWARD_COLOR[reward.rarity],
+                }}
+              />
+              <span>
+                {formatXp(reward.xpUnits)} XP · {reward.probability}%
+                {reward.type === 'jackpot' ? ' (1 de 20)' : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
 
         {/* Resultado tras el giro */}
         {result && (
@@ -372,16 +400,19 @@ export default function DailySpinModal({
                 margin: '0.2rem 0',
               }}
             >
-              {result.label}
+              +{formatXp(result.xpAwarded)} XP
             </div>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              +{formatXp(result.xpAwarded)} XP acreditados en tu cuenta
+              Acreditados en tu cuenta
             </span>
           </div>
         )}
 
         {error && (
-          <p role="alert" style={{ color: 'var(--error)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          <p
+            role="alert"
+            style={{ color: 'var(--error)', fontSize: '0.85rem', marginBottom: '1rem' }}
+          >
             {error}
           </p>
         )}
@@ -395,21 +426,22 @@ export default function DailySpinModal({
               padding: '0.8rem',
               fontSize: '1rem',
               fontWeight: 700,
-              background: canSpin && !spinning ? 'var(--accent-xp)' : 'var(--bg)',
-              color: canSpin && !spinning ? 'var(--on-accent)' : 'var(--text-muted)',
-              cursor: canSpin && !spinning ? 'pointer' : 'not-allowed',
+              background: canSpin && !busy ? 'var(--accent-xp)' : 'var(--bg)',
+              color: canSpin && !busy ? 'var(--on-accent)' : 'var(--text-muted)',
+              cursor: canSpin && !busy ? 'pointer' : 'not-allowed',
             }}
             onClick={handleSpin}
-            disabled={spinning || !canSpin}
+            disabled={busy || !canSpin}
           >
-            {spinning
+            {busy
               ? 'Girando ruleta...'
               : canSpin
                 ? 'Girar ruleta gratis'
-                : 'Ya giraste hoy (vuelve mañana)'}
+                : `Ya giraste hoy. Próximo giro: ${nextSpinText()}`}
           </button>
         ) : (
           <button
+            ref={acceptRef}
             type="button"
             className="btn"
             style={{
