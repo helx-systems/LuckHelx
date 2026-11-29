@@ -1,7 +1,9 @@
 import { randomUUID } from 'crypto';
+import { type DailyRewardType, drawDailyReward } from './daily-spin-wheel';
 import { localDayKey } from './date';
 import type { Db } from './db';
 import { incrementXpBalance } from './settings-store';
+import { formatXp } from './xp';
 
 export interface DailySpinStatus {
   canSpin: boolean;
@@ -9,7 +11,7 @@ export interface DailySpinStatus {
 }
 
 export interface DailySpinResult {
-  rewardType: 'xp_small' | 'xp_medium' | 'free_key' | 'jackpot';
+  rewardType: DailyRewardType;
   label: string;
   xpAwarded: number; // in XP units
 }
@@ -41,30 +43,9 @@ export function executeDailySpin(
   const dateKey = localDayKey(new Date(dateIso));
   const now = new Date().toISOString();
 
-  // Probabilidades calibradas a escala 1:1 CS2:
-  // 50% -> xp_small (1.50 XP = 150 unidades, valor de una caja estándar)
-  // 30% -> xp_medium (3.50 XP = 350 unidades)
-  // 15% -> free_key (2.49 XP = 249 unidades, costo oficial de llave CS2)
-  // 5%  -> jackpot (15.00 XP = 1500 unidades, premio mayor)
-  const roll = Math.random();
-  let rewardType: DailySpinResult['rewardType'] = 'xp_small';
-  let label = '+1.50 XP';
-  let xpAwardedUnits = 150;
-
-  if (roll < 0.05) {
-    rewardType = 'jackpot';
-    label = 'Premio mayor: +15.00 XP';
-    xpAwardedUnits = 1500;
-  } else if (roll < 0.2) {
-    rewardType = 'free_key';
-    label = 'Llave CS2 (+2.49 XP)';
-    xpAwardedUnits = 249;
-  } else if (roll < 0.5) {
-    rewardType = 'xp_medium';
-    label = '+3.50 XP';
-    xpAwardedUnits = 350;
-  }
-
+  // Probabilidades y montos en DAILY_REWARDS (50/30/15/5 %; 1.50, 3.50, 2.49 y 15.00 XP).
+  const { type: rewardType, xpUnits: xpAwardedUnits } = drawDailyReward(Math.random());
+  const label = `+${formatXp(xpAwardedUnits)} XP`;
   const spinId = randomUUID();
 
   db.transaction(() => {
