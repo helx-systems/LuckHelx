@@ -912,8 +912,7 @@ input::placeholder, textarea::placeholder {
 .toast-item {
   pointer-events: auto;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent-primary);
+  border: 1px solid var(--accent-primary);
   border-radius: 4px;
   padding: 1rem 1.25rem;
   color: var(--text-main);
@@ -925,16 +924,37 @@ input::placeholder, textarea::placeholder {
 }
 
 .toast-item.success {
-  border-left-color: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 
 .toast-item.error {
-  border-left-color: var(--error);
+  border-color: var(--error);
 }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastInTop {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Móvil: arriba, para no tapar la barra inferior */
+@media (max-width: 640px) {
+  .toast-container {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .toast-item {
+    animation-name: toastInTop;
+  }
 }
 
 /* ---- Modals ---- */
@@ -1869,24 +1889,20 @@ dialog.modal-backdrop::backdrop {
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 1.25rem;
-  border-left: 4px solid var(--border);
 }
 
 .battle-verdict-card.player {
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
-  border-left-color: var(--accent-primary);
+  border-color: var(--accent-primary);
   background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-card));
 }
 
 .battle-verdict-card.bot {
-  border-color: color-mix(in srgb, var(--error) 35%, transparent);
-  border-left-color: var(--error);
+  border-color: var(--error);
   background: color-mix(in srgb, var(--error) 6%, transparent);
 }
 
 .battle-verdict-card.tie {
-  border-color: var(--border);
-  border-left-color: var(--accent-xp);
+  border-color: var(--accent-xp);
   background: color-mix(in srgb, var(--accent-xp) 6%, var(--bg-card));
 }
 
