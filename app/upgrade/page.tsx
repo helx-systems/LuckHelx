@@ -818,7 +818,7 @@ export default function UpgradePage() {
           {/* Tu Inventario */}
           <div style={{ minWidth: 0 }}>
             <h2 className="upg-h2">
-              <IconChest size={17} /> Tu Inventario
+              <IconChest size={17} /> {t('upg.yourInventory')}
             </h2>
 
             {/* Aporte de XP directo o complementario */}
@@ -828,7 +828,7 @@ export default function UpgradePage() {
                   <IconLightning size={16} color="var(--accent-xp)" /> Aportar XP de saldo
                 </span>
                 <span className="upg-xp-bal">
-                  Saldo: <strong>{fmtXp(xpBalance)}</strong>
+                  {t('upg.balance')} <strong>{fmtXp(xpBalance)}</strong>
                 </span>
               </div>
               <div className="upg-xp-body">
