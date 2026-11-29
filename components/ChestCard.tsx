@@ -8,14 +8,15 @@ import {
   tierAriaLabel,
   tierSegments,
 } from '@/lib/chest-grid';
+import type { MessageKey } from '@/lib/i18n';
 import type { Rarity, TierOdds } from '@/lib/rewards';
-import { formatXp } from '@/lib/xp';
+import { useI18n } from './I18nProvider';
 
-export const RARITY_LABEL: Record<Rarity, string> = {
-  common: 'Común',
-  rare: 'Rara',
-  epic: 'Épica',
-  legendary: '★',
+export const RARITY_KEY: Record<Rarity, MessageKey> = {
+  common: 'rarity.common',
+  rare: 'rarity.rare',
+  epic: 'rarity.epic',
+  legendary: 'rarity.legendary',
 };
 
 export function chestDisplayName(name: string): string {
@@ -43,9 +44,16 @@ export default function ChestCard({
   itemCount,
   onOpen,
 }: ChestCardProps) {
+  const { t, lang, fmtXp } = useI18n();
   const descId = useId();
   const name = chestDisplayName(chest.name);
   const segments = tierSegments(odds);
+  const rarityLabels: Record<Rarity, string> = {
+    common: t(RARITY_KEY.common),
+    rare: t(RARITY_KEY.rare),
+    epic: t(RARITY_KEY.epic),
+    legendary: t(RARITY_KEY.legendary),
+  };
   const legendary = odds.find((o) => o.rarity === 'legendary');
   const missing = openCostUnits - xpBalance;
 
@@ -54,26 +62,32 @@ export default function ChestCard({
       type="button"
       className="chest-card"
       onClick={onOpen}
-      aria-label={`${name}, ${formatXp(openCostUnits)} XP`}
+      aria-label={t('chest.cardAria', { name, xp: fmtXp(openCostUnits) })}
       aria-describedby={descId}
     >
       <span className="chest-card-media">
         {chest.image && (
           <img src={chest.image} alt="" width={160} height={120} loading="lazy" decoding="async" />
         )}
-        {itemCount <= FEW_SKINS_MAX && <span className="chest-card-flag">pocas skins</span>}
+        {itemCount <= FEW_SKINS_MAX && (
+          <span className="chest-card-flag">{t('chest.fewSkins')}</span>
+        )}
       </span>
       <span className="chest-card-name">{name}</span>
-      <span className="chest-card-cost">{formatXp(openCostUnits)} XP</span>
+      <span className="chest-card-cost">{fmtXp(openCostUnits)} XP</span>
       {keyUnits > 0 && (
         <span className="chest-card-breakdown">
-          {formatXp(chest.xp_cost)} + {formatXp(keyUnits)} llave
+          {fmtXp(chest.xp_cost)} + {fmtXp(keyUnits)} {t('chest.key')}
         </span>
       )}
       {/* La descripción lleva lo que el aria-label del botón tapa: mezcla, ★ y saldo. */}
       <span id={descId} className="chest-card-desc">
         {segments.length > 0 && (
-          <span className="tier-bar" role="img" aria-label={tierAriaLabel(odds, RARITY_LABEL)}>
+          <span
+            className="tier-bar"
+            role="img"
+            aria-label={tierAriaLabel(odds, rarityLabels, lang)}
+          >
             {segments.map((s) => (
               <span
                 key={s.rarity}
@@ -86,9 +100,11 @@ export default function ChestCard({
         {(legendary || missing > 0) && (
           <span className="chest-card-foot">
             {legendary && (
-              <span className="chest-card-star">★ {formatPercent(legendary.percent)}</span>
+              <span className="chest-card-star">★ {formatPercent(legendary.percent, lang)}</span>
             )}
-            {missing > 0 && <span className="chest-card-short">Faltan {formatXp(missing)} XP</span>}
+            {missing > 0 && (
+              <span className="chest-card-short">{t('chest.short', { xp: fmtXp(missing) })}</span>
+            )}
           </span>
         )}
       </span>

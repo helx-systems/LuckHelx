@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { chestDisplayName, RARITY_LABEL } from '@/components/ChestCard';
+import { chestDisplayName, RARITY_KEY } from '@/components/ChestCard';
+import { useI18n } from '@/components/I18nProvider';
 import { IconClose, IconEdit, IconSwords, IconTrash } from '@/components/Icons';
 import { type ChestPriceSummary, formatPercent } from '@/lib/chest-grid';
 import type { TierOdds } from '@/lib/rewards';
-import { formatXp } from '@/lib/xp';
+
 import Modal from './Modal';
 
 interface ChestDetailModalProps {
@@ -40,6 +41,7 @@ export default function ChestDetailModal({
   onDelete,
   onClose,
 }: ChestDetailModalProps) {
+  const { t, lang, fmtXp } = useI18n();
   const [summary, setSummary] = useState<ChestPriceSummary | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -54,17 +56,18 @@ export default function ChestDetailModal({
     fetch(`/api/rewards/${encodeURIComponent(chest.id)}/summary`, { signal: ctrl.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(data?.error ?? `respuesta ${res.status}`);
+        if (!res.ok)
+          throw new Error(data?.error ?? t('detail.responseStatus', { status: res.status }));
         // Un 200 con un cuerpo que no parsea no puede dejar el detalle en "Calculando" para siempre.
-        if (!data || typeof data.marketCount !== 'number') throw new Error('respuesta inválida');
+        if (!data || typeof data.marketCount !== 'number') throw new Error(t('detail.badResponse'));
         setSummary(data as ChestPriceSummary);
       })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setError(`No se pudieron calcular los precios (${e instanceof Error ? e.message : e}).`);
+        setError(t('detail.priceFail', { reason: e instanceof Error ? e.message : String(e) }));
       });
     return () => ctrl.abort();
-  }, [chest.id, attempt]);
+  }, [chest.id, attempt, t]);
 
   const canAfford = xpBalance >= openCostUnits;
 
@@ -77,7 +80,7 @@ export default function ChestDetailModal({
             type="button"
             className="btn-action chest-detail-close"
             onClick={onClose}
-            aria-label="Cerrar detalle"
+            aria-label={t('detail.close')}
           >
             <IconClose size={16} />
           </button>
@@ -86,11 +89,11 @@ export default function ChestDetailModal({
         <div className="chest-detail-lead">
           {chest.image && <img src={chest.image} alt="" width={160} height={120} />}
           <div>
-            <p className="chest-detail-label">Costo de abrir</p>
-            <p className="chest-detail-cost">{formatXp(openCostUnits)} XP</p>
+            <p className="chest-detail-label">{t('detail.cost')}</p>
+            <p className="chest-detail-cost">{fmtXp(openCostUnits)} XP</p>
             {keyUnits > 0 && (
               <p className="chest-card-breakdown">
-                Caja {formatXp(chest.xp_cost)} + llave {formatXp(keyUnits)}
+                {t('detail.breakdown', { case: fmtXp(chest.xp_cost), key: fmtXp(keyUnits) })}
               </p>
             )}
           </div>
@@ -98,7 +101,7 @@ export default function ChestDetailModal({
 
         {odds.length > 0 && (
           <div className="chest-detail-block">
-            <p className="chest-detail-label">Probabilidad por tier</p>
+            <p className="chest-detail-label">{t('detail.odds')}</p>
             <span className="chest-odds">
               {odds.map(({ rarity, percent }) => (
                 <span key={rarity} className="chest-odds-tier">
@@ -107,7 +110,7 @@ export default function ChestDetailModal({
                     style={{ background: `var(--rarity-${rarity})` }}
                     aria-hidden="true"
                   />
-                  {RARITY_LABEL[rarity]} {formatPercent(percent)}
+                  {t(RARITY_KEY[rarity])} {formatPercent(percent, lang)}
                 </span>
               ))}
             </span>
@@ -119,32 +122,36 @@ export default function ChestDetailModal({
             <div className="chest-detail-error" role="alert">
               <p>{error}</p>
               <button type="button" className="btn-action" onClick={() => setAttempt((n) => n + 1)}>
-                Reintentar
+                {t('common.retry')}
               </button>
             </div>
           ) : !summary ? (
-            <p className="chest-detail-muted">Calculando precios…</p>
+            <p className="chest-detail-muted">{t('detail.calculating')}</p>
           ) : (
             <div className="chest-detail-facts">
-              <p className="chest-detail-label">Mejor premio posible</p>
+              <p className="chest-detail-label">{t('detail.best')}</p>
               {summary.best ? (
                 <p className="chest-detail-best">
                   <span>{summary.best.name}</span>
-                  <span className="chest-detail-num">{formatXp(summary.best.usdUnits)} XP</span>
-                  {summary.best.isFallback && <span className="chest-detail-tag">estimado</span>}
+                  <span className="chest-detail-num">{fmtXp(summary.best.usdUnits)} XP</span>
+                  {summary.best.isFallback && (
+                    <span className="chest-detail-tag">{t('detail.estimated')}</span>
+                  )}
                 </p>
               ) : (
-                <p className="chest-detail-muted">Esta caja no tiene skins vinculadas.</p>
+                <p className="chest-detail-muted">{t('detail.noSkins')}</p>
               )}
               {summary.evRatio !== null && (
                 <p>
-                  Retorno estimado:{' '}
-                  <span className="chest-detail-num">{formatPercent(summary.evRatio * 100)}</span>
+                  {t('detail.returnEst')}{' '}
+                  <span className="chest-detail-num">
+                    {formatPercent(summary.evRatio * 100, lang)}
+                  </span>
                 </p>
               )}
               {summary.marketCount === 0 && summary.itemCount > 0 && (
                 <p>
-                  <span className="chest-detail-tag">precios estimados</span>
+                  <span className="chest-detail-tag">{t('detail.estPrices')}</span>
                 </p>
               )}
             </div>
@@ -154,8 +161,8 @@ export default function ChestDetailModal({
         <div className="chest-detail-actions">
           <button type="button" className="btn" onClick={onRedeem} disabled={!canAfford || busy}>
             {canAfford
-              ? `Abrir por ${formatXp(openCostUnits)} XP`
-              : `Faltan ${formatXp(openCostUnits - xpBalance)} XP`}
+              ? t('detail.openFor', { xp: fmtXp(openCostUnits) })
+              : t('chest.short', { xp: fmtXp(openCostUnits - xpBalance) })}
           </button>
           <div className="chest-detail-secondary">
             <button
@@ -163,8 +170,8 @@ export default function ChestDetailModal({
               className="btn-action"
               onClick={onBatch}
               disabled={xpBalance < openCostUnits * BATCH_COUNT || busy}
-              title="Abrir 5 cajas en lote"
-              aria-label={`5x: abrir ${BATCH_COUNT} cajas en lote`}
+              title={t('detail.batchTitle')}
+              aria-label={t('detail.batchAria', { n: BATCH_COUNT })}
             >
               {busy ? '…' : `${BATCH_COUNT}x`}
             </button>
@@ -173,16 +180,16 @@ export default function ChestDetailModal({
               className="btn-action"
               onClick={onBattle}
               disabled={!canAfford || busy}
-              title="Duelo 1v1 contra bot (Winner takes all)"
-              aria-label="1v1: duelo contra un bot"
+              title={t('detail.battleTitle')}
+              aria-label={t('detail.battleAria')}
             >
               <IconSwords size={12} aria-hidden="true" /> 1v1
             </button>
             <button type="button" className="btn-action" onClick={onEdit}>
-              <IconEdit size={14} aria-hidden="true" /> Editar
+              <IconEdit size={14} aria-hidden="true" /> {t('detail.edit')}
             </button>
             <button type="button" className="btn-action" onClick={onDelete}>
-              <IconTrash size={14} aria-hidden="true" /> Borrar
+              <IconTrash size={14} aria-hidden="true" /> {t('detail.delete')}
             </button>
           </div>
         </div>
