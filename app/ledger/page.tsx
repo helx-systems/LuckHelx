@@ -29,11 +29,14 @@ interface LedgerEntry {
 import { getCs2Color } from '@/lib/cs2-grade';
 import { formatShortDate } from '@/lib/date';
 
+const LEDGER_PAGE_SIZE = 50;
+
 export default function LedgerPage() {
   const [xpBalance, setXpBalance] = useState<number>(0);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [streak, setStreak] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(LEDGER_PAGE_SIZE);
   const [error, setError] = useState('');
 
   const { toasts, dismissToast } = useToast();
@@ -193,7 +196,7 @@ export default function LedgerPage() {
             </>
           ) : (
             <ul className="ledger-list">
-              {entries.map((entry) => (
+              {entries.slice(0, visibleCount).map((entry) => (
                 <li key={entry.id} className="ledger-row ledger-statement">
                   <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
                     {formatShortDate(entry.at)}
@@ -222,6 +225,16 @@ export default function LedgerPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {!loading && entries.length > visibleCount && (
+            <button
+              type="button"
+              className="btn-action"
+              style={{ display: 'block', margin: '1rem auto' }}
+              onClick={() => setVisibleCount((n) => n + LEDGER_PAGE_SIZE)}
+            >
+              Ver más ({entries.length - visibleCount} restantes)
+            </button>
           )}
 
           <div className="ledger-foot">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import ConfirmModal from '@/components/ConfirmModal';
 import Header from '@/components/Header';
 import {
   IconChest,
@@ -14,6 +15,7 @@ import MobileNav from '@/components/MobileNav';
 import SkinDetailModal, { type SkinDetailItem } from '@/components/SkinDetailModal';
 import SkinGradeBadge, { SkinCardSkeleton } from '@/components/SkinGradeBadge';
 import TradeUpModal from '@/components/TradeUpModal';
+import { GRID_PAGE_SIZE } from '@/lib/chest-grid';
 import { getCs2Grade } from '@/lib/cs2-grade';
 import { formatFloat } from '@/lib/cs2-wear';
 import { formatItemPrice, usdToUnits } from '@/lib/inventory-price';
@@ -55,6 +57,8 @@ const SORT_OPTIONS = [
   { id: 'name', label: 'Nombre A-Z' },
 ];
 
+const SELL_CONFIRM_MIN_UNITS = 1000; // 10 XP
+
 export default function InventoryPage() {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -63,6 +67,8 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [pricing, setPricing] = useState(false);
   const [selling, setSelling] = useState<string | null>(null);
+  const [confirmingSale, setConfirmingSale] = useState<InventoryItem | null>(null);
+  const [visibleCount, setVisibleCount] = useState(GRID_PAGE_SIZE);
   const [sellRate, setSellRate] = useState(1.0);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -107,6 +113,16 @@ export default function InventoryPage() {
       .catch(() => {});
   }, []);
 
+  const sellUnitsOf = (item: InventoryItem) =>
+    Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
+
+  // Vender no se deshace: lo que vale 10 XP o más pide confirmación, lo barato sale de un clic.
+  function requestSell(item: InventoryItem) {
+    if (selling) return;
+    if (sellUnitsOf(item) >= SELL_CONFIRM_MIN_UNITS) setConfirmingSale(item);
+    else sell(item);
+  }
+
   async function sell(item: InventoryItem) {
     if (selling) return;
     soundFX.playClick();
@@ -128,8 +144,7 @@ export default function InventoryPage() {
       if (inspectingItem?.id === item.id) {
         setInspectingItem(null);
       }
-      const credited =
-        data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
+      const credited = data?.xpCredited ?? sellUnitsOf(item);
       setSuccessMessage(`Venta completada: +${formatXp(credited)} XP acreditados a tu saldo`);
       await load();
     } catch {
@@ -164,6 +179,10 @@ export default function InventoryPage() {
       sortBy: (sortBy === 'newest' ? 'recent' : sortBy === 'name' ? 'name-asc' : sortBy) as any,
     });
   }, [items, search, rarityFilter, sortBy]);
+
+  useEffect(() => {
+    setVisibleCount(GRID_PAGE_SIZE);
+  }, [search, rarityFilter, sortBy]);
 
   const legendaryCount = useMemo(() => {
     return items.filter((i) => i.rarity === 'legendary').reduce((acc, curr) => acc + curr.count, 0);
@@ -400,7 +419,7 @@ export default function InventoryPage() {
           </p>
         ) : (
           <div className="inventory-grid">
-            {filteredItems.map((item) => {
+            {filteredItems.slice(0, visibleCount).map((item) => {
               const grade = getCs2Grade(item);
 
               return (
@@ -487,13 +506,13 @@ export default function InventoryPage() {
                         style={{ marginTop: '0.35rem', width: '100%' }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          sell(item);
+                          requestSell(item);
                         }}
                         disabled={selling !== null}
                       >
                         {selling === item.id
                           ? 'Vendiendo...'
-                          : `Vender por ${formatXp(Math.max(1, Math.round(item.priceUsd * XP_SCALE * sellRate)))} XP`}
+                          : `Vender por ${formatXp(sellUnitsOf(item))} XP`}
                       </button>
                     </>
                   )}
@@ -502,14 +521,41 @@ export default function InventoryPage() {
             })}
           </div>
         )}
+        {!loading && filteredItems.length > visibleCount && (
+          <button
+            type="button"
+            className="btn-action"
+            style={{ display: 'block', margin: '1rem auto 0' }}
+            onClick={() => setVisibleCount((n) => n + GRID_PAGE_SIZE)}
+          >
+            Ver más ({filteredItems.length - visibleCount} restantes)
+          </button>
+        )}
       </main>
 
       <SkinDetailModal
         item={inspectingItem}
         sellRate={sellRate}
         onClose={() => setInspectingItem(null)}
-        onSell={sell}
+        onSell={requestSell}
         selling={selling !== null}
+      />
+
+      <ConfirmModal
+        isOpen={confirmingSale !== null}
+        title="¿Vender este objeto?"
+        message={
+          confirmingSale
+            ? `${confirmingSale.name} se vende por ${formatXp(sellUnitsOf(confirmingSale))} XP. La venta no se puede deshacer.`
+            : ''
+        }
+        confirmText="Vender"
+        onConfirm={() => {
+          const item = confirmingSale;
+          setConfirmingSale(null);
+          if (item) sell(item);
+        }}
+        onCancel={() => setConfirmingSale(null)}
       />
 
       <TradeUpModal
