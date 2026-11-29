@@ -38,6 +38,7 @@ import {
   type UpgradeTargetCatalogItem,
   valueCentsOf,
 } from '@/lib/upgrade-math';
+import { summarizeUpgradeEntry } from '@/lib/upgrade-wheel';
 import { formatXp } from '@/lib/xp';
 
 interface InventoryItem {
@@ -110,6 +111,16 @@ export default function UpgradePage() {
   const [lastResult, setLastResult] = useState<UpgradeResult | null>(null);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
   const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
+  // Fracaso congelado: calculo y entrada tal como se jugaron. Mientras exista, no se recarga
+  // nada ni se permite otra tirada; "Volver a empezar" lo cierra.
+  const [failure, setFailure] = useState<{
+    summary: string;
+    totalInCents: number;
+    calculation: UpgradeCalculation;
+  } | null>(null);
+  const entrySummaryRef = useRef('');
+  const dialRef = useRef<HTMLDivElement | null>(null);
+  const locked = isSpinning || failure !== null;
 
   // Historial y Provably Fair
   const [history, setHistory] = useState<UpgradeRow[]>([]);
@@ -341,20 +352,22 @@ export default function UpgradePage() {
 
   const spinBlock = isSpinning
     ? null
-    : inputValueCents <= 0
-      ? 'Selecciona una skin o aporta XP para empezar.'
-      : !targetsFresh
-        ? LOADING_REASON
-        : targetsError
-          ? 'No se pudieron cargar los objetivos.'
-          : !targetItem
-            ? 'Elige una skin objetivo, un multiplicador o "Al azar".'
-            : !calculation
-              ? 'El objetivo debe valer más que tu entrada.'
-              : null;
+    : failure
+      ? 'Pulsa "Volver a empezar" para otra tirada.'
+      : inputValueCents <= 0
+        ? 'Selecciona una skin o aporta XP para empezar.'
+        : !targetsFresh
+          ? LOADING_REASON
+          : targetsError
+            ? 'No se pudieron cargar los objetivos.'
+            : !targetItem
+              ? 'Elige una skin objetivo, un multiplicador o "Al azar".'
+              : !calculation
+                ? 'El objetivo debe valer más que tu entrada.'
+                : null;
 
   const toggleInputItem = (item: InventoryItem) => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     // Cada toque suma una copia; al llegar a todas, la siguiente las quita.
     setSelectedQty((prev) => {
@@ -364,33 +377,33 @@ export default function UpgradePage() {
   };
 
   const selectAll = () => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setSelectedQty(Object.fromEntries(inventoryItems.map((i) => [i.id, i.count])));
   };
 
   const selectNone = () => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setSelectedQty({});
   };
 
   const pickTarget = (item: UpgradeTargetCatalogItem) => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setNotice(null);
     choose({ item, mult: null });
   };
 
   const pickMultiplier = (m: number, near: UpgradeTargetCatalogItem | null) => {
-    if (isSpinning || !near) return;
+    if (locked || !near) return;
     soundFX.playClick();
     setNotice(null);
     choose({ item: near, mult: m });
   };
 
   const pickRandom = () => {
-    if (isSpinning || targets.items.length === 0) return;
+    if (locked || targets.items.length === 0) return;
     soundFX.playClick();
     setNotice(null);
     // El azar solo decide que objetivo mostrar; la tirada la resuelve el servidor.
@@ -419,13 +432,22 @@ export default function UpgradePage() {
   };
 
   const handleExecuteUpgrade = async () => {
-    if (isSpinning) return;
+    if (locked) return;
     if (spinBlock || !targetItem) {
       showToast(spinBlock ?? 'Selecciona una skin objetivo', 'error');
       return;
     }
 
     soundFX.playClick();
+    // Resumen de la entrada antes de que onSpinEnd la vacie: lo necesita el panel de fracaso
+    entrySummaryRef.current = summarizeUpgradeEntry(
+      inventoryItems.map((i) => ({ name: i.name, qty: selectedQty[i.id] ?? 0 })),
+      xpInputCents
+    );
+    dialRef.current?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
     setIsSpinning(true);
     setLastOutcome(null);
     setTargetRollAngle(null);
@@ -472,21 +494,38 @@ export default function UpgradePage() {
     }
   };
 
+  // Entrada gastada: sin objetivo ni aviso, y datos frescos
+  const resetAfterSpin = () => {
+    choose({ item: null, mult: DEFAULT_MULT });
+    setNotice(null);
+    setSelectedQty({});
+    setXpInputCents(0);
+    loadData();
+  };
+
   const onSpinEnd = () => {
     setIsSpinning(false);
     if (lastOutcome === 'won') {
       setShowConfetti(true);
       setShowVictoryModal(true);
       setTimeout(() => setShowConfetti(false), 5000);
+      resetAfterSpin();
+    } else if (lastResult) {
+      // Sin loadData ni limpieza: el dial y la entrada quedan como se jugaron
+      setFailure({
+        summary: entrySummaryRef.current,
+        totalInCents: lastResult.totalInCents,
+        calculation: lastResult.calculation,
+      });
     } else {
-      showToast('Upgrade fallido. La skin de entrada ha sido quemada.', 'info');
+      resetAfterSpin();
     }
-    // Entrada gastada: sin objetivo ni aviso, y datos frescos
-    choose({ item: null, mult: DEFAULT_MULT });
-    setNotice(null);
-    setSelectedQty({});
-    setXpInputCents(0);
-    loadData();
+  };
+
+  const restart = () => {
+    soundFX.playClick();
+    setFailure(null);
+    resetAfterSpin();
   };
 
   const clampNote = calculation
@@ -562,14 +601,43 @@ export default function UpgradePage() {
         {/* Tablero de la Ruleta y Estadísticas */}
         <div className="upg-board">
           {/* Ruleta Circular con Flecha Giratoria */}
-          <div style={{ textAlign: 'center', minWidth: 0 }}>
+          <div ref={dialRef} style={{ textAlign: 'center', minWidth: 0 }}>
             <UpgradeWheel
-              calculation={calculation}
+              calculation={failure?.calculation ?? calculation}
               isSpinning={isSpinning}
               targetRollAngle={targetRollAngle}
               outcome={lastOutcome}
+              targetRarity={lastResult?.targetItem.rarity ?? null}
               onSpinEnd={onSpinEnd}
             />
+
+            {/* Fracaso: persistente hasta "Volver a empezar". Sin "casi" ni reintento con bonus. */}
+            <div role="status">
+              {failure && (
+                <div
+                  style={{
+                    marginTop: '0.9rem',
+                    padding: '0.85rem 1rem',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '8px',
+                  }}
+                >
+                  <p style={{ margin: '0 0 0.7rem', fontWeight: 700, fontSize: '0.95rem' }}>
+                    No salió. Se perdió {failure.summary} (~US${' '}
+                    {formatUsdCents(failure.totalInCents)})
+                  </p>
+                  <button
+                    type="button"
+                    className="btn upg-tap"
+                    onClick={restart}
+                    style={{ width: '100%', fontWeight: 700 }}
+                  >
+                    Volver a empezar
+                  </button>
+                </div>
+              )}
+            </div>
 
             <p className="upg-note" style={{ marginTop: '0.9rem' }}>
               Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos
@@ -590,7 +658,7 @@ export default function UpgradePage() {
             >
               <button
                 className={`btn-action upg-tap ${sectorMode === 'under' ? 'active' : ''}`}
-                disabled={isSpinning}
+                disabled={locked}
                 aria-pressed={sectorMode === 'under'}
                 onClick={() => {
                   soundFX.playClick();
@@ -604,11 +672,11 @@ export default function UpgradePage() {
                   color: sectorMode === 'under' ? 'var(--on-accent)' : 'var(--text-muted)',
                 }}
               >
-                Girar Derecha
+                Gana por debajo
               </button>
               <button
                 className={`btn-action upg-tap ${sectorMode === 'over' ? 'active' : ''}`}
-                disabled={isSpinning}
+                disabled={locked}
                 aria-pressed={sectorMode === 'over'}
                 onClick={() => {
                   soundFX.playClick();
@@ -622,7 +690,7 @@ export default function UpgradePage() {
                   color: sectorMode === 'over' ? 'var(--on-accent)' : 'var(--text-muted)',
                 }}
               >
-                Girar Izquierda
+                Gana por encima
               </button>
             </div>
           </div>
@@ -682,7 +750,7 @@ export default function UpgradePage() {
             {/* Botón Principal */}
             <button
               className="btn"
-              disabled={isSpinning || spinBlock !== null}
+              disabled={locked || spinBlock !== null}
               onClick={handleExecuteUpgrade}
               style={{
                 width: '100%',
@@ -733,7 +801,7 @@ export default function UpgradePage() {
                     step={0.5}
                     value={xpInputCents > 0 ? (xpInputCents / 100).toString() : ''}
                     placeholder="0.00"
-                    disabled={isSpinning || xpBalance <= 0}
+                    disabled={locked || xpBalance <= 0}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
                       if (Number.isNaN(val) || val <= 0) {
@@ -752,7 +820,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 100}
+                    disabled={locked || xpBalance < 100}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 100, xpBalance));
@@ -763,7 +831,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 250}
+                    disabled={locked || xpBalance < 250}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 250, xpBalance));
@@ -774,7 +842,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 500}
+                    disabled={locked || xpBalance < 500}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 500, xpBalance));
@@ -785,7 +853,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance <= 0 || xpInputCents === xpBalance}
+                    disabled={locked || xpBalance <= 0 || xpInputCents === xpBalance}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents(xpBalance);
@@ -797,7 +865,7 @@ export default function UpgradePage() {
                     <button
                       type="button"
                       className="btn-action upg-quick-btn"
-                      disabled={isSpinning}
+                      disabled={locked}
                       onClick={() => {
                         soundFX.playClick();
                         setXpInputCents(0);
@@ -816,7 +884,7 @@ export default function UpgradePage() {
                 type="button"
                 className="btn-action"
                 onClick={selectAll}
-                disabled={isSpinning || selection.count === 0}
+                disabled={locked || selection.count === 0}
               >
                 Seleccionar todo: {selection.count} · ~US$ {formatUsdCents(selection.cents)}
               </button>
@@ -824,7 +892,7 @@ export default function UpgradePage() {
                 type="button"
                 className="btn-action"
                 onClick={selectNone}
-                disabled={isSpinning || inputValueCents === 0}
+                disabled={locked || inputValueCents === 0}
               >
                 Nada
               </button>
@@ -845,7 +913,7 @@ export default function UpgradePage() {
                       key={item.id}
                       className="upg-card"
                       aria-pressed={qty > 0}
-                      disabled={isSpinning}
+                      disabled={locked}
                       title={`${item.name}: ~US$ ${formatUsdCents(valCents)}`}
                       style={{ borderBottom: `3px solid ${grade.hex}` }}
                       onClick={() => toggleInputItem(item)}
@@ -900,7 +968,7 @@ export default function UpgradePage() {
                     key={m}
                     className="btn-action upg-mult"
                     aria-pressed={pick.mult === m && targetItem !== null}
-                    disabled={isSpinning || reason !== null}
+                    disabled={locked || reason !== null}
                     onClick={() => pickMultiplier(m, near)}
                   >
                     x{formatMultiplier(m)}
@@ -911,7 +979,7 @@ export default function UpgradePage() {
               <button
                 type="button"
                 className="btn-action"
-                disabled={isSpinning || !targetsFresh || targets.items.length === 0}
+                disabled={locked || !targetsFresh || targets.items.length === 0}
                 onClick={pickRandom}
               >
                 Al azar
@@ -925,7 +993,7 @@ export default function UpgradePage() {
                 type="search"
                 value={query}
                 maxLength={60}
-                disabled={isSpinning}
+                disabled={locked}
                 placeholder="AK-47, Karambit, Redline…"
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -942,7 +1010,7 @@ export default function UpgradePage() {
                 <button
                   type="button"
                   className="btn-action upg-tap"
-                  disabled={isSpinning}
+                  disabled={locked}
                   onClick={() => setRetryTick((n) => n + 1)}
                 >
                   Reintentar
@@ -985,7 +1053,7 @@ export default function UpgradePage() {
                     data-target-id={target.id}
                     className="upg-card upg-card-target"
                     aria-pressed={targetItem?.id === target.id}
-                    disabled={isSpinning}
+                    disabled={locked}
                     title={`${target.name}: ~US$ ${formatUsdCents(target.valueCents)}`}
                     style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
                     onClick={() => pickTarget(target)}
