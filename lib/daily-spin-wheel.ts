@@ -76,3 +76,11 @@ export function wheelTargetAngle(
   const want = (360 - under) % 360; // R mod 360 que deja `under` bajo el puntero
   return base + ((((want - base) % 360) + 360) % 360);
 }
+
+/**
+ * Giro que deja derecha la cifra de un sector: la cifra vive a `mid` grados dentro de la rueda
+ * y la rueda va rotada `wheelDeg`, así que contrarrotarla `-(mid + wheelDeg)` suma 0 en pantalla.
+ */
+export function labelUprightDeg(mid: number, wheelDeg: number): number {
+  return -(mid + wheelDeg);
+}
