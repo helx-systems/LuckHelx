@@ -289,7 +289,7 @@ export default function PremierRatingBadge({
                 fontSize: '1.5rem',
                 fontWeight: 900,
                 fontFamily: 'var(--font-mono, monospace)',
-                color: `color-mix(in oklab, ${tier.color} 80%, var(--text-main))`,
+                color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
                 textShadow: `0 0 16px ${tier.glowColor}`,
                 lineHeight: 1.1,
                 marginTop: '2px',
@@ -367,7 +367,7 @@ export default function PremierRatingBadge({
           <span>
             {tier.name} ({tier.minRating.toLocaleString('en-US')} pts)
           </span>
-          <span style={{ color: nextTier ? tier.color : 'var(--text-muted)', fontWeight: 600 }}>
+          <span style={{ color: nextTier ? `color-mix(in oklab, ${tier.color} 45%, var(--text-main))` : 'var(--text-muted)', fontWeight: 600 }}>
             {nextTier
               ? `Faltan ${(nextTier.minRating - effectiveRating).toLocaleString('en-US')} pts para ${nextTier.name}`
               : 'Rango Máximo'}

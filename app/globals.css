@@ -1578,8 +1578,6 @@ dialog.modal-backdrop::backdrop {
   color: var(--accent-xp);
   border: 1px solid color-mix(in srgb, var(--accent-xp) 25%, transparent);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .battle-subtitle {
@@ -2041,6 +2039,14 @@ dialog.modal-backdrop::backdrop {
   display: flex;
   gap: 0.75rem;
   justify-content: flex-end;
+  /* Pegado al borde inferior del cuerpo con scroll: la accion principal no se esconde. */
+  position: sticky;
+  bottom: -1.25rem;
+  margin: 1rem -1.25rem -1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  z-index: 1;
 }
 
 /* Multi-round Battle Extensions (#11) */
@@ -2388,9 +2394,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   }
   /* Se recorta la etiqueta en vez de desbordar la barra si no entra a 360 px. */
   .mobile-nav-item {
-    flex: 1 1 auto;
+    /* Cinco columnas iguales: con flex auto, "Recompensas" empujaba a "Estado" fuera de la barra. */
+    flex: 1 1 0;
     min-width: 0;
-    padding: 0.4rem 0.1rem;
+    padding: 0.4rem 0;
+    font-size: 0.65rem;
   }
   .mobile-nav-item .nav-label {
     max-width: 100%;

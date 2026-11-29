@@ -152,7 +152,7 @@ export default function CaseBattleModal({
     if (phase === 'finished') {
       rematchButtonRef.current?.focus();
     } else if (phase === 'idle' && rematchPendingRef.current) {
-      // Revancha desmonta su propio boton: el foco pasa a "Iniciar Duelo".
+      // Revancha desmonta su propio boton: el foco pasa a "Iniciar duelo".
       rematchPendingRef.current = false;
       startButtonRef.current?.focus();
     }
@@ -415,8 +415,8 @@ export default function CaseBattleModal({
                 className="battle-title"
                 style={{ outline: 'none' }}
               >
-                Case Battle {selectedRounds > 1 ? `${selectedRounds} Rondas` : '1v1'}
-                <span className="battle-tag">Winner Takes All</span>
+                Batalla de cajas {selectedRounds > 1 ? `${selectedRounds} rondas` : '1v1'}
+                <span className="battle-tag">El ganador se lo lleva todo</span>
               </h2>
               <p className="battle-subtitle">Duelo en tiempo real contra contrincante simulado</p>
             </div>
@@ -776,7 +776,7 @@ export default function CaseBattleModal({
                     marginBottom: '0.4rem',
                   }}
                 >
-                  Número de Rondas:
+                  Número de rondas:
                 </h4>
                 <div className="rounds-btn-row">
                   {([1, 3, 5] as const).map((r) => (
@@ -810,7 +810,7 @@ export default function CaseBattleModal({
                     marginBottom: '0.4rem',
                   }}
                 >
-                  Elige a tu Contendiente:
+                  Elige a tu contendiente:
                 </div>
                 <div className="bot-selector-grid">
                   {BOTS.map((bot) => (
@@ -843,13 +843,13 @@ export default function CaseBattleModal({
               <div className="battle-cost-summary">
                 <div>
                   <span className="battle-cost-label">
-                    Costo de Inscripción ({selectedRounds} {selectedRounds === 1 ? 'ronda' : 'rondas'}
+                    Costo de inscripción ({selectedRounds} {selectedRounds === 1 ? 'ronda' : 'rondas'}
                     {keyCost > 0 ? ', cofre + llave' : ''}):
                   </span>
                   <span className="battle-cost-val">{formatXp(totalCost)} XP</span>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span className="battle-cost-label">Tu Saldo Actual:</span>
+                  <span className="battle-cost-label">Tu saldo actual:</span>
                   <span className={`battle-cost-val ${canAfford ? 'affordable' : 'unaffordable'}`}>
                     {formatXp(userBalance)} XP
                   </span>
@@ -871,7 +871,7 @@ export default function CaseBattleModal({
                   gap: '0.4rem',
                 }}
               >
-                <IconFastForward size={16} /> Saltar Giro
+                <IconFastForward size={16} /> Saltar giro
               </button>
             )}
 
@@ -923,8 +923,8 @@ export default function CaseBattleModal({
                   {loading
                     ? 'Preparando duelo...'
                     : canAfford
-                      ? `Iniciar Duelo (${formatXp(totalCost)} XP)`
-                      : 'XP Insuficiente'}
+                      ? `Iniciar duelo (${formatXp(totalCost)} XP)`
+                      : 'XP insuficiente'}
                 </button>
               </>
             )}

@@ -517,36 +517,18 @@ export default function Home() {
               ))}
             </ul>
           ) : filteredTasks.length === 0 ? (
-            <>
-              <ul className="ledger-list">
-                {[0, 1, 2].map((i) => (
-                  <li key={i} className="ledger-row ghost" aria-hidden="true">
-                    <span
-                      className="ledger-date"
-                      style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}
-                    >
-                      &mdash;
-                    </span>
-                    <span className="ledger-concept">&mdash;</span>
-                    <span className="ledger-value">&mdash;</span>
-                    <span className="ledger-status">&mdash;</span>
-                    <span className="ledger-actions" />
-                  </li>
-                ))}
-              </ul>
-              <p
-                style={{
-                  textAlign: 'center',
-                  padding: '1rem 0 1.5rem',
-                  color: 'var(--text-muted)',
-                  margin: 0,
-                }}
-              >
-                {search
-                  ? 'No se encontraron tareas con ese término.'
-                  : 'No tienes tareas activas todavía.'}
-              </p>
-            </>
+            <p
+              style={{
+                textAlign: 'center',
+                padding: '1.5rem 0',
+                color: 'var(--text-muted)',
+                margin: 0,
+              }}
+            >
+              {search
+                ? 'No se encontraron tareas con ese término.'
+                : 'No tienes tareas activas todavía.'}
+            </p>
           ) : (
             <ul className="ledger-list">
               <AnimatePresence initial={false}>
