@@ -2077,7 +2077,7 @@ dialog.modal-backdrop::backdrop {
 .battle-round-badge {
   font-family: var(--font-heading);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
   display: flex;
   align-items: center;
@@ -2103,7 +2103,7 @@ dialog.modal-backdrop::backdrop {
 .battle-total-value {
   font-family: var(--font-mono);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -2115,7 +2115,7 @@ dialog.modal-backdrop::backdrop {
 .battle-results-title {
   font-family: var(--font-heading);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 0.5rem;
 }
