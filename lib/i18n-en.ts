@@ -733,6 +733,36 @@ export const en = {
   'err.tu.noTargetRarity': 'No skins available of rarity {rarity}',
   'err.tu.stock': 'Insufficient stock for item: {name} (available: {available}, required: {need})',
   'tu.generalCollection': 'General Collection',
+  // legal pages
+  'legal.back': '← Back to the System',
+  'legal.updated': 'Last updated: September 2026',
+  'privacy.title': 'Privacy Policy',
+  'privacy.description': 'Information about local storage and data privacy in LuckHelx.',
+  'privacy.s1.title': '1. Local-First Philosophy',
+  'privacy.s1.pre': 'LuckHelx runs on a strictly ',
+  'privacy.s1.strong': 'local-first',
+  'privacy.s1.post':
+    ' architecture. All your personal information, task history, XP balance, skin inventory and transactions are stored exclusively on your local device in a persistent SQLite database.',
+  'privacy.s2.title': '2. Data Handling and Telemetry',
+  'privacy.s2.body':
+    'We do not collect behavioral telemetry, and we do not use third-party tracking cookies, advertising trackers or analytics pixels. No sensitive data leaves your machine unless you explicitly configure an external API key for task evaluation with LLM models.',
+  'privacy.s3.title': '3. External AI Services',
+  'privacy.s3.body':
+    'If you provide your own API key (for example, DeepSeek), task descriptions are transmitted securely and directly to that provider solely to estimate the effort and XP reward. LuckHelx does not store or relay your private keys.',
+  'privacy.s4.title': '4. Export and Backup',
+  'privacy.s4.body':
+    'You are the sole owner of your data. You can generate a full backup in JSON format or export your history to CSV at any time from the system interface.',
+  'terms.title': 'Terms and Conditions',
+  'terms.description': 'Terms and conditions of use for the LuckHelx gamification system.',
+  'terms.s1.title': '1. Use of the Software',
+  'terms.s1.body':
+    'LuckHelx is an open-source personal productivity and gamification application. It is distributed on an "as is" basis, without warranties of any kind regarding uninterrupted availability or fitness for a particular purpose.',
+  'terms.s2.title': '2. Simulation Economy and No Real Monetary Value',
+  'terms.s2.body':
+    'The experience points (XP), virtual skins, cases and transactions generated in the application are part of an entertainment and simulation economy designed to encourage consistency and personal work. They are not real currency, crypto-assets or commercial financial exchange assets outside the software environment.',
+  'terms.s3.title': '3. Intellectual Property of Valve Corporation',
+  'terms.s3.body':
+    'Counter-Strike, CS2, weapon names, skin qualities and the associated visual or audio elements are trademarks or copyrights owned by Valve Corporation. LuckHelx is not affiliated with, sponsored by or endorsed by Valve Corporation.',
   // @@END
 } as const;
 
