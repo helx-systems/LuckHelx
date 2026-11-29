@@ -3,6 +3,7 @@ const path = require('path');
 const http = require('http');
 const { spawn, spawnSync } = require('child_process');
 const { resolveStartupPort } = require('./port');
+const { fetchStoredLanguage, trayMenuTemplate, trayTooltip } = require('./tray-menu');
 
 const isDev = !app.isPackaged;
 const READINESS_TIMEOUT_MS = 30_000;
@@ -127,14 +128,23 @@ function showWindow() {
 function createTray() {
   // Electron toma tray@2x.png solo en pantallas con escala 2x.
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')));
-  tray.setToolTip(`LuckHelx (puerto ${activePort})`);
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Abrir', click: showWindow },
-      { label: 'Salir', click: () => app.quit() },
-    ])
-  );
+  let shownLang = null;
+  // El idioma se cambia en Ajustes, con la app andando: se relee al pasar el mouse por el icono,
+  // antes de que se pueda abrir el menu, y solo se reconstruye si cambio.
+  const refresh = async () => {
+    const lang = await fetchStoredLanguage(activePort);
+    if (lang === shownLang) return;
+    shownLang = lang;
+    tray.setToolTip(trayTooltip(lang, activePort));
+    tray.setContextMenu(
+      Menu.buildFromTemplate(
+        trayMenuTemplate(lang, { onOpen: showWindow, onQuit: () => app.quit() })
+      )
+    );
+  };
+  tray.on('mouse-enter', refresh);
   tray.on('click', showWindow);
+  return refresh();
 }
 
 async function startLaunch() {
@@ -158,7 +168,7 @@ async function startLaunch() {
     app.on('before-quit', () => killProcessTree(child));
 
     await waitForServer(activePort, child);
-    if (remoteMode) createTray();
+    if (remoteMode) await createTray();
     createWindow();
     return;
   }
@@ -178,7 +188,7 @@ async function startLaunch() {
   app.on('before-quit', () => killProcessTree(child));
 
   await waitForServer(activePort, child);
-  if (remoteMode) createTray();
+  if (remoteMode) await createTray();
   createWindow();
 }
 
