@@ -3,6 +3,7 @@ import { createTestDb } from './db';
 import { DEFAULT_LANG, isLang, MESSAGES, toLang, translate } from './i18n';
 import { en } from './i18n-en';
 import { es } from './i18n-es';
+import { listQuestsWithProgress } from './quests';
 import { getLanguage, setLanguage } from './settings-store';
 
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -86,5 +87,14 @@ describe('language persistence', () => {
     const db = createTestDb();
     db.prepare("INSERT INTO meta (key, value) VALUES ('language', 'klingon')").run();
     expect(getLanguage(db)).toBe('en');
+  });
+});
+
+describe('server-built texts follow the stored language', () => {
+  it('quest titles come out in the language saved in settings', () => {
+    const db = createTestDb();
+    expect(listQuestsWithProgress(db)[0].title).toBe('Daily Trilogy');
+    setLanguage(db, 'es');
+    expect(listQuestsWithProgress(db)[0].title).toBe('Trilogía del Día');
   });
 });

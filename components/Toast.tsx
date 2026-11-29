@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useI18n } from './I18nProvider';
 import { IconCheck, IconClose, IconInfo } from './Icons';
 
 export interface ToastMessage {
@@ -15,6 +16,7 @@ interface ToastProps {
 }
 
 export default function Toast({ toasts, onDismiss }: ToastProps) {
+  const { t } = useI18n();
   // La region live queda montada aun vacia: un lector solo anuncia cambios en una region que ya existia.
   return (
     <div className="toast-container" aria-live="polite">
@@ -40,7 +42,7 @@ export default function Toast({ toasts, onDismiss }: ToastProps) {
               fontSize: '1rem',
               padding: '0 0.2rem',
             }}
-            aria-label="Cerrar notificación"
+            aria-label={t('toast.close')}
           >
             <IconClose size={14} />
           </button>

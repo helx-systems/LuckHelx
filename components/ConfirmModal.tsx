@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 
 interface ConfirmModalProps {
@@ -16,11 +17,14 @@ export default function ConfirmModal({
   isOpen,
   title,
   message,
-  confirmText = 'Confirmar',
-  cancelText = 'Cancelar',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const { t } = useI18n();
+  const confirmLabel = confirmText ?? t('confirm.confirm');
+  const cancelLabel = cancelText ?? t('common.cancel');
   if (!isOpen) return null;
 
   return (
@@ -32,10 +36,10 @@ export default function ConfirmModal({
         </p>
         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
           <button className="btn btn-secondary" onClick={onCancel} style={{ width: 'auto' }}>
-            {cancelText}
+            {cancelLabel}
           </button>
           <button className="btn" onClick={onConfirm} style={{ width: 'auto' }}>
-            {confirmText}
+            {confirmLabel}
           </button>
         </div>
       </div>

@@ -1,8 +1,8 @@
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, locale = 'en-US'): string {
   try {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('es', { day: '2-digit', month: 'short' }).replace('.', '');
+    return d.toLocaleDateString(locale, { day: '2-digit', month: 'short' }).replace('.', '');
   } catch {
     return '—';
   }
