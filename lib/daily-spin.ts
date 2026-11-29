@@ -2,7 +2,8 @@ import { randomUUID } from 'crypto';
 import { type DailyRewardType, drawDailyReward } from './daily-spin-wheel';
 import { localDayKey } from './date';
 import type { Db } from './db';
-import { incrementXpBalance } from './settings-store';
+import { translate } from './i18n';
+import { getLanguage, incrementXpBalance } from './settings-store';
 import { formatXp } from './xp';
 
 export interface DailySpinStatus {
@@ -37,7 +38,7 @@ export function executeDailySpin(
 ): DailySpinResult {
   const status = getDailySpinStatus(db, dateIso);
   if (!status.canSpin) {
-    throw new Error('ya utilizaste tu giro diario gratuito de hoy');
+    throw new Error(translate(getLanguage(db), 'err.spin.used'));
   }
 
   const dateKey = localDayKey(new Date(dateIso));

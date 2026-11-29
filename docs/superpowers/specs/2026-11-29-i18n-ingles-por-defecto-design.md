@@ -16,8 +16,8 @@ Fuera de alcance (no se traduce):
 - Nombres de skins, cajas, armas y grados de Valve: ya son los oficiales en ingles.
 - Historial: `redemptions.reward_name`, `item_name` y los labels copiados al estado de cuenta
   se muestran tal cual se guardaron. No se traducen retroactivamente.
-- `app/privacy` y `app/terms`: documentos legales, quedan en espanol hasta tener revision
-  legal de una version en ingles. Se documenta como pendiente.
+- `app/privacy` y `app/terms`: se traducen (decision del dueno: app local de un solo usuario, sin revision
+  legal). Ingles por defecto, espanol con el idioma guardado; mismas claves `privacy.*` / `terms.*` / `legal.*`.
 - Comentarios y mensajes de commit.
 
 ## Arquitectura del diccionario
@@ -88,8 +88,12 @@ localiza el servidor con el idioma guardado (`getLanguage`) via `translate`. La 
 
 Hecho: tandas 1 a 8 (infraestructura, Ajustes, Header/MobileNav, Dashboard, Recompensas, Inventario, Upgrade,
 Estado de cuenta, modales de batalla, trade-up, ayuda, logros, album, ruleta, lote, Premier).
-Pendiente: `app/privacy` y `app/terms` (legal, sin traducir); menu de la bandeja de Electron (`electron/main.js`:
-`Abrir`/`Salir`); errores de validacion de las rutas API y de `lib/upgrade.ts`, `lib/trade-up.ts`,
-`lib/daily-spin.ts` (texto en espanol, la UI los muestra tal cual si llegan); nombre `Colección General` de
-`lib/trade-up.ts`; las constantes en espanol de `lib/achievements.ts` y de los bots (`lib/case-battle.ts`) quedan
-como datos de respaldo sin uso en la UI (la UI usa las claves `ach.*` y `bot.*`).
+Hecho en `feat/i18n-resto`: `app/privacy` y `app/terms`; menu de la bandeja de Electron (`electron/tray-menu.js`:
+pide el idioma a `GET /api/settings` del servidor local, no a la base, porque en `electron:dev` better-sqlite3 esta
+compilado para Node y el proceso principal no lo carga; se relee al pasar el mouse por el icono y se reconstruye solo
+si cambio); errores de `lib/upgrade.ts`, `lib/trade-up.ts` y `lib/daily-spin.ts` que la UI puede provocar y el nombre
+`Coleccion General`.
+Pendiente: errores de validacion de las rutas API y los de `lib/trade-up.ts` / `lib/upgrade.ts` que la UI no puede
+provocar (cuerpo malformado, ids invalidos, `inputGrade`/`inputRarity` ajenos a la UI) siguen en espanol; las constantes
+en espanol de `lib/achievements.ts` y de los bots (`lib/case-battle.ts`) quedan como datos de respaldo sin uso en la UI
+(la UI usa las claves `ach.*` y `bot.*`).

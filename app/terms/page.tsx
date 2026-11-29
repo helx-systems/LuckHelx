@@ -1,11 +1,29 @@
 import Link from 'next/link';
+import { getDb } from '@/lib/db';
+import { type MessageKey, translate } from '@/lib/i18n';
+import { getLanguage } from '@/lib/settings-store';
 
-export const metadata = {
-  title: 'Términos y Condiciones — LuckHelx',
-  description: 'Términos y condiciones de uso del sistema de gamificación LuckHelx.',
-};
+// Lee el idioma guardado en cada pedido, igual que el layout.
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  const lang = getLanguage(getDb());
+  return {
+    title: `${translate(lang, 'terms.title')} — LuckHelx`,
+    description: translate(lang, 'terms.description'),
+  };
+}
+
+const SECTIONS: { title: MessageKey; body: MessageKey }[] = [
+  { title: 'terms.s1.title', body: 'terms.s1.body' },
+  { title: 'terms.s2.title', body: 'terms.s2.body' },
+  { title: 'terms.s3.title', body: 'terms.s3.body' },
+];
 
 export default function TermsPage() {
+  const lang = getLanguage(getDb());
+  const t = (key: MessageKey) => translate(lang, key);
+
   return (
     <main
       style={{
@@ -28,47 +46,19 @@ export default function TermsPage() {
             minHeight: 44,
           }}
         >
-          ← Volver al Sistema
+          {t('legal.back')}
         </Link>
       </div>
 
-      <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>Términos y Condiciones</h1>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>
-        Última actualización: Septiembre 2026
-      </p>
+      <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{t('terms.title')}</h1>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>{t('legal.updated')}</p>
 
-      <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>1. Uso del Software</h2>
-        <p>
-          LuckHelx es una aplicación de productividad y gamificación personal de código abierto. Se
-          distribuye bajo el principio de &quot;tal cual&quot; (&quot;as is&quot;), sin garantías de
-          ningún tipo respecto a disponibilidad ininterrumpida o idoneidad para un propósito
-          particular.
-        </p>
-      </section>
-
-      <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>
-          2. Economía de Simulación y No Valor Monetario Real
-        </h2>
-        <p>
-          Los puntos de experiencia (XP), skins virtuales, cajas y transacciones generadas en la
-          aplicación forman parte de una economía de entretenimiento y simulación diseñada para
-          incentivar la constancia y el trabajo personal. No constituyen moneda real, criptoactivos
-          ni activos de intercambio financiero comercial fuera del entorno del software.
-        </p>
-      </section>
-
-      <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>
-          3. Propiedad Intelectual de Valve Corporation
-        </h2>
-        <p>
-          Counter-Strike, CS2, los nombres de armas, calidades de skins y elementos visuales o
-          auditivos asociados son marcas registradas o derechos de autor propiedad de Valve
-          Corporation. LuckHelx no está afiliado, patrocinado ni respaldado por Valve Corporation.
-        </p>
-      </section>
+      {SECTIONS.map((section) => (
+        <section key={section.title} style={{ marginBottom: '2rem' }}>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>{t(section.title)}</h2>
+          <p>{t(section.body)}</p>
+        </section>
+      ))}
     </main>
   );
 }

@@ -719,5 +719,54 @@ export const es: Record<MessageKey, string> = {
   'tu.missing': 'Faltan {n} skins',
   'xpbar.level': 'Nivel {n}',
   'settings.loading': 'Cargando...',
+  'err.upgrade.stock': 'Stock insuficiente para el ítem: {name}',
+  'err.upgrade.nothingSelected': 'Debes seleccionar al menos un ítem o aportar saldo de XP',
+  'err.upgrade.targetTooLow': 'El objetivo debe valer más que lo que apuestas',
+  'err.upgrade.targetTooHigh': 'El objetivo no puede valer más de {max}x lo apostado',
+  'err.spin.used': 'Ya utilizaste tu giro diario gratuito de hoy',
+  'err.tu.gradeNotEligible': 'El grado {grade} no es elegible como entrada en Trade-Up',
+  'err.tu.mixedGrades': 'Todas las skins deben ser del mismo grado ({grade}). Se encontró: {found}',
+  'err.tu.noNextGrade': 'El grado {grade} no tiene grado superior en el contrato de 10',
+  'err.tu.notOwned': 'No tienes el objeto {id} en tu inventario',
+  'err.tu.notEnoughCopies':
+    'No tienes suficientes copias de {name} (tienes {have}, requieres {need})',
+  'err.tu.gradeNotUsable': 'El grado {grade} no puede usarse en contratos de intercambio',
+  'err.tu.sameGrade': 'Todos los objetos deben ser del mismo grado ({grade})',
+  'err.tu.noTargetGrade': 'No hay skins disponibles del grado objetivo ({grade})',
+  'err.tu.unknownGrade': 'desconocido',
+  'err.tu.noTargetRarity': 'No hay skins disponibles de rareza {rarity}',
+  'err.tu.stock': 'Stock insuficiente para el ítem: {name} (disponibles: {available}, requeridos: {need})',
+  'tu.generalCollection': 'Colección General',
+  // legal pages
+  'legal.back': '← Volver al Sistema',
+  'legal.updated': 'Última actualización: Septiembre 2026',
+  'privacy.title': 'Política de Privacidad',
+  'privacy.description':
+    'Información sobre el almacenamiento local y la privacidad de datos en LuckHelx.',
+  'privacy.s1.title': '1. Filosofía Local-First',
+  'privacy.s1.pre': 'LuckHelx opera bajo un modelo de arquitectura estrictamente ',
+  'privacy.s1.strong': 'local-first',
+  'privacy.s1.post':
+    '. Toda tu información personal, historial de tareas, saldo de XP, inventario de skins y transacciones se almacena de forma exclusiva en tu dispositivo local mediante una base de datos SQLite persistente.',
+  'privacy.s2.title': '2. Tratamiento de Datos y Telemetría',
+  'privacy.s2.body':
+    'No recopilamos telemetría de comportamiento, ni utilizamos cookies de seguimiento de terceros, rastreadores publicitarios ni píxeles analíticos. Ningún dato sensible sale de tu máquina a menos que configures explícitamente una clave de API externa para evaluación de tareas con modelos LLM.',
+  'privacy.s3.title': '3. Servicios Externos de IA',
+  'privacy.s3.body':
+    'Si proporcionas una clave de API propia (por ejemplo, DeepSeek), las descripciones de las tareas se transmiten de forma segura y directa a dicho proveedor únicamente para estimar el esfuerzo y recompensa en XP. LuckHelx no almacena ni retransmite tus claves privadas.',
+  'privacy.s4.title': '4. Exportación y Respaldo',
+  'privacy.s4.body':
+    'Eres el único dueño de tus datos. Puedes generar un respaldo integral en formato JSON o exportar tu historial a CSV en cualquier momento desde la interfaz del sistema.',
+  'terms.title': 'Términos y Condiciones',
+  'terms.description': 'Términos y condiciones de uso del sistema de gamificación LuckHelx.',
+  'terms.s1.title': '1. Uso del Software',
+  'terms.s1.body':
+    'LuckHelx es una aplicación de productividad y gamificación personal de código abierto. Se distribuye bajo el principio de "tal cual" ("as is"), sin garantías de ningún tipo respecto a disponibilidad ininterrumpida o idoneidad para un propósito particular.',
+  'terms.s2.title': '2. Economía de Simulación y No Valor Monetario Real',
+  'terms.s2.body':
+    'Los puntos de experiencia (XP), skins virtuales, cajas y transacciones generadas en la aplicación forman parte de una economía de entretenimiento y simulación diseñada para incentivar la constancia y el trabajo personal. No constituyen moneda real, criptoactivos ni activos de intercambio financiero comercial fuera del entorno del software.',
+  'terms.s3.title': '3. Propiedad Intelectual de Valve Corporation',
+  'terms.s3.body':
+    'Counter-Strike, CS2, los nombres de armas, calidades de skins y elementos visuales o auditivos asociados son marcas registradas o derechos de autor propiedad de Valve Corporation. LuckHelx no está afiliado, patrocinado ni respaldado por Valve Corporation.',
   // @@END
 };
