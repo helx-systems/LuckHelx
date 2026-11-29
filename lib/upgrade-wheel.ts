@@ -1,4 +1,5 @@
 import { reelTickTimes } from './chest-reel';
+import { DEFAULT_LANG, type Lang, translate } from './i18n';
 import { RARITIES, type Rarity } from './rewards';
 import { formatXp } from './xp';
 
@@ -39,15 +40,25 @@ export interface UpgradeEntryPart {
  * Texto de lo que se perdió: hasta 2 skins por nombre, "y N más" para el resto y el XP
  * aportado aparte. Cubre una skin, varias copias, varias skins y XP solo.
  */
-export function summarizeUpgradeEntry(parts: UpgradeEntryPart[], xpUnits: number): string {
+export function summarizeUpgradeEntry(
+  parts: UpgradeEntryPart[],
+  xpUnits: number,
+  lang: Lang = DEFAULT_LANG
+): string {
   const picked = parts.filter((p) => p.qty > 0);
   const named = picked
     .slice(0, MAX_NAMED_ENTRIES)
     .map((p) => (p.qty > 1 ? `${p.name} x${p.qty}` : p.name));
   const restCopies = picked.slice(MAX_NAMED_ENTRIES).reduce((sum, p) => sum + p.qty, 0);
   const pieces = [...named];
-  if (restCopies > 0) pieces.push(`${restCopies} ${restCopies === 1 ? 'skin más' : 'skins más'}`);
-  if (xpUnits > 0) pieces.push(`${formatXp(xpUnits)} XP`);
+  if (restCopies > 0) {
+    pieces.push(
+      translate(lang, restCopies === 1 ? 'upgrade.moreSkinsOne' : 'upgrade.moreSkinsOther', {
+        n: restCopies,
+      })
+    );
+  }
+  if (xpUnits > 0) pieces.push(`${formatXp(xpUnits, lang)} XP`);
   if (pieces.length <= 1) return pieces[0] ?? '';
-  return `${pieces.slice(0, -1).join(', ')} y ${pieces[pieces.length - 1]}`;
+  return `${pieces.slice(0, -1).join(', ')} ${translate(lang, 'upgrade.and')} ${pieces[pieces.length - 1]}`;
 }

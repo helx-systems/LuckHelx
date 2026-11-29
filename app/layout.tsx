@@ -1,32 +1,42 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Inter, Roboto_Slab } from 'next/font/google';
+import { I18nProvider } from '@/components/I18nProvider';
+import { getDb } from '@/lib/db';
+import { type MessageKey, translate } from '@/lib/i18n';
+import { getLanguage } from '@/lib/settings-store';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: 'LuckHelx — Sistema de Recompensas y Hábitos Gamificados',
-  description:
-    'Convierte tus tareas y hábitos diarios en XP para abrir cajas de CS2, coleccionar skins e intercambiar en contratos de trade-up.',
-  metadataBase: new URL('https://luckhelx.local'),
-  icons: {
-    icon: '/icon.svg',
-    apple: '/apple-icon.png',
-  },
-  alternates: {
-    canonical: '/',
-  },
-  openGraph: {
-    title: 'LuckHelx — Sistema de Recompensas',
-    description: 'Convierte tus tareas y hábitos diarios en XP para abrir cajas de CS2.',
-    type: 'website',
-    locale: 'es_ES',
-    siteName: 'LuckHelx',
-  },
-  twitter: {
-    card: 'summary',
-    title: 'LuckHelx — Sistema de Recompensas',
-    description: 'Convierte tus tareas y hábitos diarios en XP para abrir cajas de CS2.',
-  },
-};
+// Lee el idioma guardado en cada pedido: el layout es dinamico (ver `dynamic`).
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata(): Metadata {
+  const lang = getLanguage(getDb());
+  const t = (key: MessageKey) => translate(lang, key);
+  return {
+    title: t('meta.title'),
+    description: t('meta.description'),
+    metadataBase: new URL('https://luckhelx.local'),
+    icons: {
+      icon: '/icon.svg',
+      apple: '/apple-icon.png',
+    },
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title: t('meta.ogTitle'),
+      description: t('meta.ogDescription'),
+      type: 'website',
+      locale: lang === 'es' ? 'es_ES' : 'en_US',
+      siteName: 'LuckHelx',
+    },
+    twitter: {
+      card: 'summary',
+      title: t('meta.ogTitle'),
+      description: t('meta.ogDescription'),
+    },
+  };
+}
 
 const JSON_LD = {
   '@context': 'https://schema.org',
@@ -34,7 +44,7 @@ const JSON_LD = {
   name: 'LuckHelx',
   applicationCategory: 'ProductivityApplication',
   operatingSystem: 'Windows, Web',
-  description: 'Sistema de productividad y recompensas gamificado con economía CS2.',
+  description: 'Gamified productivity and rewards system with a CS2 economy.',
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -66,9 +76,10 @@ const NO_FLASH_SCRIPT = `
 import KeyboardShortcuts from '@/components/KeyboardShortcuts';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = getLanguage(getDb());
   return (
     <html
-      lang="es"
+      lang={lang}
       className={`${robotoSlab.variable} ${inter.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >
@@ -83,8 +94,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <KeyboardShortcuts />
-        {children}
+        <I18nProvider initialLang={lang}>
+          <KeyboardShortcuts />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

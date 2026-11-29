@@ -4,8 +4,9 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '@/lib/sound';
 import type { UpdateResponse } from '@/lib/update-check';
-import { parseXpInput, XP_SCALE } from '@/lib/xp';
+import { XP_SCALE } from '@/lib/xp';
 import ConfirmModal from './ConfirmModal';
+import { useI18n } from './I18nProvider';
 import { IconClose, IconDownload, IconLogo, IconUpload } from './Icons';
 import Modal from './Modal';
 
@@ -16,6 +17,7 @@ interface SettingsModalProps {
 }
 
 export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModalProps) {
+  const { t, lang, setLang, parseXp } = useI18n();
   const [key, setKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -102,6 +104,27 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
 
   if (!isOpen) return null;
 
+  // Se guarda primero y recien despues cambia la interfaz: si el POST falla, la pantalla
+  // sigue en el idioma que realmente esta guardado.
+  async function changeLanguage(next: string) {
+    if (next !== 'en' && next !== 'es') return;
+    setError('');
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: next }),
+      });
+      if (!res.ok) {
+        setError(t('settings.langFail'));
+        return;
+      }
+      setLang(next);
+    } catch {
+      setError(t('settings.langFail'));
+    }
+  }
+
   async function saveSound() {
     setSavingSound(true);
     setError('');
@@ -115,12 +138,12 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || data?.error) {
-        setError(data?.error ?? 'No se pudo guardar el giro.');
+        setError(data?.error ?? t('settings.saveSpinFail'));
         return;
       }
       onSaved();
     } catch {
-      setError('No se pudo guardar el giro.');
+      setError(t('settings.saveSpinFail'));
     } finally {
       setSavingSound(false);
     }
@@ -138,18 +161,18 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
           // propio mensaje en vez de que el cliente invente uno distinto.
           saleEconomy: {
             sellRate: Number(sellRate),
-            keyCostXpUnits: parseXpInput(keyCostXp) ?? -1,
+            keyCostXpUnits: parseXp(keyCostXp) ?? -1,
           },
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || data?.error) {
-        setError(data?.error ?? 'No se pudo guardar la economia.');
+        setError(data?.error ?? t('settings.saveEconomyFail'));
         return;
       }
       onSaved();
     } catch {
-      setError('No se pudo guardar la economia.');
+      setError(t('settings.saveEconomyFail'));
     } finally {
       setSavingEconomy(false);
     }
@@ -172,7 +195,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
         data = null;
       }
       if (!res.ok) {
-        setError(data?.error ?? 'No se pudo guardar la clave.');
+        setError(data?.error ?? t('settings.saveKeyFail'));
         return;
       }
       if (data?.error) {
@@ -183,7 +206,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       onSaved();
       onCloseRef.current();
     } catch {
-      setError('No se pudo guardar la clave.');
+      setError(t('settings.saveKeyFail'));
     } finally {
       setSaving(false);
     }
@@ -210,7 +233,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       try {
         jsonData = JSON.parse(text);
       } catch {
-        setError('El archivo seleccionado no es un JSON válido.');
+        setError(t('settings.invalidJson'));
         setRestoring(false);
         return;
       }
@@ -228,7 +251,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
         onCloseRef.current();
       }
     } catch {
-      setError('No se pudo restaurar el respaldo.');
+      setError(t('settings.restoreFail'));
     } finally {
       setRestoring(false);
     }
@@ -239,10 +262,10 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       <div className="modal-dialog" style={{ maxWidth: '460px' }}>
         <ConfirmModal
           isOpen={!!pendingFile}
-          title="Restaurar respaldo"
-          message="Esta acción reemplazará permanentemente todas tus tareas, XP y recompensas actuales por los datos del archivo de respaldo. No se puede deshacer."
-          confirmText="Restaurar y reemplazar datos"
-          cancelText="Cancelar"
+          title={t('settings.restoreTitle')}
+          message={t('settings.restoreMessage')}
+          confirmText={t('settings.restoreConfirm')}
+          cancelText={t('common.cancel')}
           onConfirm={executeRestore}
           onCancel={() => setPendingFile(null)}
         />
@@ -256,7 +279,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
           }}
         >
           <h2 id={titleId} style={{ fontSize: '1.4rem', margin: 0 }}>
-            Ajustes
+            {t('settings.title')}
           </h2>
           <button
             onClick={() => onCloseRef.current()}
@@ -267,18 +290,27 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               cursor: 'pointer',
               padding: '0.2rem',
             }}
-            aria-label="Cerrar"
+            aria-label={t('common.close')}
           >
             <IconClose size={20} />
           </button>
         </div>
 
+        <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+          <label htmlFor="ui-language">{t('settings.language')}</label>
+          <select id="ui-language" value={lang} onChange={(e) => changeLanguage(e.target.value)}>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+          <small style={{ color: 'var(--text-muted)' }}>{t('settings.languageHint')}</small>
+        </div>
+
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
-          Clave de DeepSeek. Se guarda solo en este equipo para evaluar el XP de tus tareas.
+          {t('settings.deepseekIntro')}
         </p>
 
         <div className="form-group">
-          <label htmlFor="deepseek-key">Clave de API</label>
+          <label htmlFor="deepseek-key">{t('settings.apiKey')}</label>
           <input
             id="deepseek-key"
             type="password"
@@ -297,7 +329,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
           disabled={saving || !key.trim()}
           style={{ width: '100%', marginBottom: '1.5rem' }}
         >
-          {saving ? 'Guardando...' : 'Guardar clave'}
+          {saving ? t('common.saving') : t('settings.saveKey')}
         </button>
 
         <div
@@ -307,10 +339,9 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             marginBottom: '1.5rem',
           }}
         >
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>Audio & Efectos CS2</h3>
+          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>{t('settings.audioTitle')}</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            Ajusta cuánto dura el giro del carrete y el volumen maestro de todos los efectos
-            sonoros.
+            {t('settings.audioIntro')}
           </p>
 
           <div className="form-group" style={{ marginBottom: '1.25rem' }}>
@@ -318,7 +349,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               htmlFor="master-volume"
               style={{ display: 'flex', justifyContent: 'space-between' }}
             >
-              <span>Volumen Master</span>
+              <span>{t('settings.masterVolume')}</span>
               <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
                 {Math.round(volume * 100)}%
               </span>
@@ -341,7 +372,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
           </div>
 
           <div className="form-group">
-            <label htmlFor="sound-spin">Giro (ms)</label>
+            <label htmlFor="sound-spin">{t('settings.spinMs')}</label>
             <input
               id="sound-spin"
               type="number"
@@ -359,7 +390,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             onClick={saveSound}
             disabled={savingSound}
           >
-            {savingSound ? 'Guardando...' : 'Guardar giro'}
+            {savingSound ? t('common.saving') : t('settings.saveSpin')}
           </button>
         </div>
 
@@ -370,16 +401,16 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             marginBottom: '1.5rem',
           }}
         >
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>Economía de cofres</h3>
+          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>
+            {t('settings.economyTitle')}
+          </h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            La llave se cobra en cada apertura, además del precio de la caja. La tasa de venta
-            define el porcentaje del valor de mercado devuelto al vender (1.0 = 100%, 1 USD = 1 XP /
-            100 centavos).
+            {t('settings.economyIntro')}
           </p>
 
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <div className="form-group" style={{ flex: 1 }}>
-              <label htmlFor="sell-rate">Tasa de venta (0 a 1)</label>
+              <label htmlFor="sell-rate">{t('settings.sellRate')}</label>
               <input
                 id="sell-rate"
                 type="number"
@@ -391,7 +422,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               />
             </div>
             <div className="form-group" style={{ flex: 1 }}>
-              <label htmlFor="key-cost">Llave (XP)</label>
+              <label htmlFor="key-cost">{t('settings.keyXp')}</label>
               <input
                 id="key-cost"
                 type="number"
@@ -409,14 +440,16 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             onClick={saveEconomy}
             disabled={savingEconomy}
           >
-            {savingEconomy ? 'Guardando...' : 'Guardar economía'}
+            {savingEconomy ? t('common.saving') : t('settings.saveEconomy')}
           </button>
         </div>
 
         <div style={{ borderTop: '1px dashed var(--divider-dash)', paddingTop: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>Respaldo de datos</h3>
+          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>
+            {t('settings.backupTitle')}
+          </h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            Descarga una copia completa de tus datos o restaura un respaldo previamente guardado.
+            {t('settings.backupIntro')}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -427,7 +460,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               style={{ width: '100%', textDecoration: 'none' }}
               onClick={() => soundFX.playClick()}
             >
-              <IconDownload size={16} /> Descargar respaldo
+              <IconDownload size={16} /> {t('settings.downloadBackup')}
             </a>
 
             <input
@@ -447,16 +480,16 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               }}
               disabled={restoring}
             >
-              <IconUpload size={16} /> {restoring ? 'Restaurando...' : 'Restaurar respaldo'}
+              <IconUpload size={16} />{' '}
+              {restoring ? t('settings.restoring') : t('settings.restoreBackup')}
             </button>
           </div>
         </div>
 
         <div style={{ borderTop: '1px dashed var(--divider-dash)', paddingTop: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>Mantenimiento SQLite</h3>
+          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>{t('settings.maintTitle')}</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '0.8rem' }}>
-            Ejecuta VACUUM y optimización de índices para desfragmentar y acelerar el rendimiento
-            local.
+            {t('settings.maintIntro')}
           </p>
 
           <button
@@ -472,19 +505,19 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
                 const data = await res.json();
                 if (data.ok) {
                   soundFX.playTaskComplete();
-                  setOptimizeMsg(data.message ?? 'Base de datos optimizada.');
+                  setOptimizeMsg(data.message ?? t('settings.optimized'));
                 } else {
-                  setError(data.error ?? 'Error en optimización');
+                  setError(data.error ?? t('settings.optimizeError'));
                 }
               } catch {
-                setError('No se pudo optimizar la base de datos.');
+                setError(t('settings.optimizeFail'));
               } finally {
                 setOptimizing(false);
               }
             }}
             disabled={optimizing}
           >
-            {optimizing ? 'Optimizando índices y páginas...' : 'Optimizar base de datos (VACUUM)'}
+            {optimizing ? t('settings.optimizing') : t('settings.optimize')}
           </button>
           {optimizeMsg && (
             <p
@@ -535,17 +568,15 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             aria-live="polite"
             style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}
           >
-            {update.state === 'checking' && 'Buscando…'}
-            {update.state === 'error' && 'No se pudo consultar GitHub.'}
+            {update.state === 'checking' && t('settings.checking')}
+            {update.state === 'error' && t('settings.githubFail')}
             {update.state === 'done' &&
               update.data?.status === 'same' &&
-              `Estás al día (v${update.data.current}).`}
-            {update.state === 'done' &&
-              update.data?.status === 'older' &&
-              'Tu versión es más nueva que la publicada.'}
+              t('settings.upToDate', { version: update.data.current })}
+            {update.state === 'done' && update.data?.status === 'older' && t('settings.newerLocal')}
             {update.state === 'done' &&
               update.data?.status === 'newer' &&
-              `Hay una versión nueva: v${update.data.latest}.`}
+              t('settings.newVersion', { version: update.data.latest })}
           </p>
           {update.state === 'done' && update.data?.status === 'newer' && (
             <a
@@ -555,7 +586,9 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               className="btn"
               style={{ width: '100%', textDecoration: 'none', minHeight: '44px' }}
             >
-              {update.data.assetUrl ? `Descargar v${update.data.latest}` : 'Ver release'}
+              {update.data.assetUrl
+                ? t('settings.downloadVersion', { version: update.data.latest })
+                : t('settings.viewRelease')}
             </a>
           )}
           <button
@@ -574,7 +607,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               checkUpdate(true);
             }}
           >
-            {update.state === 'error' ? 'Reintentar' : 'Buscar actualizaciones'}
+            {update.state === 'error' ? t('common.retry') : t('settings.checkUpdates')}
           </button>
         </div>
       </div>

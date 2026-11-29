@@ -10,6 +10,7 @@ import DailyQuestsWidget from '@/components/DailyQuestsWidget';
 import DailySpinModal from '@/components/DailySpinModal';
 import Header from '@/components/Header';
 import HelpModal from '@/components/HelpModal';
+import { useI18n } from '@/components/I18nProvider';
 import {
   IconCalendar,
   IconChest,
@@ -30,9 +31,10 @@ import SettingsModal from '@/components/SettingsModal';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import XpProgressBar from '@/components/XpProgressBar';
+import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
 import { calculateStreakFromDates } from '@/lib/streak';
-import { formatXp, levelFromUnits } from '@/lib/xp';
+import { levelFromUnits } from '@/lib/xp';
 
 interface Task {
   id: string;
@@ -50,16 +52,21 @@ interface Task {
 
 import { formatShortDate } from '@/lib/date';
 
-const CATEGORIES = [
-  { id: 'all', label: 'Todas' },
-  { id: 'general', label: 'General' },
-  { id: 'trabajo', label: 'Trabajo' },
-  { id: 'estudio', label: 'Estudio' },
-  { id: 'salud', label: 'Salud' },
-  { id: 'personal', label: 'Personal' },
+const CATEGORIES: { id: string; label: MessageKey }[] = [
+  { id: 'all', label: 'cat.all' },
+  { id: 'general', label: 'cat.general' },
+  { id: 'trabajo', label: 'cat.trabajo' },
+  { id: 'estudio', label: 'cat.estudio' },
+  { id: 'salud', label: 'cat.salud' },
+  { id: 'personal', label: 'cat.personal' },
 ];
 
 export default function Home() {
+  const { t, fmtXp, locale } = useI18n();
+  const categoryLabel = (id: string) => {
+    const key = CATEGORIES.find((c) => c.id === id)?.label;
+    return key ? t(key) : id;
+  };
   const [xpBalance, setXpBalance] = useState<number | null>(null);
   const [streak, setStreak] = useState(1);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -97,7 +104,7 @@ export default function Home() {
         levelFromUnits(newXp) > levelFromUnits(previousXpBalanceRef.current)
       ) {
         soundFX.playLevelUp();
-        showToast(`Subiste al nivel ${levelFromUnits(newXp)}`, 'success');
+        showToast(t('dash.levelUp', { level: levelFromUnits(newXp) }), 'success');
       }
 
       previousXpBalanceRef.current = newXp;
@@ -117,7 +124,7 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   useEffect(() => {
     loadDashboard();
@@ -132,9 +139,9 @@ export default function Home() {
       setHasDeepseekKey(Boolean(data.hasDeepseekKey));
     } catch {
       setHasDeepseekKey(null);
-      setSettingsError('No se pudo comprobar tu configuración de DeepSeek. Reintentá.');
+      setSettingsError(t('dash.settingsCheckFail'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     checkSettings();
@@ -157,9 +164,9 @@ export default function Home() {
       });
       const data = await res.json();
       if (data.error) {
-        showToast(`Error: ${data.error}`, 'error');
+        showToast(t('dash.errorPrefix', { message: data.error }), 'error');
       } else {
-        showToast('Tarea creada exitosamente', 'success');
+        showToast(t('dash.taskCreated'), 'success');
         setNewTitle('');
         setNewDescription('');
         setNewCategory('general');
@@ -167,7 +174,7 @@ export default function Home() {
         await loadDashboard();
       }
     } catch {
-      showToast('No se pudo crear la tarea', 'error');
+      showToast(t('dash.taskCreateFail'), 'error');
     } finally {
       setCreating(false);
     }
@@ -184,15 +191,15 @@ export default function Home() {
       });
       const data = await res.json();
       if (data.error) {
-        showToast(`Error: ${data.error}`, 'error');
+        showToast(t('dash.errorPrefix', { message: data.error }), 'error');
       } else {
         setShowConfetti(true);
         setTimeout(() => setShowConfetti(false), 3000);
-        showToast('Tarea completada, XP acreditado', 'success');
+        showToast(t('dash.taskCompleted'), 'success');
         await loadDashboard();
       }
     } catch {
-      showToast('Error al completar tarea', 'error');
+      showToast(t('dash.taskCompleteFail'), 'error');
     } finally {
       setCompletingId(null);
     }
@@ -207,11 +214,11 @@ export default function Home() {
       if (data.error) {
         showToast(data.error, 'error');
       } else {
-        showToast('Tarea borrada', 'success');
+        showToast(t('dash.taskDeleted'), 'success');
         await loadDashboard();
       }
     } catch {
-      showToast('Error al borrar la tarea', 'error');
+      showToast(t('dash.taskDeleteFail'), 'error');
     }
   }
 
@@ -268,10 +275,10 @@ export default function Home() {
 
       <ConfirmModal
         isOpen={!!deletingTask}
-        title="¿Borrar esta tarea?"
-        message={`¿Estás seguro de borrar "${deletingTask?.title}"? Esta acción no se puede deshacer.`}
-        confirmText="Borrar"
-        cancelText="Cancelar"
+        title={t('dash.deleteTitle')}
+        message={t('dash.deleteMessage', { title: deletingTask?.title ?? '' })}
+        confirmText={t('dash.delete')}
+        cancelText={t('common.cancel')}
         onConfirm={() => deletingTask && deleteTask(deletingTask.id)}
         onCancel={() => setDeletingTask(null)}
       />
@@ -282,16 +289,16 @@ export default function Home() {
             <IconDashboard size={16} /> Dashboard
           </button>
           <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> Recompensas
+            <IconGift size={16} /> {t('nav.rewards')}
           </a>
           <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconChest size={16} /> Inventario
+            <IconChest size={16} /> {t('nav.inventory')}
           </a>
           <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconUpgrade size={16} /> Upgrade
           </a>
           <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconLedger size={16} /> Estado de cuenta
+            <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
           <button
             className="nav-link"
@@ -300,7 +307,7 @@ export default function Home() {
               setShowAchievements(true);
             }}
           >
-            <IconTrophy size={16} /> Logros
+            <IconTrophy size={16} /> {t('nav.achievements')}
           </button>
           <button
             className="nav-link"
@@ -309,7 +316,7 @@ export default function Home() {
               setShowHelp(true);
             }}
           >
-            <IconHelp size={16} /> Ayuda
+            <IconHelp size={16} /> {t('nav.help')}
           </button>
           <button
             className="nav-link"
@@ -318,7 +325,7 @@ export default function Home() {
               setShowSettings(true);
             }}
           >
-            <IconLightning size={16} /> Ajustes
+            <IconLightning size={16} /> {t('nav.settings')}
           </button>
         </Header>
 
@@ -334,7 +341,7 @@ export default function Home() {
               borderRadius: '4px',
             }}
           >
-            Todavía no configuraste tu clave de DeepSeek.{' '}
+            {t('dash.noKey')}{' '}
             <button
               className="nav-link"
               style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}
@@ -343,9 +350,9 @@ export default function Home() {
                 setShowSettings(true);
               }}
             >
-              Configúrala en Ajustes
+              {t('dash.noKeyLink')}
             </button>{' '}
-            para poder evaluar el XP de tus tareas.
+            {t('dash.noKeyTail')}
           </div>
         )}
 
@@ -373,7 +380,7 @@ export default function Home() {
                 style={{ padding: 0, textDecoration: 'underline' }}
                 onClick={checkSettings}
               >
-                Reintentar
+                {t('common.retry')}
               </button>
               <button
                 className="nav-link"
@@ -383,7 +390,7 @@ export default function Home() {
                   setShowSettings(true);
                 }}
               >
-                Abrir Ajustes
+                {t('dash.openSettings')}
               </button>
             </div>
           </div>
@@ -401,9 +408,9 @@ export default function Home() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Tareas</h1>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('dash.tasks')}</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
-              Crea y completa tareas para ganar XP y desbloquear recompensas.
+              {t('dash.tasksIntro')}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -426,7 +433,7 @@ export default function Home() {
               }}
             >
               <IconDice size={15} />
-              <span>{canDailySpin ? 'Giro Diario Disponible' : 'Giro Diario'}</span>
+              <span>{canDailySpin ? t('dash.dailySpinReady') : t('dash.dailySpin')}</span>
             </button>
             <StreakBadge streak={streak} />
           </div>
@@ -458,8 +465,7 @@ export default function Home() {
           style={{ flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}
         >
           <span>
-            {activeTasks.length} pendientes &middot; {completedCount} completadas &middot; racha{' '}
-            {streak}d
+            {t('dash.meta', { pending: activeTasks.length, done: completedCount, streak })}
           </span>
           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {CATEGORIES.map((cat) => (
@@ -480,14 +486,14 @@ export default function Home() {
                   fontWeight: selectedCategory === cat.id ? 700 : 400,
                 }}
               >
-                {cat.label}
+                {t(cat.label)}
               </button>
             ))}
           </div>
           <input
             type="text"
-            placeholder="Buscar"
-            aria-label="Buscar tarea"
+            placeholder={t('dash.search')}
+            aria-label={t('dash.searchTask')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ maxWidth: '180px', padding: '0.35rem 0.65rem', fontSize: '0.85rem' }}
@@ -497,11 +503,11 @@ export default function Home() {
         {/* The ledger sheet — one continuous surface, not stacked cards */}
         <section className="ledger-sheet">
           <div className="ledger-head">
-            <span>Fecha</span>
-            <span>Concepto</span>
+            <span>{t('dash.colDate')}</span>
+            <span>{t('dash.colConcept')}</span>
             <span style={{ textAlign: 'right' }}>XP</span>
-            <span>Estado</span>
-            <span style={{ textAlign: 'right' }}>Acción</span>
+            <span>{t('dash.colStatus')}</span>
+            <span style={{ textAlign: 'right' }}>{t('dash.colAction')}</span>
           </div>
 
           {loading ? (
@@ -525,9 +531,7 @@ export default function Home() {
                 margin: 0,
               }}
             >
-              {search
-                ? 'No se encontraron tareas con ese término.'
-                : 'No tienes tareas activas todavía.'}
+              {search ? t('dash.emptySearch') : t('dash.emptyTasks')}
             </p>
           ) : (
             <ul className="ledger-list">
@@ -549,7 +553,7 @@ export default function Home() {
                     className="ledger-row"
                   >
                     <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
-                      {formatShortDate(task.created_at)}
+                      {formatShortDate(task.created_at, locale)}
                     </span>
                     <span
                       className="ledger-concept"
@@ -575,7 +579,7 @@ export default function Home() {
                             fontFamily: 'var(--font-mono)',
                           }}
                         >
-                          {task.category}
+                          {categoryLabel(task.category)}
                         </span>
                       )}
                       {task.recurrence && task.recurrence !== 'none' && (
@@ -595,11 +599,11 @@ export default function Home() {
                         >
                           {task.recurrence === 'daily' ? (
                             <>
-                              <IconCalendar size={11} /> Diaria
+                              <IconCalendar size={11} /> {t('recur.daily')}
                             </>
                           ) : (
                             <>
-                              <IconRepeat size={11} /> Semanal
+                              <IconRepeat size={11} /> {t('recur.weekly')}
                             </>
                           )}
                         </span>
@@ -607,10 +611,10 @@ export default function Home() {
                     </span>
                     <span
                       className="ledger-value"
-                      title={task.ai_rationale ?? 'Evaluación DeepSeek'}
+                      title={task.ai_rationale ?? t('dash.aiRationale')}
                       style={{ cursor: task.ai_rationale ? 'help' : 'default' }}
                     >
-                      +{task.xp_value == null ? '?' : formatXp(task.xp_value)}
+                      +{task.xp_value == null ? '?' : fmtXp(task.xp_value)}
                     </span>
                     <span className="ledger-status" style={{ color: 'var(--text-muted)' }}>
                       {task.status}
@@ -628,9 +632,9 @@ export default function Home() {
                         className="btn-action"
                         onClick={() => completeTask(task.id)}
                         disabled={completingId === task.id}
-                        aria-label={`Completar: ${task.title}`}
+                        aria-label={t('dash.completeAria', { title: task.title })}
                       >
-                        {completingId === task.id ? '...' : 'Completar'}
+                        {completingId === task.id ? '...' : t('dash.complete')}
                       </button>
                       <button
                         className="btn-action"
@@ -643,8 +647,8 @@ export default function Home() {
                           soundFX.playClick();
                           setDeletingTask(task);
                         }}
-                        aria-label={`Borrar tarea: ${task.title}`}
-                        title="Borrar tarea"
+                        aria-label={t('dash.deleteTaskAria', { title: task.title })}
+                        title={t('dash.deleteTask')}
                       >
                         <IconTrash size={15} />
                       </button>
@@ -660,10 +664,11 @@ export default function Home() {
             <span className="ledger-gutter">+</span>
             <div>
               <input
-                aria-label="Título de la nueva tarea"
+                aria-label={t('dash.newTitleAria')}
+                data-new-task-input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="¿Qué necesitas hacer hoy?"
+                placeholder={t('dash.newTitlePlaceholder')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
                 }}
@@ -677,10 +682,10 @@ export default function Home() {
               {newTitle.trim() && (
                 <>
                   <input
-                    aria-label="Descripción de la tarea"
+                    aria-label={t('dash.newDescAria')}
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
-                    placeholder="Detalles adicionales o notas (opcional)"
+                    placeholder={t('dash.newDescPlaceholder')}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
                     }}
@@ -696,7 +701,9 @@ export default function Home() {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Cat:</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {t('dash.catShort')}
+                      </span>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
@@ -709,16 +716,16 @@ export default function Home() {
                           border: '1px solid var(--border)',
                         }}
                       >
-                        <option value="general">General</option>
-                        <option value="trabajo">Trabajo</option>
-                        <option value="estudio">Estudio</option>
-                        <option value="salud">Salud</option>
-                        <option value="personal">Personal</option>
+                        <option value="general">{t('cat.general')}</option>
+                        <option value="trabajo">{t('cat.trabajo')}</option>
+                        <option value="estudio">{t('cat.estudio')}</option>
+                        <option value="salud">{t('cat.salud')}</option>
+                        <option value="personal">{t('cat.personal')}</option>
                       </select>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        Repetir:
+                        {t('dash.repeat')}
                       </span>
                       <select
                         value={newRecurrence}
@@ -734,9 +741,9 @@ export default function Home() {
                           border: '1px solid var(--border)',
                         }}
                       >
-                        <option value="none">Única</option>
-                        <option value="daily">Diaria</option>
-                        <option value="weekly">Semanal</option>
+                        <option value="none">{t('recur.none')}</option>
+                        <option value="daily">{t('recur.daily')}</option>
+                        <option value="weekly">{t('recur.weekly')}</option>
                       </select>
                     </div>
                   </div>
@@ -751,14 +758,16 @@ export default function Home() {
             </span>
             {newTitle.trim() && (
               <button className="btn-action" onClick={createTask} disabled={creating}>
-                {creating ? '...' : 'Guardar'}
+                {creating ? '...' : t('dash.save')}
               </button>
             )}
           </div>
 
           <div className="ledger-foot">
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Saldo total</span>
-            <span className="ledger-total">{formatXp(xpBalance ?? 0)} XP</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              {t('dash.totalBalance')}
+            </span>
+            <span className="ledger-total">{fmtXp(xpBalance ?? 0)} XP</span>
           </div>
         </section>
       </main>

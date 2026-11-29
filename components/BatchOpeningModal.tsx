@@ -2,11 +2,11 @@
 
 import React, { useMemo } from 'react';
 import type { BatchWonItem } from '@/lib/batch-open';
-import { getCs2Grade, type Cs2GradeInfo } from '@/lib/cs2-grade';
-import { formatXp } from '@/lib/xp';
+import { type Cs2GradeInfo, getCs2Grade } from '@/lib/cs2-grade';
+import FloatBar from './FloatBar';
+import { useI18n } from './I18nProvider';
 import { IconClose } from './Icons';
 import Modal from './Modal';
-import FloatBar from './FloatBar';
 import SkinGradeBadge from './SkinGradeBadge';
 
 interface BatchOpeningModalProps {
@@ -24,6 +24,7 @@ export default function BatchOpeningModal({
   totalXpSpent,
   onClose,
 }: BatchOpeningModalProps) {
+  const { t, fmtXp } = useI18n();
   const gradeCounts = useMemo(() => {
     if (!items || items.length === 0) return [];
     const map = new Map<string, { grade: Cs2GradeInfo; count: number }>();
@@ -62,10 +63,11 @@ export default function BatchOpeningModal({
         >
           <div>
             <h2 style={{ fontSize: 'clamp(1.2rem, 3vw, 1.45rem)', margin: 0, fontWeight: 800 }}>
-              Apertura en Lote: {chestName} ({items.length}x)
+              {t('batch.title', { name: chestName, n: items.length })}
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
-              XP invertido: <strong style={{ color: 'var(--accent-xp)' }}>{formatXp(totalXpSpent)} XP</strong>
+              {t('batch.spent')}{' '}
+              <strong style={{ color: 'var(--accent-xp)' }}>{fmtXp(totalXpSpent)} XP</strong>
             </p>
           </div>
           <button
@@ -83,7 +85,7 @@ export default function BatchOpeningModal({
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            aria-label="Cerrar modal de apertura en lote"
+            aria-label={t('batch.close')}
           >
             <IconClose size={20} />
           </button>
@@ -98,7 +100,7 @@ export default function BatchOpeningModal({
             flexWrap: 'wrap',
             alignItems: 'center',
           }}
-          aria-label="Resumen por grado de CS2"
+          aria-label={t('batch.gradeSummary')}
         >
           {gradeCounts.map(({ grade, count }) => (
             <div
@@ -215,7 +217,7 @@ export default function BatchOpeningModal({
             style={{ padding: '0.65rem 1.6rem', minHeight: '44px', fontWeight: 700 }}
             onClick={onClose}
           >
-            Guardar en Inventario
+            {t('batch.save')}
           </button>
         </div>
       </div>

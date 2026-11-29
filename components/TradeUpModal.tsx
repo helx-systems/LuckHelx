@@ -2,20 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Confetti from '@/components/Confetti';
+import { useI18n } from '@/components/I18nProvider';
 import { IconClose, IconSparkles } from '@/components/Icons';
 import Modal from '@/components/Modal';
-import FloatBar from './FloatBar';
-import SkinGradeBadge, { gradeTextColor } from './SkinGradeBadge';
 import {
   CS2_GRADES,
+  type Cs2GradeId,
   getCs2Grade,
   getNextGrade,
   TRADE_UP_INPUT_GRADES,
-  type Cs2GradeId,
 } from '@/lib/cs2-grade';
+import type { RewardRow } from '@/lib/rewards-store';
 import { soundFX } from '@/lib/sound';
 import type { TradeUpPreviewResult } from '@/lib/trade-up';
-import type { RewardRow } from '@/lib/rewards-store';
+import FloatBar from './FloatBar';
+import SkinGradeBadge, { gradeTextColor } from './SkinGradeBadge';
 
 export interface TradeUpInventoryItem {
   id: string;
@@ -35,6 +36,7 @@ interface TradeUpModalProps {
 }
 
 export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: TradeUpModalProps) {
+  const { t } = useI18n();
   const [selectedGrade, setSelectedGrade] = useState<Cs2GradeId>('milspec');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<TradeUpPreviewResult | null>(null);
@@ -112,33 +114,36 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
   };
 
   // Cargar previsualización de probabilidades cuando hay 10 skins
-  const fetchPreview = useCallback(async (ids: string[], signal: AbortSignal) => {
-    if (ids.length !== 10) {
-      setPreview(null);
-      return;
-    }
-    setLoadingPreview(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/inventory/trade-up', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ itemIds: ids, preview: true }),
-        signal,
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error ?? 'Error al calcular probabilidades');
+  const fetchPreview = useCallback(
+    async (ids: string[], signal: AbortSignal) => {
+      if (ids.length !== 10) {
+        setPreview(null);
+        return;
       }
-      setPreview(data);
-    } catch (err) {
-      if (signal.aborted) return;
-      setError(err instanceof Error ? err.message : 'Error al calcular probabilidades');
-      setPreview(null);
-    } finally {
-      if (!signal.aborted) setLoadingPreview(false);
-    }
-  }, []);
+      setLoadingPreview(true);
+      setError(null);
+      try {
+        const res = await fetch('/api/inventory/trade-up', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ itemIds: ids, preview: true }),
+          signal,
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error ?? t('tu.errPreview'));
+        }
+        setPreview(data);
+      } catch (err) {
+        if (signal.aborted) return;
+        setError(err instanceof Error ? err.message : t('tu.errPreview'));
+        setPreview(null);
+      } finally {
+        if (!signal.aborted) setLoadingPreview(false);
+      }
+    },
+    [t]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,7 +175,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
       const data = await res.json();
       if (!res.ok || data.error) {
-        throw new Error(data.error ?? 'Error al ejecutar el contrato');
+        throw new Error(data.error ?? t('tu.errRun'));
       }
 
       setWonItem(data.wonItem);
@@ -198,7 +203,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         soundFX.playReveal(soundRarity);
       }, 300);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al procesar el contrato');
+      setError(err instanceof Error ? err.message : t('tu.errProcess'));
       setStep('select');
     } finally {
       setSubmitting(false);
@@ -223,7 +228,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
     return (
       eligibleInventory.find((it) => it.id === id) || {
         id,
-        name: 'Skin',
+        name: t('tu.skin'),
         image: null,
         rarity: null,
         rarity_color: currentGradeInfo.hex,
@@ -275,12 +280,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 }}
               />
               <h2 id="trade-up-title" style={{ fontSize: '1.3rem', margin: 0 }}>
-                Contrato Trade-Up de CS2
+                {t('tu.title')}
               </h2>
             </div>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              10 skins de {currentGradeInfo.name} &rarr; 1 skin de{' '}
-              {targetGradeInfo?.name ?? 'grado superior'}
+              {t('tu.subtitle', {
+                from: currentGradeInfo.name,
+                to: targetGradeInfo?.name ?? t('tu.higherGrade'),
+              })}
             </p>
           </div>
           {step !== 'reveal' && (
@@ -299,7 +306,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              aria-label="Cerrar contrato"
+              aria-label={t('tu.closeAria')}
             >
               <IconClose size={20} />
             </button>
@@ -352,7 +359,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   fontWeight: 700,
                 }}
               >
-                &iexcl;Contrato firmado con &eacute;xito!
+                {t('tu.signed')}
               </span>
 
               <div
@@ -413,7 +420,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   color: 'var(--bg)',
                 }}
               >
-                Enviar al inventario
+                {t('tu.toInventory')}
               </button>
             </div>
           )}
@@ -436,19 +443,16 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 }}
               >
                 <h4 style={{ margin: '0 0 0.4rem', color: 'var(--accent-xp)' }}>
-                  Confirmaci&oacute;n de contrato irreversible
+                  {t('tu.confirmTitle')}
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                  Las 10 skins seleccionadas ser&aacute;n destruidas permanentemente para obtener 1
-                  skin de grado <strong>{targetGradeInfo?.name}</strong>.
+                  {t('tu.confirmBody')} <strong>{targetGradeInfo?.name}</strong>.
                 </p>
               </div>
 
               {preview && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                    Probabilidades por Colecci&oacute;n:
-                  </span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{t('tu.odds')}</span>
                   <div
                     style={{
                       display: 'grid',
@@ -469,8 +473,11 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       >
                         <div style={{ fontWeight: 600 }}>{col.chestName}</div>
                         <div style={{ color: 'var(--text-muted)' }}>
-                          {col.inputCount} skins ({col.weightPercent.toFixed(1)}%) &rarr;{' '}
-                          {col.outcomeCount} resultados
+                          {t('tu.collection', {
+                            n: col.inputCount,
+                            pct: col.weightPercent.toFixed(1),
+                            outcomes: col.outcomeCount,
+                          })}
                         </div>
                       </div>
                     ))}
@@ -492,7 +499,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   onClick={() => setStep('select')}
                   disabled={submitting}
                 >
-                  Cancelar
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="button"
@@ -505,7 +512,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     fontWeight: 700,
                   }}
                 >
-                  {submitting ? 'Firmando...' : 'Firmar y ejecutar contrato'}
+                  {submitting ? t('tu.signing') : t('tu.sign')}
                 </button>
               </div>
             </div>
@@ -524,7 +531,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     marginBottom: '0.5rem',
                   }}
                 >
-                  Selecciona el grado de las 10 skins
+                  {t('tu.pickGrade')}
                 </span>
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {TRADE_UP_INPUT_GRADES.map((gradeId) => {
@@ -580,7 +587,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   }}
                 >
                   <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                    Skins en el contrato: {selectedIds.length} / 10
+                    {t('tu.inContract', { n: selectedIds.length })}
                   </span>
                   {selectedIds.length > 0 && (
                     <button
@@ -593,7 +600,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                         setPreview(null);
                       }}
                     >
-                      Vaciar casillas
+                      {t('tu.clear')}
                     </button>
                   )}
                 </div>
@@ -636,10 +643,10 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                         }}
                         aria-label={
                           isFilled
-                            ? `Casilla ${index + 1}: ${item.name}. Presiona para remover del contrato`
-                            : `Casilla ${index + 1}: Vacío`
+                            ? t('tu.slotFilled', { n: index + 1, name: item.name })
+                            : t('tu.slotEmpty', { n: index + 1 })
                         }
-                        title={isFilled ? `Hacer clic para remover ${item.name}` : undefined}
+                        title={isFilled ? t('tu.slotRemove', { name: item.name }) : undefined}
                       >
                         {isFilled ? (
                           <>
@@ -654,7 +661,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                 }}
                               />
                             ) : (
-                              <span style={{ fontSize: '0.75rem' }}>Skin</span>
+                              <span style={{ fontSize: '0.75rem' }}>{t('tu.skin')}</span>
                             )}
                             <span
                               style={{
@@ -696,7 +703,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 <div
                   style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}
                 >
-                  Calculando balance de cajas y probabilidades de CS2...
+                  {t('tu.calculating')}
                 </div>
               )}
 
@@ -720,7 +727,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     }}
                   >
                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                      Posibles Resultados ({preview.totalOutcomes} skins):
+                      {t('tu.outcomes', { n: preview.totalOutcomes })}
                     </span>
                     <span
                       style={{
@@ -794,15 +801,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     marginBottom: '0.5rem',
                   }}
                 >
-                  Tus skins disponibles de {currentGradeInfo.name} ({eligibleInventory.length})
+                  {t('tu.available', { grade: currentGradeInfo.name, n: eligibleInventory.length })}
                 </span>
 
                 {eligibleInventory.length === 0 ? (
                   <p
                     style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.5rem 0' }}
                   >
-                    No tienes skins de {currentGradeInfo.name} en tu inventario. Abre cofres para
-                    conseguir skins de este grado.
+                    {t('tu.noSkins', { grade: currentGradeInfo.name })}
                   </p>
                 ) : (
                   <div
@@ -856,7 +862,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                 }}
                               />
                             ) : (
-                              <span style={{ fontSize: '0.75rem' }}>Skin</span>
+                              <span style={{ fontSize: '0.75rem' }}>{t('tu.skin')}</span>
                             )}
                           </div>
                           <span
@@ -882,7 +888,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                               color: 'var(--text-muted)',
                             }}
                           >
-                            <span>Disp: {remainingCount}</span>
+                            <span>{t('tu.avail', { n: remainingCount })}</span>
                             <div style={{ display: 'flex', gap: '0.35rem' }}>
                               {selectedCount > 0 && (
                                 <button
@@ -902,8 +908,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                     e.stopPropagation();
                                     handleRemoveItem(item.id);
                                   }}
-                                  aria-label={`Quitar una unidad de ${item.name}`}
-                                  title="Quitar una"
+                                  aria-label={t('tu.removeOneAria', { name: item.name })}
+                                  title={t('tu.removeOne')}
                                 >
                                   -
                                 </button>
@@ -926,8 +932,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                   handleAddItem(item);
                                 }}
                                 disabled={isFullyUsed || selectedIds.length >= 10}
-                                aria-label={`Añadir ${item.name} al contrato`}
-                                title="Añadir al contrato"
+                                aria-label={t('tu.addAria', { name: item.name })}
+                                title={t('tu.add')}
                               >
                                 +
                               </button>
@@ -958,8 +964,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   }}
                 >
                   {selectedIds.length === 10
-                    ? 'Revisar y firmar contrato'
-                    : `Faltan ${10 - selectedIds.length} skins`}
+                    ? t('tu.review')
+                    : t('tu.missing', { n: 10 - selectedIds.length })}
                 </button>
               </div>
             </>

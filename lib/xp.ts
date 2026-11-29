@@ -16,6 +16,8 @@
  * pasa solo en tres bordes: `formatXp` para mostrar, `parseXpInput` para leer lo que
  * escribe el usuario, y `clampXpUnits` para lo que devuelve el modelo.
  */
+import { DEFAULT_LANG, type Lang } from './i18n';
+
 export const XP_SCALE = 100;
 
 /** XP entero → unidades. */
@@ -38,27 +40,38 @@ export function clampXpUnits(rawXp: number): number {
 
 /**
  * Unidades → texto. Sin decimales cuando el valor es XP entero, que es el caso de todas
- * las tareas: `1200` → `"12"`, `39` → `"0,39"`, `1693700` → `"16.937"`.
+ * las tareas. `en`: `1200` → `"12"`, `39` → `"0.39"`, `1693700` → `"16,937"`.
+ * `es`: `39` → `"0,39"`, `1693700` → `"16.937"`.
  *
  * Formateado a mano y no con `Intl`: esto se renderiza en cliente y servidor, y una
- * diferencia de locale entre los dos es un error de hidratación.
+ * diferencia de locale entre los dos es un error de hidratación. El idioma entra como
+ * argumento, nunca se lee del entorno.
  */
-export function formatXp(units: number): string {
+export function formatXp(units: number, lang: Lang = DEFAULT_LANG): string {
+  const thousands = lang === 'es' ? '.' : ',';
+  const decimal = lang === 'es' ? ',' : '.';
   const rounded = Math.round(units);
   const abs = Math.abs(rounded);
-  const whole = String(Math.floor(abs / XP_SCALE)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const whole = String(Math.floor(abs / XP_SCALE)).replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
   const cents = abs % XP_SCALE;
-  const body = cents === 0 ? whole : `${whole},${String(cents).padStart(2, '0')}`;
+  const body = cents === 0 ? whole : `${whole}${decimal}${String(cents).padStart(2, '0')}`;
   return rounded < 0 ? `-${body}` : body;
 }
 
 /**
- * Lo que escribe el usuario → unidades. Acepta coma o punto como separador decimal, que
- * es lo que sale de un teclado en es-419. Devuelve null si no es un número usable, para
- * que quien llama decida el mensaje en vez de recibir un NaN silencioso.
+ * Lo que escribe el usuario → unidades. `es`: coma o punto como decimal (teclado es-419).
+ * `en`: el punto es el decimal y la coma es separador de miles, así que `1,234.5` vale
+ * 1234,5 y no 1,2345. Devuelve null si no es un número usable, para que quien llama decida
+ * el mensaje en vez de recibir un NaN silencioso.
  */
-export function parseXpInput(raw: string): number | null {
-  const cleaned = raw.trim().replace(',', '.');
+export function parseXpInput(raw: string, lang: Lang = DEFAULT_LANG): number | null {
+  const trimmed = raw.trim();
+  // En `en` la coma solo vale como separador de miles bien agrupado: "0,39" o "1,5" escritos
+  // por costumbre es-419 se rechazan en vez de leerse como 39 o 15 XP.
+  if (lang === 'en' && trimmed.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(trimmed)) {
+    return null;
+  }
+  const cleaned = lang === 'es' ? trimmed.replace(',', '.') : trimmed.replace(/,/g, '');
   if (cleaned === '' || !/^\d+(\.\d+)?$/.test(cleaned)) return null;
 
   const value = Number(cleaned);

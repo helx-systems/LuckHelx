@@ -16,7 +16,7 @@ export default function KeyboardShortcuts() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         const taskInput = document.querySelector(
-          'input[aria-label="Título de la nueva tarea"]'
+          'input[data-new-task-input]'
         ) as HTMLInputElement | null;
         if (taskInput) {
           taskInput.focus();

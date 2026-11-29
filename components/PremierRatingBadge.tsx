@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { MessageKey } from '@/lib/i18n';
 import {
   calculatePremierRating,
   derivePremierStatsFromTasks,
   type PremierRatingProgress,
 } from '@/lib/ranks';
 import { soundFX } from '@/lib/sound';
+import { useI18n } from './I18nProvider';
 import { IconLightning, IconTrendingDown } from './Icons';
 
 export interface PremierRatingBadgeProps {
@@ -44,6 +46,8 @@ export default function PremierRatingBadge({
   playSound = false,
   className = '',
 }: PremierRatingBadgeProps) {
+  const { t } = useI18n();
+  const tn = useCallback((tr: { id: string }) => t(`premier.${tr.id}` as MessageKey), [t]);
   const currentProgress = useMemo<PremierRatingProgress>(() => {
     if (customProgress) return customProgress;
 
@@ -89,24 +93,29 @@ export default function PremierRatingBadge({
 
   const tooltipText = useMemo(() => {
     const parts = [
-      `CS2 Premier Rating: ${formattedRating} pts`,
-      `Banda: ${tier.name} (Tier ${tier.tier})`,
-      `Multiplicador de Racha: ${streakMultiplier.toFixed(2)}x`,
+      t('premier.tipTitle', { rating: formattedRating }),
+      t('premier.tipBand', { name: tn(tier), tier: tier.tier }),
+      t('premier.tipStreak', { mult: streakMultiplier.toFixed(2) }),
     ];
 
     if (nextTier) {
       const ptsToNext = nextTier.minRating - effectiveRating;
-      parts.push(`Faltan ${ptsToNext.toLocaleString('en-US')} pts para ${nextTier.name}`);
+      parts.push(
+        t('premier.tipToNext', { pts: ptsToNext.toLocaleString('en-US'), name: tn(nextTier) })
+      );
     } else {
-      parts.push('Rango Máximo Mundial (30,000+ pts)');
+      parts.push(t('premier.tipMax'));
     }
 
     if (isDecayed) {
       parts.push(
-        `Rank Decay activo: -${decayAmount.toLocaleString('en-US')} pts por inactividad (${daysInactive} días sin actividad)`
+        t('premier.tipDecay', {
+          pts: decayAmount.toLocaleString('en-US'),
+          days: daysInactive,
+        })
       );
     } else if (daysInactive === 2) {
-      parts.push('Advertencia: 48h de inactividad, en riesgo de Rank Decay mañana');
+      parts.push(t('premier.tipWarn'));
     }
 
     return parts.join(' • ');
@@ -119,6 +128,8 @@ export default function PremierRatingBadge({
     isDecayed,
     decayAmount,
     daysInactive,
+    tn,
+    t,
   ]);
 
   if (compact) {
@@ -138,7 +149,11 @@ export default function PremierRatingBadge({
           }
         }}
         title={tooltipText}
-        aria-label={`Premier Rating ${formattedRating}, Banda ${tier.name}, progreso ${progressPercent}%`}
+        aria-label={t('premier.badgeAria', {
+          rating: formattedRating,
+          name: tn(tier),
+          pct: progressPercent,
+        })}
         style={{
           display: 'inline-flex',
           flexDirection: 'column',
@@ -186,7 +201,7 @@ export default function PremierRatingBadge({
                 fontFamily: 'var(--font-mono, monospace)',
               }}
             >
-              {tier.name}
+              {tn(tier)}
             </span>
           </div>
 
@@ -209,7 +224,9 @@ export default function PremierRatingBadge({
           aria-valuenow={progressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Progreso hacia ${nextTier?.name ?? 'Tier Máximo'}`}
+          aria-label={t('premier.progressTo', {
+            name: nextTier ? tn(nextTier) : t('premier.maxTier'),
+          })}
           style={{
             width: '100%',
             height: '3px',
@@ -237,7 +254,7 @@ export default function PremierRatingBadge({
     <section
       className={`premier-rating-widget ${className}`}
       title={tooltipText}
-      aria-label="Panel de CS2 Premier Rating"
+      aria-label={t('premier.panel')}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -282,7 +299,7 @@ export default function PremierRatingBadge({
                 fontFamily: 'var(--font-mono, monospace)',
               }}
             >
-              PREMIER RATING • {tier.name}
+              {t('premier.header', { name: tn(tier) })}
             </div>
             <div
               style={{
@@ -304,7 +321,7 @@ export default function PremierRatingBadge({
                   marginLeft: '4px',
                 }}
               >
-                PTS
+                {t('premier.pts')}
               </span>
             </div>
           </div>
@@ -333,7 +350,8 @@ export default function PremierRatingBadge({
               gap: '0.25rem',
             }}
           >
-            <IconLightning size={11} /> {streakMultiplier.toFixed(2)}x racha
+            <IconLightning size={11} />{' '}
+            {t('premier.streakChip', { mult: streakMultiplier.toFixed(2) })}
           </span>
 
           {isDecayed && (
@@ -348,7 +366,7 @@ export default function PremierRatingBadge({
                 gap: '0.25rem',
               }}
             >
-              <IconTrendingDown size={11} /> -{decayAmount} decay
+              <IconTrendingDown size={11} /> {t('premier.decayChip', { pts: decayAmount })}
             </span>
           )}
         </div>
@@ -365,12 +383,25 @@ export default function PremierRatingBadge({
           }}
         >
           <span>
-            {tier.name} ({tier.minRating.toLocaleString('en-US')} pts)
+            {t('premier.bandRange', {
+              name: tn(tier),
+              min: tier.minRating.toLocaleString('en-US'),
+            })}
           </span>
-          <span style={{ color: nextTier ? `color-mix(in oklab, ${tier.color} 45%, var(--text-main))` : 'var(--text-muted)', fontWeight: 600 }}>
+          <span
+            style={{
+              color: nextTier
+                ? `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`
+                : 'var(--text-muted)',
+              fontWeight: 600,
+            }}
+          >
             {nextTier
-              ? `Faltan ${(nextTier.minRating - effectiveRating).toLocaleString('en-US')} pts para ${nextTier.name}`
-              : 'Rango Máximo'}
+              ? t('premier.tipToNext', {
+                  pts: (nextTier.minRating - effectiveRating).toLocaleString('en-US'),
+                  name: tn(nextTier),
+                })
+              : t('premier.maxRank')}
           </span>
         </div>
 
@@ -379,7 +410,7 @@ export default function PremierRatingBadge({
           aria-valuenow={progressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Progreso del ${progressPercent}% hacia el siguiente rango Premier`}
+          aria-label={t('premier.nextAria', { pct: progressPercent })}
           style={{
             width: '100%',
             height: '6px',
@@ -415,9 +446,9 @@ export default function PremierRatingBadge({
             gap: '0.25rem',
           }}
         >
-          <span>+350 pts tarea</span>
-          <span>+200 pts misión</span>
-          <span>-250 pts/día inactividad</span>
+          <span>{t('premier.ruleTask')}</span>
+          <span>{t('premier.ruleQuest')}</span>
+          <span>{t('premier.ruleInactive')}</span>
         </div>
       </div>
     </section>

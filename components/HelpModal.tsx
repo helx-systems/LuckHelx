@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useI18n } from './I18nProvider';
 import { IconClose, IconLogo } from './Icons';
 import Modal from './Modal';
 
@@ -10,6 +11,7 @@ interface HelpModalProps {
 }
 
 export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
+  const { t } = useI18n();
   if (!isOpen) return null;
 
   return (
@@ -25,7 +27,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <IconLogo size={26} />
-            <h2 style={{ fontSize: '1.5rem', margin: 0 }}>¿Cómo funciona LuckHelx?</h2>
+            <h2 style={{ fontSize: '1.5rem', margin: 0 }}>{t('help.title')}</h2>
           </div>
           <button
             onClick={onClose}
@@ -36,7 +38,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
               cursor: 'pointer',
               padding: '0.2rem',
             }}
-            aria-label="Cerrar ayuda"
+            aria-label={t('help.close')}
           >
             <IconClose size={20} />
           </button>
@@ -71,9 +73,9 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </div>
             <div>
               <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
-                Crea tus tareas
+                {t('help.s1.title')}
               </strong>
-              Crea tareas directamente aquí.
+              {t('help.s1.body')}
             </div>
           </div>
 
@@ -96,10 +98,9 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </div>
             <div>
               <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
-                Evaluación por IA y Gana XP
+                {t('help.s2.title')}
               </strong>
-              La inteligencia artificial evalúa la complejidad de cada tarea y te otorga puntos de{' '}
-              <strong>XP</strong> proporcionales cuando las completas.
+              {t('help.s2.body')} <strong>XP</strong> {t('help.s2.tail')}
             </div>
           </div>
 
@@ -122,11 +123,10 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </div>
             <div>
               <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
-                Abre Cofres y Canjea Recompensas
+                {t('help.s3.title')}
               </strong>
-              Utiliza tu saldo de XP acumulado para comprar recompensas personalizadas en la{' '}
-              <strong>Tienda</strong> o probar tu suerte abriendo <strong>Cofres del Tesoro</strong>
-              .
+              {t('help.s3.body')} <strong>{t('help.s3.shop')}</strong> {t('help.s3.mid')}{' '}
+              <strong>{t('help.s3.chests')}</strong>.
             </div>
           </div>
 
@@ -149,17 +149,18 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </div>
             <div>
               <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
-                Mantén tu Racha y Sube de Nivel
+                {t('help.s4.title')}
               </strong>
-              Mantén activa tu <strong>Racha Diaria</strong> y desbloquea <strong>Logros</strong> a
-              medida que subes de nivel.
+              {t('help.s4.body')} <strong>{t('help.s4.streak')}</strong> {t('help.s4.mid')}{' '}
+              <strong>{t('help.s4.ach')}</strong>{' '}
+              {t('help.s4.tail')}
             </div>
           </div>
         </div>
 
         <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
           <button className="btn" onClick={onClose} style={{ width: 'auto' }}>
-            Entendido
+            {t('help.ok')}
           </button>
         </div>
       </div>

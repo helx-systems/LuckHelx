@@ -58,7 +58,7 @@ describe('case-battle domain', () => {
 
     expect(() => {
       executeCaseBattle(db, { chestId: chest.id });
-    }).toThrow(/XP insuficiente/);
+    }).toThrow(/Insufficient XP/);
 
     expect(getXpBalance(db)).toBe(100);
     expect(listCaseBattles(db)).toHaveLength(0);
@@ -484,7 +484,7 @@ describe('case-battle domain', () => {
           chestId: chest.id,
           rounds: 3,
         });
-      }).toThrow(/XP insuficiente/);
+      }).toThrow(/Insufficient XP/);
 
       expect(getXpBalance(db)).toBe(1000);
       expect(listCaseBattles(db)).toHaveLength(0);
@@ -504,9 +504,9 @@ describe('case-battle domain', () => {
       expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: 2.5 })).toThrow(
         /cantidad de rondas invalida/
       );
-      expect(() => executeCaseBattle(db, { chestId: chest.id, rounds: '3' as unknown as number })).toThrow(
-        /cantidad de rondas invalida/
-      );
+      expect(() =>
+        executeCaseBattle(db, { chestId: chest.id, rounds: '3' as unknown as number })
+      ).toThrow(/cantidad de rondas invalida/);
 
       // Sin rounds asume 1
       const defaultRun = executeCaseBattle(db, { chestId: chest.id });

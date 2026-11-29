@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ChestCollectionInfo } from '@/lib/collections';
+import { useI18n } from './I18nProvider';
 import { IconBook, IconClose } from './Icons';
 import Modal from './Modal';
 
@@ -11,6 +12,7 @@ interface CollectionsModalProps {
 }
 
 export default function CollectionsModal({ isOpen, onClose }: CollectionsModalProps) {
+  const { t } = useI18n();
   const [collections, setCollections] = useState<ChestCollectionInfo[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -75,10 +77,10 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                 gap: '0.5rem',
               }}
             >
-              <IconBook size={20} color="var(--accent-primary)" /> Álbum de Colecciones CS2
+              <IconBook size={20} color="var(--accent-primary)" /> {t('col.title')}
             </h2>
             <p style={{ color: 'var(--text-muted)', margin: '0.2rem 0 0', fontSize: '0.85rem' }}>
-              Rastrea el progreso de skins conseguidas para cada caja del catálogo.
+              {t('col.intro')}
             </p>
           </div>
           <button
@@ -91,7 +93,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
               cursor: 'pointer',
               padding: '0.2rem',
             }}
-            aria-label="Cerrar álbum de colecciones"
+            aria-label={t('col.close')}
           >
             <IconClose size={20} />
           </button>
@@ -99,11 +101,11 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
 
         {loading ? (
           <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>
-            Cargando álbum...
+            {t('col.loading')}
           </p>
         ) : collections.length === 0 ? (
           <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>
-            No hay colecciones registradas.
+            {t('col.empty')}
           </p>
         ) : (
           <div
@@ -177,7 +179,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                     color: 'var(--text-muted)',
                   }}
                 >
-                  <span>Progreso de colección</span>
+                  <span>{t('col.progress')}</span>
                   <span
                     style={{
                       fontWeight: 600,

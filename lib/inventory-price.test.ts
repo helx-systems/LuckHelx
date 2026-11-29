@@ -8,11 +8,13 @@ describe('inventory-price', () => {
   });
 
   it('un precio de mercado va sin tilde', () => {
-    expect(formatItemPrice(2.5, false)).toBe('2,50 XP');
+    expect(formatItemPrice(2.5, false)).toBe('2.50 XP');
+    expect(formatItemPrice(2.5, false, 'es')).toBe('2,50 XP');
   });
 
   it('un precio de fallback lleva ~', () => {
-    expect(formatItemPrice(0.5, true)).toBe('~0,50 XP');
+    expect(formatItemPrice(0.5, true)).toBe('~0.50 XP');
+    expect(formatItemPrice(0.5, true, 'es')).toBe('~0,50 XP');
   });
 
   it('no formatea USD como si fueran unidades (1 USD = 1 XP, no 0,01)', () => {

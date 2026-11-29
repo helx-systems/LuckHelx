@@ -11,6 +11,7 @@ import { soundFX } from '@/lib/sound';
 import type { UpgradeCalculation, UpgradeOutcome } from '@/lib/upgrade';
 import { formatMultiplier, formatPercent } from '@/lib/upgrade-math';
 import { planUpgradeSpin, toRarity, UPGRADE_SPIN_MS, UPGRADE_TICK_DEG } from '@/lib/upgrade-wheel';
+import { useI18n } from '../I18nProvider';
 
 export interface UpgradeWheelProps {
   /** null: sin entrada u objetivo valido; el dial se dibuja sin sector ni cifras. */
@@ -33,6 +34,7 @@ export default function UpgradeWheel({
   onSpinEnd,
   className = '',
 }: UpgradeWheelProps) {
+  const { lang } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const currentAngleRef = useRef(0);
   const animFrameRef = useRef<number | null>(null);
@@ -144,12 +146,16 @@ export default function UpgradeWheel({
       ctx.textBaseline = 'middle';
       ctx.font = '800 42px monospace';
       ctx.fillStyle = moss;
-      ctx.fillText(calculation ? `${formatPercent(calculation.winPercentage)}%` : '—', cx, cy + 40);
+      ctx.fillText(
+        calculation ? `${formatPercent(calculation.winPercentage, lang)}%` : '—',
+        cx,
+        cy + 40
+      );
       if (calculation) {
         ctx.font = '700 26px monospace';
         ctx.globalAlpha = 0.75;
         ctx.fillStyle = ink;
-        ctx.fillText(`${formatMultiplier(calculation.multiplier)}x`, cx, cy + 82);
+        ctx.fillText(`${formatMultiplier(calculation.multiplier, lang)}x`, cx, cy + 82);
       }
       ctx.restore();
 
@@ -202,7 +208,7 @@ export default function UpgradeWheel({
 
       ctx.restore();
     },
-    [calculation]
+    [calculation, lang]
   );
 
   // Redibujar rueda estática al montar o cambiar cálculos

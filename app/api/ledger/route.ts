@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { translate } from '@/lib/i18n';
 import { listRedemptions, listSales } from '@/lib/rewards-store';
-import { getXpBalance } from '@/lib/settings-store';
+import { getLanguage, getXpBalance } from '@/lib/settings-store';
 import { listTasks } from '@/lib/tasks-store';
 
 // A single chronological feed of every XP-affecting event — credited tasks (+xp)
@@ -10,6 +11,9 @@ import { listTasks } from '@/lib/tasks-store';
 // tasks/rewards stores already recorded.
 export async function GET() {
   const db = getDb();
+  // Textos armados al leer (prefijos, resultado del upgrade) siguen el idioma actual; los
+  // guardados en la base (titulo de tarea, nombre de recompensa) salen tal cual se copiaron.
+  const lang = getLanguage(db);
 
   const credits = listTasks(db)
     .filter((t) => t.status === 'credited' && t.completed_at)
@@ -40,7 +44,7 @@ export async function GET() {
     .map((s) => ({
       id: s.id,
       kind: 'credit' as const,
-      label: `Venta: ${s.item_name}`,
+      label: translate(lang, 'ledger.sale', { name: s.item_name }),
       xp: s.xp_credited,
       at: s.sold_at,
       wonItem: null,
@@ -63,7 +67,10 @@ export async function GET() {
   ).map((u) => ({
     id: u.id,
     kind: 'debit' as const,
-    label: `Upgrade: ${u.target_item_name} (${u.outcome === 'won' ? 'Éxito' : 'Fallo'})`,
+    label: translate(lang, 'ledger.upgrade', {
+      name: u.target_item_name,
+      outcome: translate(lang, u.outcome === 'won' ? 'ledger.upgradeWon' : 'ledger.upgradeLost'),
+    }),
     xp: -u.xp_spent_cents,
     at: u.created_at,
     wonItem: null,

@@ -1,6 +1,11 @@
 import Link from 'next/link';
+import { getDb } from '@/lib/db';
+import { type MessageKey, translate } from '@/lib/i18n';
+import { getLanguage } from '@/lib/settings-store';
 
 export default function NotFound() {
+  const lang = getLanguage(getDb());
+  const t = (key: MessageKey) => translate(lang, key);
   return (
     <main
       style={{
@@ -37,9 +42,9 @@ export default function NotFound() {
         >
           404
         </div>
-        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Página no encontrada</h1>
+        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>{t('notfound.title')}</h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: '1.8rem', fontSize: '0.95rem' }}>
-          La ruta que intentas visitar no existe o fue reubicada en el sistema.
+          {t('notfound.body')}
         </p>
         <Link
           href="/"
@@ -54,7 +59,7 @@ export default function NotFound() {
             fontSize: '0.95rem',
           }}
         >
-          Volver al Inicio
+          {t('notfound.home')}
         </Link>
       </div>
     </main>

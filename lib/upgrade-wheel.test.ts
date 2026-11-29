@@ -58,7 +58,8 @@ describe('summarizeUpgradeEntry', () => {
       { name: 'C', qty: 1 },
       { name: 'D', qty: 2 },
     ];
-    expect(summarizeUpgradeEntry(parts, 250)).toBe('A, B x2, 3 skins más y 2,50 XP');
+    expect(summarizeUpgradeEntry(parts, 250)).toBe('A, B x2, 3 more skins and 2.50 XP');
+    expect(summarizeUpgradeEntry(parts, 250, 'es')).toBe('A, B x2, 3 skins más y 2,50 XP');
   });
   it('solo XP y sin entrada', () => {
     expect(summarizeUpgradeEntry([{ name: 'A', qty: 0 }], 500)).toBe('5 XP');
