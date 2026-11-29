@@ -10,27 +10,40 @@ const CACHE_MS = 6 * 60 * 60 * 1000;
 
 // Cache en memoria del servidor: 60 consultas/hora por IP sin token se agotan rapido.
 let cached: { at: number; release: LatestRelease } | null = null;
+// Tras un fallo no se reintenta solo durante 5 min: cada carga de pagina gastaria cupo.
+const RETRY_MS = 5 * 60 * 1000;
+let failedAt = 0;
 
 export async function GET(request: Request) {
   const force = new URL(request.url).searchParams.get('force') === '1';
   const current = pkg.version;
 
   try {
-    if (force || !cached || Date.now() - cached.at > CACHE_MS) {
-      const res = await fetch(RELEASE_URL, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LuckHelx-update-check' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!res.ok) throw new Error(`GitHub respondio ${res.status}`);
-      cached = { at: Date.now(), release: parseLatestRelease(await res.json()) };
+    const stale = !cached || Date.now() - cached.at > CACHE_MS;
+    if (!force && stale && Date.now() - failedAt < RETRY_MS) {
+      throw new Error('GitHub fallo hace menos de 5 min');
     }
+    if (force || stale) {
+      try {
+        const res = await fetch(RELEASE_URL, {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LuckHelx-update-check' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) throw new Error(`GitHub respondio ${res.status}`);
+        cached = { at: Date.now(), release: parseLatestRelease(await res.json()) };
+      } catch (err) {
+        failedAt = Date.now();
+        throw err;
+      }
+    }
+    if (!cached) throw new Error('sin datos de GitHub');
     const { latest, releaseUrl, assetUrl } = cached.release;
     const status = compareVersions(current, latest);
     if (status === 'invalid') throw new Error(`version ilegible: ${latest}`);
     return NextResponse.json({ current, latest, status, releaseUrl, assetUrl });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'no se pudo consultar GitHub';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return NextResponse.json({ error: message, current }, { status: 502 });
   }
 }

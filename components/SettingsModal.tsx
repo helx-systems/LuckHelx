@@ -32,6 +32,8 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   const [update, setUpdate] = useState<{
     state: 'checking' | 'done' | 'error';
     data: UpdateResponse | null;
+    // La ruta devuelve la version local tambien cuando GitHub falla
+    current?: string;
   }>({ state: 'checking', data: null });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -48,7 +50,10 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
     fetch(force ? '/api/update?force=1' : '/api/update')
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? 'error');
+        if (!res.ok) {
+          setUpdate((u) => ({ ...u, state: 'error', current: data?.current }));
+          return;
+        }
         setUpdate({ state: 'done', data });
       })
       .catch(() => setUpdate((u) => ({ ...u, state: 'error' })));
@@ -512,7 +517,9 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>LuckHelx</span>
           </div>
           <span style={{ fontFamily: 'var(--font-mono)' }}>
-            {update.data ? `v${update.data.current}` : '—'}
+            {(update.data?.current ?? update.current)
+              ? `v${update.data?.current ?? update.current}`
+              : '—'}
           </span>
         </div>
 
