@@ -72,6 +72,28 @@ describe('GET /api/update', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('con la cache vencida y GitHub caido sirve el ultimo dato, salvo force', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockImplementationOnce(async () => new Response(JSON.stringify(release)))
+        .mockRejectedValue(new Error('sin red'));
+      vi.stubGlobal('fetch', fetchMock);
+      const { GET } = await import('./route');
+      const req = (q = '') => new Request(`http://x/api/update${q}`);
+
+      expect((await GET(req())).status).toBe(200);
+      vi.advanceTimersByTime(7 * 60 * 60 * 1000);
+      const stale = await GET(req());
+      expect(stale.status).toBe(200);
+      expect(await stale.json()).toMatchObject({ latest: '9.9.9', status: 'newer', stale: true });
+      expect((await GET(req('?force=1'))).status).toBe(502);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('una consulta lenta que termina después no pisa la cache de una más nueva', async () => {
     let releaseSlow!: (r: Response) => void;
     const fetchMock = vi

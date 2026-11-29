@@ -11,6 +11,7 @@ import {
   IconUpgrade,
 } from '@/components/Icons';
 import MobileNav from '@/components/MobileNav';
+import { gradeTextColor } from '@/components/SkinGradeBadge';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import { soundFX } from '@/lib/sound';
@@ -219,7 +220,7 @@ export default function LedgerPage() {
                       <span
                         className="ledger-drop"
                         style={{
-                          color: getCs2Color(entry.wonItem),
+                          color: gradeTextColor(getCs2Color(entry.wonItem)),
                         }}
                       >
                         {entry.wonItem.name}

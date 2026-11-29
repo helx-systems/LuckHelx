@@ -48,10 +48,17 @@ export async function GET(request: Request) {
     }
     if (!release) throw new Error('sin datos de GitHub');
     const { latest, releaseUrl, assetUrl } = release;
+    // Las releases solo entran a la cache con un tag legible: aca no puede salir 'invalid'.
     const status = compareVersions(current, latest);
-    if (status === 'invalid') throw new Error(`version ilegible: ${latest}`);
     return NextResponse.json({ current, latest, status, releaseUrl, assetUrl });
   } catch (err) {
+    // GitHub caido con una cache vencida: el encabezado muestra el ultimo dato conocido en vez
+    // de borrar el aviso. Con force (Buscar actualizaciones en Ajustes) el error se informa.
+    if (cached && !force) {
+      const { latest, releaseUrl, assetUrl } = cached.release;
+      const status = compareVersions(current, latest);
+      return NextResponse.json({ current, latest, status, releaseUrl, assetUrl, stale: true });
+    }
     const message = err instanceof Error ? err.message : 'no se pudo consultar GitHub';
     return NextResponse.json({ error: message, current }, { status: 502 });
   }

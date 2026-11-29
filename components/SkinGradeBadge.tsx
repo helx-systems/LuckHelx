@@ -15,7 +15,8 @@ export interface SkinGradeBadgeProps {
 
 // Texto de rareza: el matiz del grado mezclado con el texto del tema. Con el hex puro daba
 // 1,17 a 3,99:1 sobre el papel claro; con 40% da >= 4,96:1 en ambos temas (ver calculo en el commit).
-const gradeTextColor = (hex: string) => `color-mix(in oklab, ${hex} 40%, var(--text-main))`;
+// Texto con el color de rareza puro no llega a 4,5:1 en tema claro (Consumer ~1,2:1).
+export const gradeTextColor = (hex: string) => `color-mix(in oklab, ${hex} 40%, var(--text-main))`;
 
 const SIZE_STYLES: Record<
   SkinBadgeSize,

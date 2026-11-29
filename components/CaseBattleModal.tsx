@@ -747,9 +747,7 @@ export default function CaseBattleModal({
                         <SkinGradeBadge item={rnd.playerItem} size="xs" />
                       </div>
                       <span className="battle-result-item-name" title={rnd.playerItem.name}>
-                        {rnd.playerItem.rarity === 'legendary'
-                          ? '★ Objeto especial'
-                          : rnd.playerItem.name}
+                        {rnd.playerItem.name}
                       </span>
                       <span className="battle-result-item-val">
                         ${rnd.playerItem.valueUsd.toFixed(2)} USD
@@ -781,9 +779,7 @@ export default function CaseBattleModal({
                         <SkinGradeBadge item={rnd.botItem} size="xs" />
                       </div>
                       <span className="battle-result-item-name" title={rnd.botItem.name}>
-                        {rnd.botItem.rarity === 'legendary'
-                          ? '★ Objeto especial'
-                          : rnd.botItem.name}
+                        {rnd.botItem.name}
                       </span>
                       <span className="battle-result-item-val">
                         ${rnd.botItem.valueUsd.toFixed(2)} USD

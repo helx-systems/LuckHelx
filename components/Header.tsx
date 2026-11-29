@@ -31,7 +31,6 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
     fetch('/api/update')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setUpdate(data?.status === 'newer' ? data : null))
-      // Sin red el encabezado no avisa nada; el error con Reintentar se muestra en Ajustes.
       .catch(() => setUpdate(null));
   }, []);
 

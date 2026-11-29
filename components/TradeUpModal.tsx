@@ -5,7 +5,7 @@ import Confetti from '@/components/Confetti';
 import { IconClose, IconSparkles } from '@/components/Icons';
 import Modal from '@/components/Modal';
 import FloatBar from './FloatBar';
-import SkinGradeBadge from './SkinGradeBadge';
+import SkinGradeBadge, { gradeTextColor } from './SkinGradeBadge';
 import {
   CS2_GRADES,
   getCs2Grade,
@@ -348,7 +348,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 style={{
                   fontSize: '0.82rem',
                   fontFamily: 'var(--font-mono)',
-                  color: getCs2Grade(wonItem).hex,
+                  color: gradeTextColor(getCs2Grade(wonItem).hex),
                   fontWeight: 700,
                 }}
               >
@@ -726,7 +726,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       style={{
                         fontSize: '0.75rem',
                         fontFamily: 'var(--font-mono)',
-                        color: preview.targetGrade.hex,
+                        color: gradeTextColor(preview.targetGrade.hex),
                       }}
                     >
                       {preview.targetGrade.name}
@@ -773,7 +773,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                           style={{
                             fontFamily: 'var(--font-mono)',
                             fontWeight: 600,
-                            color: out.grade.hex,
+                            color: gradeTextColor(out.grade.hex),
                           }}
                         >
                           {out.chancePercent.toFixed(1)}%
