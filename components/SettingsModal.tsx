@@ -45,18 +45,24 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   }, [onClose]);
 
   // force=true salta la cache de 6 h del servidor (boton manual); al abrir se usa la cache.
+  // Solo la consulta mas reciente escribe: una vieja en vuelo (cerrar y reabrir) no pisa a la nueva.
+  const updateReqRef = useRef(0);
   const checkUpdate = (force: boolean) => {
+    const req = ++updateReqRef.current;
     setUpdate((u) => ({ ...u, state: 'checking' }));
     fetch(force ? '/api/update?force=1' : '/api/update')
       .then(async (res) => {
         const data = await res.json();
+        if (req !== updateReqRef.current) return;
         if (!res.ok) {
           setUpdate((u) => ({ ...u, state: 'error', current: data?.current }));
           return;
         }
         setUpdate({ state: 'done', data });
       })
-      .catch(() => setUpdate((u) => ({ ...u, state: 'error' })));
+      .catch(() => {
+        if (req === updateReqRef.current) setUpdate((u) => ({ ...u, state: 'error' }));
+      });
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: checkUpdate solo usa setters estables

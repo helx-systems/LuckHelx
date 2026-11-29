@@ -36,6 +36,26 @@ describe('GET /api/update', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('un 403 de GitHub es error y activa la espera de 5 min', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 403 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await call()).status).toBe(502);
+    expect((await call()).status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('un tag ilegible da 502 y no queda en cache', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ...release, tag_name: 'latest' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify(release)));
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await call()).status).toBe(502);
+    const res = await call(true);
+    expect(res.status).toBe(200);
+    expect((await res.json()).latest).toBe('9.9.9');
+  });
+
   it('cachea un release valido y solo force vuelve a consultar', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(release)));
     vi.stubGlobal('fetch', fetchMock);

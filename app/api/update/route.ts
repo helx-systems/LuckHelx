@@ -31,7 +31,12 @@ export async function GET(request: Request) {
           signal: AbortSignal.timeout(5000),
         });
         if (!res.ok) throw new Error(`GitHub respondio ${res.status}`);
-        cached = { at: Date.now(), release: parseLatestRelease(await res.json()) };
+        const release = parseLatestRelease(await res.json());
+        // Un tag ilegible no entra a la cache: quedaria 6 h dando 502 sin volver a consultar
+        if (compareVersions(current, release.latest) === 'invalid') {
+          throw new Error(`version ilegible: ${release.latest}`);
+        }
+        cached = { at: Date.now(), release };
       } catch (err) {
         failedAt = Date.now();
         throw err;

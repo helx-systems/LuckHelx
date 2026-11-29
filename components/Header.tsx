@@ -26,7 +26,7 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
   >(tasks ?? []);
   const [update, setUpdate] = useState<UpdateResponse | null>(null);
 
-  // Una consulta por carga. Si falla no se muestra nada: el error se ve en Ajustes.
+  // Una consulta por montaje (Header se monta en cada pagina); la cache de 6 h del servidor cuida el cupo de GitHub. Si falla no se muestra nada: el error se ve en Ajustes.
   useEffect(() => {
     fetch('/api/update')
       .then((res) => (res.ok ? res.json() : null))
