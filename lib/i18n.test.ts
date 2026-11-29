@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { createTestDb } from './db';
+import { DEFAULT_LANG, isLang, MESSAGES, toLang, translate } from './i18n';
+import { en } from './i18n-en';
+import { es } from './i18n-es';
+import { getLanguage, setLanguage } from './settings-store';
+
+const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+
+describe('dictionary parity', () => {
+  it('has exactly the same keys in en and es', () => {
+    // tsc ya lo exige, pero un `as` o un JSON importado lo saltaria: se comprueba al ejecutar.
+    expect(Object.keys(es).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it('uses the same {placeholders} in both languages for every key', () => {
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      expect(placeholders(es[key]), key).toBe(placeholders(en[key]));
+    }
+  });
+
+  it('has no empty message', () => {
+    for (const lang of ['en', 'es'] as const) {
+      for (const [key, text] of Object.entries(MESSAGES[lang])) {
+        expect(text.trim().length, `${lang}:${key}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keeps the interface in English for English keys: no Spanish-only accents in en', () => {
+    for (const [key, text] of Object.entries(en)) {
+      expect(text, key).not.toMatch(/[¿¡ñ]/);
+    }
+  });
+});
+
+describe('translate', () => {
+  it('returns each language its own text', () => {
+    expect(translate('en', 'nav.rewards')).toBe('Rewards');
+    expect(translate('es', 'nav.rewards')).toBe('Recompensas');
+  });
+
+  it('replaces {params}, including numbers and repeated markers', () => {
+    expect(translate('en', 'header.updateTo', { version: '0.4.0' })).toBe('Update to v0.4.0');
+    expect(translate('es', 'header.updateTo', { version: 2 })).toBe('Actualizar a v2');
+  });
+
+  it('leaves a marker visible when its param is missing', () => {
+    expect(translate('en', 'header.updateTo', {})).toBe('Update to v{version}');
+  });
+});
+
+describe('language validation', () => {
+  it('defaults to English', () => {
+    expect(DEFAULT_LANG).toBe('en');
+    expect(toLang(undefined)).toBe('en');
+    expect(toLang('fr')).toBe('en');
+    expect(toLang('es')).toBe('es');
+    expect(isLang('en')).toBe(true);
+    expect(isLang('EN')).toBe(false);
+    expect(isLang(null)).toBe(false);
+  });
+});
+
+describe('language persistence', () => {
+  it('starts in English on a fresh database', () => {
+    expect(getLanguage(createTestDb())).toBe('en');
+  });
+
+  it('stores the chosen language and reads it back', () => {
+    const db = createTestDb();
+    setLanguage(db, 'es');
+    expect(getLanguage(db)).toBe('es');
+    setLanguage(db, 'en');
+    expect(getLanguage(db)).toBe('en');
+  });
+
+  it('rejects an unknown language and keeps the stored one', () => {
+    const db = createTestDb();
+    setLanguage(db, 'es');
+    expect(() => setLanguage(db, 'fr')).toThrow();
+    expect(getLanguage(db)).toBe('es');
+  });
+
+  it('falls back to English when the stored value was edited by hand', () => {
+    const db = createTestDb();
+    db.prepare("INSERT INTO meta (key, value) VALUES ('language', 'klingon')").run();
+    expect(getLanguage(db)).toBe('en');
+  });
+});

@@ -38,25 +38,43 @@ describe('formatXp', () => {
   it('drops the decimals when the amount is whole XP', () => {
     expect(formatXp(1200)).toBe('12');
     expect(formatXp(0)).toBe('0');
+    expect(formatXp(1200, 'es')).toBe('12');
+  });
+
+  it('defaults to English', () => {
+    expect(formatXp(39)).toBe('0.39');
   });
 
   // Lo que motivó toda la escala: la caja más barata del catálogo.
   it('shows the cents of a sub-XP amount', () => {
-    expect(formatXp(30)).toBe('0,30');
-    expect(formatXp(39)).toBe('0,39');
-    expect(formatXp(5)).toBe('0,05');
+    expect(formatXp(30, 'en')).toBe('0.30');
+    expect(formatXp(39, 'en')).toBe('0.39');
+    expect(formatXp(5, 'en')).toBe('0.05');
+    expect(formatXp(30, 'es')).toBe('0,30');
+    expect(formatXp(39, 'es')).toBe('0,39');
+    expect(formatXp(5, 'es')).toBe('0,05');
   });
 
-  it('groups thousands and keeps the sign', () => {
-    expect(formatXp(1693700)).toBe('16.937');
-    expect(formatXp(-250)).toBe('-2,50');
+  it('groups thousands and keeps the sign, per language', () => {
+    expect(formatXp(1693700, 'en')).toBe('16,937');
+    expect(formatXp(-250, 'en')).toBe('-2.50');
+    expect(formatXp(123456789, 'en')).toBe('1,234,567.89');
+    expect(formatXp(1693700, 'es')).toBe('16.937');
+    expect(formatXp(-250, 'es')).toBe('-2,50');
+    expect(formatXp(123456789, 'es')).toBe('1.234.567,89');
   });
 });
 
 describe('parseXpInput', () => {
-  it('accepts a comma or a dot as the decimal separator', () => {
-    expect(parseXpInput('12,5')).toBe(1250);
-    expect(parseXpInput('12.5')).toBe(1250);
+  it('es accepts a comma or a dot as the decimal separator', () => {
+    expect(parseXpInput('12,5', 'es')).toBe(1250);
+    expect(parseXpInput('12.5', 'es')).toBe(1250);
+  });
+
+  it('en reads the dot as decimal and drops commas as thousands separators', () => {
+    expect(parseXpInput('12.5', 'en')).toBe(1250);
+    expect(parseXpInput('1,234.5', 'en')).toBe(123450);
+    expect(parseXpInput('1,000', 'en')).toBe(100000);
   });
 
   it('reads a whole number as whole XP', () => {
@@ -66,17 +84,23 @@ describe('parseXpInput', () => {
   // `Number('')` es 0 y `Number('abc')` es NaN: los dos pasaban como monto valido si esto
   // devolviera un numero en vez de null.
   it('rejects anything that is not a number', () => {
-    expect(parseXpInput('')).toBeNull();
-    expect(parseXpInput('   ')).toBeNull();
-    expect(parseXpInput('abc')).toBeNull();
-    expect(parseXpInput('-5')).toBeNull();
-    expect(parseXpInput('1,2,3')).toBeNull();
+    for (const lang of ['en', 'es'] as const) {
+      expect(parseXpInput('', lang)).toBeNull();
+      expect(parseXpInput('   ', lang)).toBeNull();
+      expect(parseXpInput('abc', lang)).toBeNull();
+      expect(parseXpInput('-5', lang)).toBeNull();
+    }
+    expect(parseXpInput('1,2,3', 'es')).toBeNull();
   });
 
-  it('round-trips through formatXp', () => {
-    for (const text of ['0,39', '12', '2,50', '100']) {
-      expect(formatXp(parseXpInput(text) as number)).toBe(text);
+  it('round-trips through formatXp in both languages', () => {
+    for (const lang of ['en', 'es'] as const) {
+      for (const units of [39, 1200, 250, 10000]) {
+        expect(parseXpInput(formatXp(units, lang), lang)).toBe(units);
+      }
     }
+    // En es el punto de miles se lee como decimal (comportamiento heredado): solo en es.
+    expect(parseXpInput(formatXp(1693700, 'en'), 'en')).toBe(1693700);
   });
 });
 

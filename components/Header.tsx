@@ -3,7 +3,8 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { UpdateResponse } from '@/lib/update-check';
-import { formatXp } from '@/lib/xp';
+
+import { useI18n } from './I18nProvider';
 import { IconLightning, IconLogo } from './Icons';
 import PomodoroWidget from './PomodoroWidget';
 import PremierAvatar from './PremierAvatar';
@@ -20,6 +21,7 @@ export interface HeaderProps {
 }
 
 export default function Header({ left, right, children, xpBalance, tasks }: HeaderProps) {
+  const { t, fmtXp } = useI18n();
   const [balance, setBalance] = useState<number>(xpBalance ?? 0);
   const [tasksList, setTasksList] = useState<
     Array<{ completed_at: string | null; status: string }>
@@ -81,9 +83,9 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
 
         <div className="header-system-controls">
           {/* Saldo de XP global persistente */}
-          <div className="header-xp-pill" title="Saldo de XP acumulado">
+          <div className="header-xp-pill" title={t('header.xpBalance')}>
             <IconLightning size={14} color="var(--accent-xp)" />
-            <span className="mono-value">{formatXp(balance)} XP</span>
+            <span className="mono-value">{fmtXp(balance)} XP</span>
           </div>
 
           {update && (
@@ -94,7 +96,7 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
               className="header-xp-pill"
               style={{ minHeight: '44px', textDecoration: 'none', color: 'var(--accent-primary)' }}
             >
-              Actualizar a v{update.latest}
+              {t('header.updateTo', { version: update.latest })}
             </a>
           )}
 
@@ -108,7 +110,7 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
 
       {/* Nivel 2: Barra de Pestañas de Navegación de Vistas (CS2 Hub Tabs) */}
       {children && (
-        <nav className="header-nav-bar" aria-label="Navegación principal">
+        <nav className="header-nav-bar" aria-label={t('nav.main')}>
           {children}
         </nav>
       )}

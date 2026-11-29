@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto';
-import type { Db } from './db';
 import { rollFloatForSkin } from './cs2-float';
+import type { Db } from './db';
+import { translate } from './i18n';
 import { type ChestItem, pickChestItem } from './rewards';
 import { getChestPool, getRewardById } from './rewards-store';
 import {
   effectiveKeyCostUnits,
+  getLanguage,
   getSaleEconomy,
   getXpBalance,
   incrementXpBalance,
@@ -241,8 +243,7 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
         playerTotalUsd: playerTotalCents / 100,
         botTotalUsd: botTotalCents / 100,
         winner: existing.winner,
-        isTiebreaker:
-          existing.winner !== 'tie' && playerTotalCents === botTotalCents,
+        isTiebreaker: existing.winner !== 'tie' && playerTotalCents === botTotalCents,
         xpSpent: existing.xp_spent,
         createdAt: existing.created_at,
       };
@@ -290,7 +291,10 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
     const balance = getXpBalance(db);
     if (balance < totalCost) {
       throw new Error(
-        `XP insuficiente: requieres ${formatXp(totalCost)} XP (tienes ${formatXp(balance)} XP)`
+        translate(getLanguage(db), 'err.insufficientXp', {
+          need: formatXp(totalCost, getLanguage(db)),
+          have: formatXp(balance, getLanguage(db)),
+        })
       );
     }
 
