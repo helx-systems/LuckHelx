@@ -30,6 +30,18 @@ describe('pickMarketPrice', () => {
       wear: null,
     });
   });
+  it('cotiza stickers, parches y grafitis guardados sin su categoría', () => {
+    const cat = new Map(
+      [
+        item('Sticker | Vox Eminor | Katowice 2014', 120),
+        item('Patch | Silver', 2),
+        item('Sealed Graffiti | Lambda (Bazooka Pink)', 0.04),
+      ].map((i) => [i.market_hash_name, i])
+    );
+    expect(pickMarketPrice('Vox Eminor | Katowice 2014', cat)).toEqual({ usd: 120, wear: null });
+    expect(pickMarketPrice('Silver', cat)).toEqual({ usd: 2, wear: null });
+    expect(pickMarketPrice('Lambda (Bazooka Pink)', cat)?.usd).toBe(0.04);
+  });
   it('usa el precio sugerido si no hay mediana, y null si no cotiza', () => {
     expect(pickMarketPrice('P250 | Sand Dune', market)?.usd).toBe(0.05);
     expect(pickMarketPrice('M4A4 | Howl', market)).toBeNull();

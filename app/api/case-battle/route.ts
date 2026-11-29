@@ -42,9 +42,11 @@ export async function POST(request: Request) {
   }
 
   const safeBotId = typeof botId === 'string' && botId.trim().length > 0 ? botId.trim() : undefined;
-  const rawOpId = operationId || idempotencyKey;
-  const safeOpId =
-    typeof rawOpId === 'string' && rawOpId.trim().length > 0 ? rawOpId.trim() : undefined;
+  // Cada campo se limpia antes de elegir: un operationId en blanco no puede tapar un
+  // idempotencyKey válido y dejar la batalla sin protección contra reintentos.
+  const cleanId = (v: unknown) =>
+    typeof v === 'string' && v.trim().length > 0 ? v.trim() : undefined;
+  const safeOpId = cleanId(operationId) ?? cleanId(idempotencyKey);
 
   const db = getDb();
 

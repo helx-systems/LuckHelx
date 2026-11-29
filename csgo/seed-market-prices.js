@@ -17,12 +17,21 @@ const SKINPORT_URL = 'https://api.skinport.com/v1/items?app_id=730&currency=USD'
  * kits y los stickers llevan `|` pero no tienen desgaste, y sin ese intento quedaban todos
  * sin precio.
  */
+// El catálogo guarda stickers, parches y grafitis sin la categoría que lleva el
+// market_hash_name ("Lucky 13" es "Sticker | Lucky 13" en el mercado): sin estos intentos
+// los 9.407 stickers del catálogo quedaban todos sin precio.
+const CATEGORY_PREFIXES = ['Sticker | ', 'Patch | ', 'Sealed Graffiti | '];
+
 export function pickMarketPrice(name, market) {
-  for (const query of new Set([...priceQueryNames(name), name])) {
+  const wearQueries = priceQueryNames(name);
+  const queries = new Set([...wearQueries, name, ...CATEGORY_PREFIXES.map((p) => p + name)]);
+  for (const query of queries) {
     const item = market.get(query);
     const usd = item && quoteOf(item);
     if (Number.isFinite(usd) && usd > 0) {
-      return { usd, wear: query === name ? null : query.slice(name.length + 2, -1) };
+      const wear =
+        wearQueries.includes(query) && query !== name ? query.slice(name.length + 2, -1) : null;
+      return { usd, wear };
     }
   }
   return null;

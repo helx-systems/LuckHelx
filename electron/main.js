@@ -109,7 +109,13 @@ function createWindow() {
   });
   // Los enlaces target="_blank" abren el navegador, no otra ventana de Electron.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https:')) shell.openExternal(url);
+    // openExternal rechaza si Windows no tiene navegador asociado: sin catch es un
+    // unhandledRejection en el proceso principal.
+    if (url.startsWith('https:')) {
+      shell
+        .openExternal(url)
+        .catch((error) => console.error('no se pudo abrir el enlace', url, error));
+    }
     return { action: 'deny' };
   });
   win.loadURL(`http://127.0.0.1:${activePort}`);
