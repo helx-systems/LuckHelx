@@ -267,6 +267,7 @@ export const en = {
   'rw.chestsEmpty': 'No cases available.',
   'rw.viewAll': 'View all ({n})',
   'rw.all': 'All',
+  'rw.countOf': '{n} of {total}',
   'rw.searchCase': 'Search cases',
   'rw.search': 'Search',
   'rw.maxXpAria': 'Maximum XP to open',

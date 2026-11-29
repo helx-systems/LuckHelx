@@ -50,18 +50,24 @@ export default function LedgerPage() {
 
   const { toasts, dismissToast } = useToast();
 
+  // Cambiar de idioma rehace la carga: una respuesta vieja que llega tarde no toca la página.
+  const loadReqRef = useRef(0);
   const loadLedger = useCallback(async () => {
+    const req = ++loadReqRef.current;
+    const current = () => req === loadReqRef.current;
     setError('');
     try {
       const res = await fetch('/api/ledger');
       if (!res.ok) throw new Error('ledger request failed');
       const data = await res.json();
+      if (!current()) return;
       setXpBalance(data.xpBalance ?? 0);
       setEntries(data.entries ?? []);
 
       const stateRes = await fetch('/api/state');
       if (stateRes.ok) {
         const stateData = await stateRes.json();
+        if (!current()) return;
         setStreak(
           calculateStreakFromDates(
             (stateData.tasks ?? []).map((t: { completed_at: string | null }) => t.completed_at)
@@ -69,14 +75,17 @@ export default function LedgerPage() {
         );
       }
     } catch {
-      setError(t('ledger.loadFail'));
+      if (current()) setError(t('ledger.loadFail'));
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [t]);
 
   useEffect(() => {
     loadLedger();
+    return () => {
+      loadReqRef.current++;
+    };
   }, [loadLedger]);
 
   return (

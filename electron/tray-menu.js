@@ -13,27 +13,39 @@ const LABELS = {
 // ruta de la base. Sin respuesta valida el menu sale en ingles, el mismo default que `getLanguage`.
 function fetchStoredLanguage(port, get = http.get) {
   return new Promise((resolve) => {
-    const fail = (reason) => {
-      console.error(`tray: no se pudo leer el idioma (${reason}); se usa ingles`);
-      resolve('en');
+    let settled = false;
+    const done = (lang) => {
+      if (settled) return false;
+      settled = true;
+      resolve(lang);
+      return true;
     };
-    const request = get({ hostname: '127.0.0.1', port, path: '/api/settings', timeout: 3000 }, (res) => {
-      if (res.statusCode !== 200) {
-        res.resume();
-        fail(`HTTP ${res.statusCode}`);
-        return;
-      }
-      let body = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => (body += chunk));
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(body).language === 'es' ? 'es' : 'en');
-        } catch (error) {
-          fail(error.message);
+    const fail = (reason) => {
+      if (done('en')) console.error(`tray: no se pudo leer el idioma (${reason}); se usa ingles`);
+    };
+    const request = get(
+      { hostname: '127.0.0.1', port, path: '/api/settings', timeout: 3000 },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          fail(`HTTP ${res.statusCode}`);
+          return;
         }
-      });
-    });
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => (body += chunk));
+        // Respuesta cortada a mitad: 'end' no llega y la promesa quedaba colgada.
+        res.on('error', (error) => fail(error.message));
+        res.on('close', () => fail('respuesta incompleta'));
+        res.on('end', () => {
+          try {
+            done(JSON.parse(body).language === 'es' ? 'es' : 'en');
+          } catch (error) {
+            fail(error.message);
+          }
+        });
+      }
+    );
     request.on('timeout', () => request.destroy(new Error('timeout')));
     request.on('error', (error) => fail(error.message));
   });

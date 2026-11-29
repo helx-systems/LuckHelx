@@ -92,7 +92,14 @@ export function useChestReelSequence({
   };
 
   useEffect(() => {
-    if (!ready) return;
+    // Volver a false deja el hook listo para una secuencia nueva: sin esto, el siguiente
+    // true arrancaba con landed ya en true.
+    if (!ready) {
+      setPreparing(true);
+      setSpinning(false);
+      setLanded(false);
+      return;
+    }
 
     let cancelled = false;
 

@@ -47,6 +47,7 @@ describe('fetchStoredLanguage', () => {
     expect(await fetchStoredLanguage(await serve(500, '{}'))).toBe('en');
     await new Promise<void>((resolve) => server!.close(() => resolve()));
     expect(await fetchStoredLanguage(await serve(200, 'not json'))).toBe('en');
+    await new Promise<void>((resolve) => server!.close(() => resolve()));
     const dead = await serve(200, '{}');
     await new Promise<void>((resolve) => server!.close(() => resolve()));
     expect(await fetchStoredLanguage(dead)).toBe('en');

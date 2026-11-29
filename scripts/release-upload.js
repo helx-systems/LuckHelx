@@ -18,8 +18,19 @@ if (!fs.existsSync(exe)) {
 
 const hash = crypto.createHash('sha256').update(fs.readFileSync(exe)).digest('hex');
 fs.writeFileSync(sums, `${hash}  ${exeName}\n`);
+// Reemplazar assets ya publicados es explicito: `npm run release:upload -- --replace`.
+const replace = process.argv.includes('--replace');
 execFileSync(
   'gh',
-  ['release', 'upload', `v${version}`, exe, sums, '-R', 'helx-systems/LuckHelx', '--clobber'],
-  { stdio: 'inherit' },
+  [
+    'release',
+    'upload',
+    `v${version}`,
+    exe,
+    sums,
+    '-R',
+    'helx-systems/LuckHelx',
+    ...(replace ? ['--clobber'] : []),
+  ],
+  { stdio: 'inherit' }
 );

@@ -46,7 +46,7 @@ export default function PremierRatingBadge({
   playSound = false,
   className = '',
 }: PremierRatingBadgeProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tn = useCallback((tr: { id: string }) => t(`premier.${tr.id}` as MessageKey), [t]);
   const currentProgress = useMemo<PremierRatingProgress>(() => {
     if (customProgress) return customProgress;
@@ -101,7 +101,7 @@ export default function PremierRatingBadge({
     if (nextTier) {
       const ptsToNext = nextTier.minRating - effectiveRating;
       parts.push(
-        t('premier.tipToNext', { pts: ptsToNext.toLocaleString('en-US'), name: tn(nextTier) })
+        t('premier.tipToNext', { pts: ptsToNext.toLocaleString(locale), name: tn(nextTier) })
       );
     } else {
       parts.push(t('premier.tipMax'));
@@ -110,7 +110,7 @@ export default function PremierRatingBadge({
     if (isDecayed) {
       parts.push(
         t('premier.tipDecay', {
-          pts: decayAmount.toLocaleString('en-US'),
+          pts: decayAmount.toLocaleString(locale),
           days: daysInactive,
         })
       );
@@ -130,6 +130,7 @@ export default function PremierRatingBadge({
     daysInactive,
     tn,
     t,
+    locale,
   ]);
 
   if (compact) {
@@ -385,7 +386,7 @@ export default function PremierRatingBadge({
           <span>
             {t('premier.bandRange', {
               name: tn(tier),
-              min: tier.minRating.toLocaleString('en-US'),
+              min: tier.minRating.toLocaleString(locale),
             })}
           </span>
           <span
@@ -398,7 +399,7 @@ export default function PremierRatingBadge({
           >
             {nextTier
               ? t('premier.tipToNext', {
-                  pts: (nextTier.minRating - effectiveRating).toLocaleString('en-US'),
+                  pts: (nextTier.minRating - effectiveRating).toLocaleString(locale),
                   name: tn(nextTier),
                 })
               : t('premier.maxRank')}

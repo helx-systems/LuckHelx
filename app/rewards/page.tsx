@@ -1146,7 +1146,10 @@ export default function RewardsPage() {
                           {t('rw.all')}
                         </h3>
                         <span className="chest-section-count">
-                          {filteredChestRewards.length} de {chestRewards.length}
+                          {t('rw.countOf', {
+                            n: filteredChestRewards.length,
+                            total: chestRewards.length,
+                          })}
                         </span>
                       </div>
                       <div className="chest-filters">

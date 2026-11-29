@@ -287,47 +287,48 @@ export default function CaseBattleModal({
             setResetting(false);
             setPlayerOffset(curPReel.targetOffset);
             setBotOffset(curBReel.targetOffset);
+            // El frenado se agenda recién cuando arrancó la transición: con la pestaña de
+            // fondo los rAF se pausan y un timer previo pasaba de ronda sin animar.
+            timersRef.current.push(setTimeout(() => landRound(), dur + 100));
           });
         });
 
-        timersRef.current.push(
-          setTimeout(() => {
-            if (!aliveRef.current || endedRef.current) return;
-            cancelTicksRef.current?.();
-            cancelTicksRef.current = null;
+        const landRound = () => {
+          if (!aliveRef.current || endedRef.current) return;
+          cancelTicksRef.current?.();
+          cancelTicksRef.current = null;
 
-            // Al frenar el carrete: sube el marcador y suena playReveal
-            const rarities: string[] = [];
-            if (curRound.playerItem.rarity) rarities.push(curRound.playerItem.rarity);
-            if (curRound.botItem.rarity) rarities.push(curRound.botItem.rarity);
-            if (rarities.length > 0) {
-              soundFX.playReveal(highestRarity(rarities));
-            }
+          // Al frenar el carrete: sube el marcador y suena playReveal
+          const rarities: string[] = [];
+          if (curRound.playerItem.rarity) rarities.push(curRound.playerItem.rarity);
+          if (curRound.botItem.rarity) rarities.push(curRound.botItem.rarity);
+          if (rarities.length > 0) {
+            soundFX.playReveal(highestRarity(rarities));
+          }
 
-            const roundsSoFar = result.rounds.slice(0, roundIdx + 1);
-            const pTotalCents = roundsSoFar.reduce(
-              (sum, r) => sum + Math.round(r.playerItem.valueUsd * 100),
-              0
+          const roundsSoFar = result.rounds.slice(0, roundIdx + 1);
+          const pTotalCents = roundsSoFar.reduce(
+            (sum, r) => sum + Math.round(r.playerItem.valueUsd * 100),
+            0
+          );
+          const bTotalCents = roundsSoFar.reduce(
+            (sum, r) => sum + Math.round(r.botItem.valueUsd * 100),
+            0
+          );
+          setPlayerRunningTotal(pTotalCents / 100);
+          setBotRunningTotal(bTotalCents / 100);
+
+          if (roundIdx < result.rounds.length - 1) {
+            timersRef.current.push(
+              setTimeout(() => {
+                runRound(roundIdx + 1);
+              }, 1000)
             );
-            const bTotalCents = roundsSoFar.reduce(
-              (sum, r) => sum + Math.round(r.botItem.valueUsd * 100),
-              0
-            );
-            setPlayerRunningTotal(pTotalCents / 100);
-            setBotRunningTotal(bTotalCents / 100);
-
-            if (roundIdx < result.rounds.length - 1) {
-              timersRef.current.push(
-                setTimeout(() => {
-                  runRound(roundIdx + 1);
-                }, 1000)
-              );
-            } else {
-              setPhase('finished');
-              endBattleAudio(result);
-            }
-          }, dur + 100)
-        );
+          } else {
+            setPhase('finished');
+            endBattleAudio(result);
+          }
+        };
       };
 
       // Desbloqueo solo en la ronda 1

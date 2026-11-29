@@ -13,8 +13,10 @@ let cached: { at: number; release: LatestRelease } | null = null;
 // Tras un fallo no se reintenta solo durante 5 min: cada carga de pagina gastaria cupo.
 const RETRY_MS = 5 * 60 * 1000;
 let failedAt = 0;
-// Dos consultas en vuelo (carga normal + force): solo la última iniciada escribe la cache.
+// Dos consultas en vuelo (carga normal + force): una vieja puede llenar la cache vacia, pero
+// nunca pisa una generacion mas nueva que ya quedo guardada.
 let refreshGen = 0;
+let cachedGen = 0;
 
 export async function GET(request: Request) {
   const force = new URL(request.url).searchParams.get('force') === '1';
@@ -40,7 +42,10 @@ export async function GET(request: Request) {
         if (compareVersions(current, release.latest) === 'invalid') {
           throw new Error(`version ilegible: ${release.latest}`);
         }
-        if (gen === refreshGen) cached = { at: Date.now(), release };
+        if (gen > cachedGen) {
+          cached = { at: Date.now(), release };
+          cachedGen = gen;
+        }
       } catch (err) {
         if (gen === refreshGen) failedAt = Date.now();
         throw err;

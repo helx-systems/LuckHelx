@@ -267,6 +267,7 @@ export const es: Record<MessageKey, string> = {
   'rw.chestsEmpty': 'No hay cofres disponibles.',
   'rw.viewAll': 'Ver todas ({n})',
   'rw.all': 'Todas',
+  'rw.countOf': '{n} de {total}',
   'rw.searchCase': 'Buscar caja',
   'rw.search': 'Buscar',
   'rw.maxXpAria': 'XP máximo para abrir',
@@ -735,7 +736,8 @@ export const es: Record<MessageKey, string> = {
   'err.tu.noTargetGrade': 'No hay skins disponibles del grado objetivo ({grade})',
   'err.tu.unknownGrade': 'desconocido',
   'err.tu.noTargetRarity': 'No hay skins disponibles de rareza {rarity}',
-  'err.tu.stock': 'Stock insuficiente para el ítem: {name} (disponibles: {available}, requeridos: {need})',
+  'err.tu.stock':
+    'Stock insuficiente para el ítem: {name} (disponibles: {available}, requeridos: {need})',
   'tu.generalCollection': 'Colección General',
   // legal pages
   'legal.back': '← Volver al Sistema',

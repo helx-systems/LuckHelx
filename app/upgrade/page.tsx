@@ -136,7 +136,10 @@ export default function UpgradePage() {
   const entrySummaryRef = useRef('');
   const targetApproxRef = useRef(false);
   const dialRef = useRef<HTMLDivElement | null>(null);
-  const locked = isSpinning || failure !== null;
+  // Tras una tirada el inventario en pantalla todavía lista lo que se gastó: la selección queda
+  // trabada hasta que llegue el inventario nuevo, y si la recarga falla se ofrece reintentar.
+  const [invStale, setInvStale] = useState<false | 'loading' | 'failed'>(false);
+  const locked = isSpinning || failure !== null || invStale !== false;
 
   // Historial y Provably Fair
   const [history, setHistory] = useState<UpgradeRow[]>([]);
@@ -179,6 +182,10 @@ export default function UpgradePage() {
         if (invRes?.ok) {
           const invData = await invRes.json();
           setInventoryItems(invData.items ?? []);
+          setInvStale(false);
+        } else if (invRes) {
+          setInvStale((s) => (s ? 'failed' : s));
+          showToast(t('upg.loadFail'), 'error');
         }
 
         if (stateRes.ok) {
@@ -193,6 +200,7 @@ export default function UpgradePage() {
           setLastRevealed(uData.lastRevealedSeed ?? null);
         }
       } catch {
+        if (!keepInventory) setInvStale((s) => (s ? 'failed' : s));
         showToast(t('upg.loadFail'), 'error');
       } finally {
         setLoading(false);
@@ -533,6 +541,7 @@ export default function UpgradePage() {
     setNotice(null);
     setSelectedQty({});
     setXpInputCents(0);
+    setInvStale('loading');
     loadData();
   };
 
@@ -673,6 +682,21 @@ export default function UpgradePage() {
                   </button>
                 </div>
               )}
+              {invStale === 'failed' && !failure && (
+                <p className="upg-note upg-warn" style={{ marginTop: '0.9rem' }}>
+                  {t('upg.loadFail')}{' '}
+                  <button
+                    type="button"
+                    className="btn-action upg-tap"
+                    onClick={() => {
+                      setInvStale('loading');
+                      loadData();
+                    }}
+                  >
+                    {t('common.retry')}
+                  </button>
+                </p>
+              )}
             </div>
 
             <p className="upg-note" style={{ marginTop: '0.9rem' }}>
@@ -758,7 +782,9 @@ export default function UpgradePage() {
                       </span>
                       {targetItem.priceIsFallback && <Approx />}
                       {fmtXp(targetItem.valueCents)} XP
-                      {!targetItem.priceIsFallback && <span className="upg-chip">mercado</span>}
+                      {!targetItem.priceIsFallback && (
+                        <span className="upg-chip">{t('upg.market')}</span>
+                      )}
                     </>
                   ) : (
                     '—'
@@ -1110,7 +1136,9 @@ export default function UpgradePage() {
                     <span className="upg-price" style={{ color: 'var(--accent-xp)' }}>
                       {target.priceIsFallback && <Approx />}
                       {fmtXp(target.valueCents)} XP
-                      {!target.priceIsFallback && <span className="upg-chip">mercado</span>}
+                      {!target.priceIsFallback && (
+                        <span className="upg-chip">{t('upg.market')}</span>
+                      )}
                     </span>
                     {targetItem?.id === target.id && (
                       <span className="upg-check upg-check-target" aria-hidden="true">

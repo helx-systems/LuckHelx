@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOTS, executeCaseBattle, getBattleItemValue, listCaseBattles } from './case-battle';
 import { createTestDb } from './db';
-import { addChestContents, insertReward, listInventory } from './rewards-store';
+import { addChestContents, insertReward, listChestOpens, listInventory } from './rewards-store';
 import { getXpBalance, incrementXpBalance } from './settings-store';
 import { setSkinPrice } from './skin-prices';
 
@@ -472,6 +472,77 @@ describe('case-battle domain', () => {
       expect(replay.playerTotalUsd).toBe(result.playerTotalUsd);
       expect(replay.botTotalUsd).toBe(result.botTotalUsd);
       expect(getXpBalance(db)).toBe(balanceAfter); // no cobra de nuevo
+    });
+
+    it('gana el total acumulado, no quien lidera la primera ronda', () => {
+      const { db, chest, rareSkin, commonSkin } = setupTestScenario();
+      const rare = { id: rareSkin.id, name: rareSkin.name, rarity: 'rare' as const };
+      const common = { id: commonSkin.id, name: commonSkin.name, rarity: 'common' as const };
+
+      // Ronda 1: jugador 12.50 vs bot 0.45. Total: jugador 13.40 vs bot 25.45.
+      const result = executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-neo',
+        rounds: 3,
+        overridePlayerItems: [rare, common, common],
+        overrideBotItems: [common, rare, rare],
+      });
+
+      expect(result.rounds[0].playerItem.valueUsd).toBeGreaterThan(
+        result.rounds[0].botItem.valueUsd
+      );
+      expect(result.winner).toBe('bot');
+      expect(result.isTiebreaker).toBe(false);
+    });
+
+    it('precios distintos que redondean al mismo centavo van a desempate', () => {
+      const { db, chest } = setupTestScenario();
+      const a = insertReward(db, {
+        type: 'chest_item',
+        name: 'Glock-18 | A',
+        xpCost: 100,
+        rarity: 'common',
+      });
+      const b = insertReward(db, {
+        type: 'chest_item',
+        name: 'Glock-18 | B',
+        xpCost: 100,
+        rarity: 'common',
+      });
+      addChestContents(db, chest.id, a.id);
+      addChestContents(db, chest.id, b.id);
+      // 1.004 y 0.996 redondean los dos a 100 centavos: los totales en bruto difieren.
+      setSkinPrice(db, a.name, 1.004, null);
+      setSkinPrice(db, b.name, 0.996, null);
+      const itemA = { id: a.id, name: a.name, rarity: 'common' as const };
+      const itemB = { id: b.id, name: b.name, rarity: 'common' as const };
+
+      const result = executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-neo',
+        rounds: 2,
+        rand: () => 0.7,
+        overridePlayerItems: [itemA, itemA],
+        overrideBotItems: [itemB, itemB],
+      });
+
+      expect(result.playerTotalUsd).toBe(result.botTotalUsd);
+      expect(result.isTiebreaker).toBe(true);
+      expect(result.winner).toBe('bot');
+    });
+
+    it('el botin del bot no cuenta como apertura: 3 rondas ganadas son 3 aperturas', () => {
+      const { db, chest, legendarySkin, commonSkin } = setupTestScenario();
+      executeCaseBattle(db, {
+        chestId: chest.id,
+        botId: 'bot-clucky',
+        rounds: 3,
+        overridePlayerItem: { id: legendarySkin.id, name: legendarySkin.name, rarity: 'legendary' },
+        overrideBotItem: { id: commonSkin.id, name: commonSkin.name, rarity: 'common' },
+      });
+
+      expect(db.prepare('SELECT COUNT(*) as c FROM redemptions').get()).toEqual({ c: 6 });
+      expect(listChestOpens(db).find((o) => o.chestId === chest.id)?.opens).toBe(3);
     });
 
     it('saldo insuficiente para N rondas no cobra ni escribe filas', () => {

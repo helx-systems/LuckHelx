@@ -135,11 +135,14 @@ function createTray() {
   // Electron toma tray@2x.png solo en pantallas con escala 2x.
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')));
   let shownLang = null;
+  // Dos refrescos solapados: solo el ultimo iniciado aplica su respuesta.
+  let refreshSeq = 0;
   // El idioma se cambia en Ajustes, con la app andando: se relee al pasar el mouse por el icono,
   // antes de que se pueda abrir el menu, y solo se reconstruye si cambio.
   const refresh = async () => {
+    const seq = ++refreshSeq;
     const lang = await fetchStoredLanguage(activePort);
-    if (lang === shownLang) return;
+    if (seq !== refreshSeq || lang === shownLang) return;
     shownLang = lang;
     tray.setToolTip(trayTooltip(lang, activePort));
     tray.setContextMenu(
