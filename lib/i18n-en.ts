@@ -715,6 +715,24 @@ export const en = {
   'tu.missing': '{n} skins missing',
   'xpbar.level': 'Level {n}',
   'settings.loading': 'Loading...',
+  'err.upgrade.stock': 'Insufficient stock for item: {name}',
+  'err.upgrade.nothingSelected': 'Select at least one item or contribute XP balance',
+  'err.upgrade.targetTooLow': 'The target must be worth more than what you stake',
+  'err.upgrade.targetTooHigh': 'The target cannot be worth more than {max}x what you staked',
+  'err.spin.used': "You already used today's free daily spin",
+  'err.tu.gradeNotEligible': 'Grade {grade} is not eligible as a Trade-Up input',
+  'err.tu.mixedGrades': 'All skins must be the same grade ({grade}). Found: {found}',
+  'err.tu.noNextGrade': 'Grade {grade} has no higher grade in the 10-skin contract',
+  'err.tu.notOwned': 'You do not have item {id} in your inventory',
+  'err.tu.notEnoughCopies':
+    'You do not have enough copies of {name} (you have {have}, need {need})',
+  'err.tu.gradeNotUsable': 'Grade {grade} cannot be used in trade-up contracts',
+  'err.tu.sameGrade': 'All items must be the same grade ({grade})',
+  'err.tu.noTargetGrade': 'No skins available in the target grade ({grade})',
+  'err.tu.unknownGrade': 'unknown',
+  'err.tu.noTargetRarity': 'No skins available of rarity {rarity}',
+  'err.tu.stock': 'Insufficient stock for item: {name} (available: {available}, required: {need})',
+  'tu.generalCollection': 'General Collection',
   // @@END
 } as const;
 

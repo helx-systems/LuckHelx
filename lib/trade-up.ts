@@ -13,7 +13,9 @@ import {
   type Cs2GradeInfo,
 } from './cs2-grade';
 import type { Db } from './db';
+import { translate } from './i18n';
 import { getRewardById, listInventory, type RewardRow } from './rewards-store';
+import { getLanguage } from './settings-store';
 
 export const VALID_TRADE_UP_RARITIES = ['common', 'rare', 'epic'] as const;
 export type TradeUpInputRarity = (typeof VALID_TRADE_UP_RARITIES)[number];
@@ -143,21 +145,28 @@ export function calculateTradeUpProbabilities(
 
   const firstGrade = getCs2Grade(items[0]);
   if (!isTradeUpEligible(firstGrade.id)) {
-    throw new Error(`el grado ${firstGrade.name} no es elegible como entrada en Trade-Up`);
+    throw new Error(
+      translate(getLanguage(db), 'err.tu.gradeNotEligible', { grade: firstGrade.name })
+    );
   }
 
   for (let i = 1; i < items.length; i++) {
     const currentGrade = getCs2Grade(items[i]);
     if (currentGrade.id !== firstGrade.id) {
       throw new Error(
-        `todas las skins deben ser del mismo grado (${firstGrade.name}). Se encontró: ${currentGrade.name}`
+        translate(getLanguage(db), 'err.tu.mixedGrades', {
+          grade: firstGrade.name,
+          found: currentGrade.name,
+        })
       );
     }
   }
 
   const targetGrade = getNextGrade(firstGrade.id);
   if (!targetGrade) {
-    throw new Error(`el grado ${firstGrade.name} no tiene grado superior en el contrato de 10`);
+    throw new Error(
+      translate(getLanguage(db), 'err.tu.noNextGrade', { grade: firstGrade.name })
+    );
   }
 
   // Agrupar entradas por caja
@@ -165,7 +174,7 @@ export function calculateTradeUpProbabilities(
   for (const item of items) {
     const chestInfo = getChestIdForItem(db, item.id) ?? {
       chestId: 'unknown',
-      chestName: 'Colección General',
+      chestName: translate(getLanguage(db), 'tu.generalCollection'),
     };
     const prev = chestCounts.get(chestInfo.chestId) ?? {
       chestName: chestInfo.chestName,
@@ -293,11 +302,15 @@ export function executeTradeUp(
   for (const [id, count] of Object.entries(requestedCounts)) {
     const owned = inventoryMap.get(id);
     if (!owned) {
-      throw new Error(`no tienes el objeto ${id} en tu inventario`);
+      throw new Error(translate(getLanguage(db), 'err.tu.notOwned', { id }));
     }
     if (owned.count < count) {
       throw new Error(
-        `no tienes suficientes copias de ${owned.name} (tienes ${owned.count}, requieres ${count})`
+        translate(getLanguage(db), 'err.tu.notEnoughCopies', {
+          name: owned.name,
+          have: owned.count,
+          need: count,
+        })
       );
     }
   }
@@ -309,7 +322,9 @@ export function executeTradeUp(
 
   // Si no se especifica inputRarity (flujo CS2), validar que el grado sea elegible para Trade-Up
   if (!input.inputRarity && !TRADE_UP_INPUT_GRADES.includes(effectiveGradeId)) {
-    throw new Error(`el grado ${detectedGrade.name} no puede usarse en contratos de intercambio`);
+    throw new Error(
+      translate(getLanguage(db), 'err.tu.gradeNotUsable', { grade: detectedGrade.name })
+    );
   }
 
   // Validar que todas las entradas compartan el mismo grado o rareza
@@ -327,7 +342,9 @@ export function executeTradeUp(
     } else {
       const itemGrade = getCs2Grade(owned);
       if (itemGrade.id !== detectedGrade.id) {
-        throw new Error(`todos los objetos deben ser del mismo grado (${detectedGrade.name})`);
+        throw new Error(
+          translate(getLanguage(db), 'err.tu.sameGrade', { grade: detectedGrade.name })
+        );
       }
     }
   }
@@ -386,7 +403,11 @@ export function executeTradeUp(
 
   if (!wonItem) {
     if (usesGradeFlow) {
-      throw new Error(`no hay skins disponibles del grado objetivo (${targetGrade?.name ?? 'desconocido'})`);
+      throw new Error(
+        translate(getLanguage(db), 'err.tu.noTargetGrade', {
+          grade: targetGrade?.name ?? translate(getLanguage(db), 'err.tu.unknownGrade'),
+        })
+      );
     }
 
     const targetCandidates = db
@@ -396,7 +417,9 @@ export function executeTradeUp(
       .all(targetRarity) as RewardRow[];
 
     if (targetCandidates.length === 0) {
-      throw new Error(`no hay skins disponibles de rareza ${targetRarity}`);
+      throw new Error(
+        translate(getLanguage(db), 'err.tu.noTargetRarity', { rarity: targetRarity })
+      );
     }
     wonItem = targetCandidates[0];
   }
@@ -427,7 +450,11 @@ export function executeTradeUp(
       const available = stock?.available ?? 0;
       if (available < count) {
         throw new Error(
-          `stock insuficiente para el item: ${owned.name} (disponibles: ${available}, requeridos: ${count})`
+          translate(getLanguage(db), 'err.tu.stock', {
+            name: owned.name,
+            available,
+            need: count,
+          })
         );
       }
 

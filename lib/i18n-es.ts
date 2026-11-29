@@ -719,5 +719,23 @@ export const es: Record<MessageKey, string> = {
   'tu.missing': 'Faltan {n} skins',
   'xpbar.level': 'Nivel {n}',
   'settings.loading': 'Cargando...',
+  'err.upgrade.stock': 'Stock insuficiente para el ítem: {name}',
+  'err.upgrade.nothingSelected': 'Debes seleccionar al menos un ítem o aportar saldo de XP',
+  'err.upgrade.targetTooLow': 'El objetivo debe valer más que lo que apuestas',
+  'err.upgrade.targetTooHigh': 'El objetivo no puede valer más de {max}x lo apostado',
+  'err.spin.used': 'Ya utilizaste tu giro diario gratuito de hoy',
+  'err.tu.gradeNotEligible': 'El grado {grade} no es elegible como entrada en Trade-Up',
+  'err.tu.mixedGrades': 'Todas las skins deben ser del mismo grado ({grade}). Se encontró: {found}',
+  'err.tu.noNextGrade': 'El grado {grade} no tiene grado superior en el contrato de 10',
+  'err.tu.notOwned': 'No tienes el objeto {id} en tu inventario',
+  'err.tu.notEnoughCopies':
+    'No tienes suficientes copias de {name} (tienes {have}, requieres {need})',
+  'err.tu.gradeNotUsable': 'El grado {grade} no puede usarse en contratos de intercambio',
+  'err.tu.sameGrade': 'Todos los objetos deben ser del mismo grado ({grade})',
+  'err.tu.noTargetGrade': 'No hay skins disponibles del grado objetivo ({grade})',
+  'err.tu.unknownGrade': 'desconocido',
+  'err.tu.noTargetRarity': 'No hay skins disponibles de rareza {rarity}',
+  'err.tu.stock': 'Stock insuficiente para el ítem: {name} (disponibles: {available}, requeridos: {need})',
+  'tu.generalCollection': 'Colección General',
   // @@END
 };
