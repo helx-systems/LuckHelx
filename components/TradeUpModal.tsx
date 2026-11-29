@@ -278,7 +278,7 @@ export default function TradeUpModal({
               </h2>
             </div>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              10 skins de {currentGradeInfo.nameEs} &rarr; 1 skin de {targetGradeInfo?.nameEs ?? 'Grado Superior'}
+              10 skins de {currentGradeInfo.nameEs} &rarr; 1 skin de {targetGradeInfo?.nameEs ?? 'grado superior'}
             </p>
           </div>
           {step !== 'reveal' && (
@@ -345,14 +345,12 @@ export default function TradeUpModal({
               <span
                 style={{
                   fontSize: '0.82rem',
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
                   fontFamily: 'var(--font-mono)',
                   color: getCs2Grade(wonItem).hex,
                   fontWeight: 700,
                 }}
               >
-                &iexcl;Contrato Firmado con &Eacute;xito!
+                &iexcl;Contrato firmado con &eacute;xito!
               </span>
 
               <div
@@ -436,7 +434,7 @@ export default function TradeUpModal({
                 }}
               >
                 <h4 style={{ margin: '0 0 0.4rem', color: 'var(--accent-xp)' }}>
-                  Confirmaci&oacute;n de Contrato Irreversible
+                  Confirmaci&oacute;n de contrato irreversible
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                   Las 10 skins seleccionadas ser&aacute;n destruidas permanentemente para obtener 1 skin
@@ -504,7 +502,7 @@ export default function TradeUpModal({
                     fontWeight: 700,
                   }}
                 >
-                  {submitting ? 'Firmando...' : 'Firmar y Ejecutar Contrato'}
+                  {submitting ? 'Firmando...' : 'Firmar y ejecutar contrato'}
                 </button>
               </div>
             </div>
@@ -520,7 +518,6 @@ export default function TradeUpModal({
                     fontSize: '0.78rem',
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
                     marginBottom: '0.5rem',
                   }}
                 >
@@ -569,7 +566,7 @@ export default function TradeUpModal({
                 </div>
               </div>
 
-              {/* 10 Slots superiores del contrato */}
+              {/* 10 casillas superiores del contrato */}
               <div>
                 <div
                   style={{
@@ -580,7 +577,7 @@ export default function TradeUpModal({
                   }}
                 >
                   <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                    Skins en el Contrato: {selectedIds.length} / 10
+                    Skins en el contrato: {selectedIds.length} / 10
                   </span>
                   {selectedIds.length > 0 && (
                     <button
@@ -593,7 +590,7 @@ export default function TradeUpModal({
                         setPreview(null);
                       }}
                     >
-                      Vaciar slots
+                      Vaciar casillas
                     </button>
                   )}
                 </div>
@@ -636,8 +633,8 @@ export default function TradeUpModal({
                         }}
                         aria-label={
                           isFilled
-                            ? `Slot ${index + 1}: ${item.name}. Presiona para remover del contrato`
-                            : `Slot ${index + 1}: Vacío`
+                            ? `Casilla ${index + 1}: ${item.name}. Presiona para remover del contrato`
+                            : `Casilla ${index + 1}: Vacío`
                         }
                         title={isFilled ? `Hacer clic para remover ${item.name}` : undefined}
                       >
@@ -938,7 +935,7 @@ export default function TradeUpModal({
                   }}
                 >
                   {selectedIds.length === 10
-                    ? 'Revisar y Firmar Contrato'
+                    ? 'Revisar y firmar contrato'
                     : `Faltan ${10 - selectedIds.length} skins`}
                 </button>
               </div>

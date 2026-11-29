@@ -336,7 +336,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
                 soundFX.setVolume(val);
                 soundFX.playClick();
               }}
-              style={{ width: '100%', cursor: 'pointer' }}
+              style={{ width: '100%', cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
             />
           </div>
 

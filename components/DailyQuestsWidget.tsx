@@ -283,13 +283,16 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     {claimingId === q.id ? 'Reclamando...' : 'Reclamar bono'}
                   </button>
                 ) : (
-                  <button
-                    className="btn-action"
-                    disabled
-                    style={{ width: '100%', padding: '0.3rem', fontSize: '0.78rem', opacity: 0.6 }}
+                  <span
+                    style={{
+                      display: 'block',
+                      textAlign: 'center',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-muted)',
+                    }}
                   >
                     En progreso ({progressPercent}%)
-                  </button>
+                  </span>
                 )}
               </div>
             </div>

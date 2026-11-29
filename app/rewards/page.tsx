@@ -778,9 +778,13 @@ export default function RewardsPage() {
           </div>
         )}
 
-        <div className="grid">
+        {/* El formulario es de la Tienda; Editar desde Cofres o Coleccion lo muestra mientras dura la edicion. */}
+        <div
+          className="grid"
+          style={activeTab === 'shop' || editingReward ? undefined : { gridTemplateColumns: '1fr' }}
+        >
           {/* Form Sidebar */}
-          <aside>
+          <aside hidden={activeTab !== 'shop' && !editingReward}>
             <section className="card">
               <h2
                 className="card-title"

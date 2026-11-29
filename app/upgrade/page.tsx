@@ -767,11 +767,15 @@ export default function UpgradePage() {
               </div>
             </div>
 
-            {/* Probabilidad y motivo del boton, anunciados al lector de pantalla */}
+            {/* La probabilidad ya se ve en la fila de arriba: aca solo la anuncia el lector.
+                El limite y el motivo del boton si quedan a la vista. */}
             <p className="upg-live" aria-live="polite">
-              {calculation
-                ? `Probabilidad de éxito ${formatPercent(calculation.winPercentage)}%${clampNote ? `, ${clampNote}` : ''}.`
-                : ''}
+              {calculation && (
+                <span className="sr-only">
+                  {`Probabilidad de éxito ${formatPercent(calculation.winPercentage)}%${clampNote ? `, ${clampNote}` : ''}.`}
+                </span>
+              )}
+              {clampNote && <span aria-hidden="true">{`Probabilidad ${clampNote}.`}</span>}
               {spinBlock && spinBlock !== LOADING_REASON ? ` ${spinBlock}` : ''}
             </p>
 
@@ -785,8 +789,6 @@ export default function UpgradePage() {
                 padding: '0.85rem',
                 fontSize: '1.05rem',
                 fontWeight: 800,
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -797,7 +799,7 @@ export default function UpgradePage() {
               }}
             >
               <IconUpgrade size={20} />
-              <span>{isSpinning ? 'Girando la flecha...' : 'Hacer Upgrade'}</span>
+              <span>{isSpinning ? 'Girando la flecha...' : 'Hacer upgrade'}</span>
             </button>
           </div>
         </div>
