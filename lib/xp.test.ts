@@ -75,6 +75,10 @@ describe('parseXpInput', () => {
     expect(parseXpInput('12.5', 'en')).toBe(1250);
     expect(parseXpInput('1,234.5', 'en')).toBe(123450);
     expect(parseXpInput('1,000', 'en')).toBe(100000);
+    // Coma decimal por costumbre: se rechaza, no se lee cien veces mas cara.
+    expect(parseXpInput('0,39', 'en')).toBeNull();
+    expect(parseXpInput('1,5', 'en')).toBeNull();
+    expect(parseXpInput('12,50', 'en')).toBeNull();
   });
 
   it('reads a whole number as whole XP', () => {

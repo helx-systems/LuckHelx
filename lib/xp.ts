@@ -66,6 +66,11 @@ export function formatXp(units: number, lang: Lang = DEFAULT_LANG): string {
  */
 export function parseXpInput(raw: string, lang: Lang = DEFAULT_LANG): number | null {
   const trimmed = raw.trim();
+  // En `en` la coma solo vale como separador de miles bien agrupado: "0,39" o "1,5" escritos
+  // por costumbre es-419 se rechazan en vez de leerse como 39 o 15 XP.
+  if (lang === 'en' && trimmed.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(trimmed)) {
+    return null;
+  }
   const cleaned = lang === 'es' ? trimmed.replace(',', '.') : trimmed.replace(/,/g, '');
   if (cleaned === '' || !/^\d+(\.\d+)?$/.test(cleaned)) return null;
 
