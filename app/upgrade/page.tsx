@@ -118,6 +118,10 @@ export default function UpgradePage() {
     totalInCents: number;
     calculation: UpgradeCalculation;
   } | null>(null);
+  const restartRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (failure) restartRef.current?.focus();
+  }, [failure]);
   const entrySummaryRef = useRef('');
   const dialRef = useRef<HTMLDivElement | null>(null);
   const locked = isSpinning || failure !== null;
@@ -150,36 +154,40 @@ export default function UpgradePage() {
     setPick(next);
   }, []);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [invRes, stateRes, upgRes] = await Promise.all([
-        fetch('/api/inventory'),
-        fetch('/api/state'),
-        fetch('/api/upgrade'),
-      ]);
+  // keepInventory: tras un fracaso la entrada queda congelada, pero el saldo y el historial no
+  const loadData = useCallback(
+    async (keepInventory = false) => {
+      try {
+        const [invRes, stateRes, upgRes] = await Promise.all([
+          keepInventory ? null : fetch('/api/inventory'),
+          fetch('/api/state'),
+          fetch('/api/upgrade'),
+        ]);
 
-      if (invRes.ok) {
-        const invData = await invRes.json();
-        setInventoryItems(invData.items ?? []);
-      }
+        if (invRes?.ok) {
+          const invData = await invRes.json();
+          setInventoryItems(invData.items ?? []);
+        }
 
-      if (stateRes.ok) {
-        const sData = await stateRes.json();
-        setXpBalance(sData.xpBalance ?? 0);
-      }
+        if (stateRes.ok) {
+          const sData = await stateRes.json();
+          setXpBalance(sData.xpBalance ?? 0);
+        }
 
-      if (upgRes.ok) {
-        const uData = await upgRes.json();
-        setHistory(uData.history ?? []);
-        setActiveSeed(uData.activeSeed ?? null);
-        setLastRevealed(uData.lastRevealedSeed ?? null);
+        if (upgRes.ok) {
+          const uData = await upgRes.json();
+          setHistory(uData.history ?? []);
+          setActiveSeed(uData.activeSeed ?? null);
+          setLastRevealed(uData.lastRevealedSeed ?? null);
+        }
+      } catch {
+        showToast('Error al cargar datos del Upgrader', 'error');
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      showToast('Error al cargar datos del Upgrader', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     loadData();
@@ -517,6 +525,7 @@ export default function UpgradePage() {
         totalInCents: lastResult.totalInCents,
         calculation: lastResult.calculation,
       });
+      loadData(true);
     } else {
       resetAfterSpin();
     }
@@ -623,15 +632,16 @@ export default function UpgradePage() {
                     borderRadius: '8px',
                   }}
                 >
-                  <p style={{ margin: '0 0 0.7rem', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <p style={{ margin: '0 0 0.7rem', fontWeight: 600, fontSize: '0.95rem' }}>
                     No salió. Se perdió {failure.summary} (~US${' '}
                     {formatUsdCents(failure.totalInCents)})
                   </p>
                   <button
+                    ref={restartRef}
                     type="button"
                     className="btn upg-tap"
                     onClick={restart}
-                    style={{ width: '100%', fontWeight: 700 }}
+                    style={{ width: '100%', fontWeight: 600 }}
                   >
                     Volver a empezar
                   </button>

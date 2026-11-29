@@ -130,9 +130,7 @@ export default function InventoryPage() {
       }
       const credited =
         data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
-      setSuccessMessage(
-        `Venta completada: +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
-      );
+      setSuccessMessage(`Venta completada: +${formatXp(credited)} XP acreditados a tu saldo`);
       await load();
     } catch {
       soundFX.playError();
@@ -269,6 +267,7 @@ export default function InventoryPage() {
           </span>
           {totalUsd > 0 && (
             <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
+              {items.some((i) => i.priceIsFallback) ? '~' : ''}
               {formatXp(usdToUnits(totalUsd))} XP ref
             </span>
           )}

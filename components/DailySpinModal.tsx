@@ -176,7 +176,7 @@ export default function DailySpinModal({
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             <IconDice size={24} color="var(--accent-xp)" /> Ruleta Diaria
@@ -233,7 +233,7 @@ export default function DailySpinModal({
               <polygon
                 points="4,2 28,2 16,28"
                 fill="var(--accent-xp)"
-                stroke="#000"
+                stroke="var(--text-main)"
                 strokeWidth="2.5"
               />
             </svg>
@@ -246,9 +246,7 @@ export default function DailySpinModal({
               width: '100%',
               height: '100%',
               borderRadius: '50%',
-              boxShadow: spinning
-                ? '0 0 35px rgba(234, 179, 8, 0.5), 0 0 60px rgba(0,0,0,0.9)'
-                : '0 6px 25px rgba(0,0,0,0.5)',
+              boxShadow: '0 6px 24px rgba(0, 0, 0, 0.35)',
               transform: `rotate(${rotated ? targetDeg : 0}deg)`,
               transition: reduced ? 'none' : `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`,
               overflow: 'hidden',
@@ -369,44 +367,42 @@ export default function DailySpinModal({
         </ul>
 
         {/* Resultado tras el giro */}
-        {result && (
-          <div
-            role="status"
-            aria-live="polite"
-            style={{
-              background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)',
-              border: '1px solid var(--accent-primary)',
-              borderRadius: '6px',
-              padding: '0.85rem 1rem',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.78rem',
-                textTransform: 'uppercase',
-                color: 'var(--accent-primary)',
-                fontWeight: 700,
-                letterSpacing: '0.05em',
-              }}
-            >
-              Premio obtenido
-            </span>
+        <div role="status" aria-live="polite">
+          {result && (
             <div
               style={{
-                fontSize: '1.3rem',
-                fontWeight: 800,
-                color: 'var(--accent-xp)',
-                margin: '0.2rem 0',
+                background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)',
+                border: '1px solid var(--accent-primary)',
+                borderRadius: '6px',
+                padding: '0.85rem 1rem',
+                marginBottom: '1.25rem',
               }}
             >
-              +{formatXp(result.xpAwarded)} XP
+              <span
+                style={{
+                  fontSize: '0.78rem',
+                  color: 'var(--accent-primary)',
+                  fontWeight: 600,
+                }}
+              >
+                Premio obtenido
+              </span>
+              <div
+                style={{
+                  fontSize: '1.3rem',
+                  fontWeight: 600,
+                  color: 'var(--accent-xp)',
+                  margin: '0.2rem 0',
+                }}
+              >
+                +{formatXp(result.xpAwarded)} XP
+              </div>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Acreditados en tu cuenta
+              </span>
             </div>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Acreditados en tu cuenta
-            </span>
-          </div>
-        )}
+          )}
+        </div>
 
         {error && (
           <p
@@ -425,7 +421,7 @@ export default function DailySpinModal({
               width: '100%',
               padding: '0.8rem',
               fontSize: '1rem',
-              fontWeight: 700,
+              fontWeight: 600,
               background: canSpin && !busy ? 'var(--accent-xp)' : 'var(--bg)',
               color: canSpin && !busy ? 'var(--on-accent)' : 'var(--text-muted)',
               cursor: canSpin && !busy ? 'pointer' : 'not-allowed',
@@ -447,7 +443,7 @@ export default function DailySpinModal({
             style={{
               width: '100%',
               padding: '0.8rem',
-              fontWeight: 700,
+              fontWeight: 600,
               background: 'var(--accent-primary)',
               color: 'var(--on-accent)',
             }}
