@@ -2,6 +2,7 @@
 
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import type { UpdateResponse } from '@/lib/update-check';
 import { formatXp } from '@/lib/xp';
 import { IconLightning, IconLogo } from './Icons';
 import PomodoroWidget from './PomodoroWidget';
@@ -23,6 +24,15 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
   const [tasksList, setTasksList] = useState<
     Array<{ completed_at: string | null; status: string }>
   >(tasks ?? []);
+  const [update, setUpdate] = useState<UpdateResponse | null>(null);
+
+  // Una consulta por carga. Si falla no se muestra nada: el error se ve en Ajustes.
+  useEffect(() => {
+    fetch('/api/update')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setUpdate(data?.status === 'newer' ? data : null))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (xpBalance !== undefined) {
@@ -74,6 +84,18 @@ export default function Header({ left, right, children, xpBalance, tasks }: Head
             <IconLightning size={14} color="var(--accent-xp)" />
             <span className="mono-value">{formatXp(balance)} XP</span>
           </div>
+
+          {update && (
+            <a
+              href={update.assetUrl ?? update.releaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="header-xp-pill"
+              style={{ minHeight: '44px', textDecoration: 'none', color: 'var(--accent-primary)' }}
+            >
+              Actualizar a v{update.latest}
+            </a>
+          )}
 
           {right}
 
