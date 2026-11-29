@@ -309,7 +309,7 @@ export function executeTradeUp(
 
   // Si no se especifica inputRarity (flujo CS2), validar que el grado sea elegible para Trade-Up
   if (!input.inputRarity && !TRADE_UP_INPUT_GRADES.includes(effectiveGradeId)) {
-    throw new Error(`el grado ${detectedGrade.nameEs} no puede usarse en contratos de intercambio`);
+    throw new Error(`el grado ${detectedGrade.name} no puede usarse en contratos de intercambio`);
   }
 
   // Validar que todas las entradas compartan el mismo grado o rareza
@@ -327,7 +327,7 @@ export function executeTradeUp(
     } else {
       const itemGrade = getCs2Grade(owned);
       if (itemGrade.id !== detectedGrade.id) {
-        throw new Error(`todos los objetos deben ser del mismo grado (${detectedGrade.nameEs})`);
+        throw new Error(`todos los objetos deben ser del mismo grado (${detectedGrade.name})`);
       }
     }
   }
@@ -386,7 +386,7 @@ export function executeTradeUp(
 
   if (!wonItem) {
     if (usesGradeFlow) {
-      throw new Error(`no hay skins disponibles del grado objetivo (${targetGrade?.nameEs ?? 'desconocido'})`);
+      throw new Error(`no hay skins disponibles del grado objetivo (${targetGrade?.name ?? 'desconocido'})`);
     }
 
     const targetCandidates = db

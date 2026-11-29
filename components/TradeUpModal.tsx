@@ -34,12 +34,7 @@ interface TradeUpModalProps {
   inventory: TradeUpInventoryItem[];
 }
 
-export default function TradeUpModal({
-  isOpen,
-  onClose,
-  onSuccess,
-  inventory,
-}: TradeUpModalProps) {
+export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: TradeUpModalProps) {
   const [selectedGrade, setSelectedGrade] = useState<Cs2GradeId>('milspec');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<TradeUpPreviewResult | null>(null);
@@ -182,7 +177,11 @@ export default function TradeUpModal({
       setStep('reveal');
 
       const wonGrade = getCs2Grade(data.wonItem);
-      if (wonGrade.id === 'classified' || wonGrade.id === 'covert' || wonGrade.id === 'extraordinary') {
+      if (
+        wonGrade.id === 'classified' ||
+        wonGrade.id === 'covert' ||
+        wonGrade.id === 'extraordinary'
+      ) {
         setShowConfetti(true);
         setTimeout(() => setShowConfetti(false), 4500);
       }
@@ -221,14 +220,16 @@ export default function TradeUpModal({
 
   // Mapear slots ocupados con datos del inventario
   const filledSlots = selectedIds.map((id) => {
-    return eligibleInventory.find((it) => it.id === id) || {
-      id,
-      name: 'Skin',
-      image: null,
-      rarity: null,
-      rarity_color: currentGradeInfo.hex,
-      count: 1,
-    };
+    return (
+      eligibleInventory.find((it) => it.id === id) || {
+        id,
+        name: 'Skin',
+        image: null,
+        rarity: null,
+        rarity_color: currentGradeInfo.hex,
+        count: 1,
+      }
+    );
   });
 
   return (
@@ -278,7 +279,8 @@ export default function TradeUpModal({
               </h2>
             </div>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              10 skins de {currentGradeInfo.nameEs} &rarr; 1 skin de {targetGradeInfo?.nameEs ?? 'grado superior'}
+              10 skins de {currentGradeInfo.name} &rarr; 1 skin de{' '}
+              {targetGradeInfo?.name ?? 'grado superior'}
             </p>
           </div>
           {step !== 'reveal' && (
@@ -437,8 +439,8 @@ export default function TradeUpModal({
                   Confirmaci&oacute;n de contrato irreversible
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                  Las 10 skins seleccionadas ser&aacute;n destruidas permanentemente para obtener 1 skin
-                  de grado <strong>{targetGradeInfo?.nameEs}</strong>.
+                  Las 10 skins seleccionadas ser&aacute;n destruidas permanentemente para obtener 1
+                  skin de grado <strong>{targetGradeInfo?.name}</strong>.
                 </p>
               </div>
 
@@ -467,7 +469,8 @@ export default function TradeUpModal({
                       >
                         <div style={{ fontWeight: 600 }}>{col.chestName}</div>
                         <div style={{ color: 'var(--text-muted)' }}>
-                          {col.inputCount} skins ({col.weightPercent.toFixed(1)}%) &rarr; {col.outcomeCount} resultados
+                          {col.inputCount} skins ({col.weightPercent.toFixed(1)}%) &rarr;{' '}
+                          {col.outcomeCount} resultados
                         </div>
                       </div>
                     ))}
@@ -558,7 +561,7 @@ export default function TradeUpModal({
                             background: isSelected ? '#000' : info.hex,
                           }}
                         />
-                        <span>{info.nameEs}</span>
+                        <span>{info.name}</span>
                         <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>({countInInv})</span>
                       </button>
                     );
@@ -644,7 +647,11 @@ export default function TradeUpModal({
                               <img
                                 src={item.image}
                                 alt={item.name}
-                                style={{ maxHeight: '42px', maxWidth: '100%', objectFit: 'contain' }}
+                                style={{
+                                  maxHeight: '42px',
+                                  maxWidth: '100%',
+                                  objectFit: 'contain',
+                                }}
                               />
                             ) : (
                               <span style={{ fontSize: '0.75rem' }}>Skin</span>
@@ -686,7 +693,9 @@ export default function TradeUpModal({
 
               {/* Vista previa de probabilidades si 10 skins están seleccionadas */}
               {loadingPreview && (
-                <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                <div
+                  style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}
+                >
                   Calculando balance de cajas y probabilidades de CS2...
                 </div>
               )}
@@ -703,7 +712,13 @@ export default function TradeUpModal({
                     gap: '0.6rem',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
                       Posibles Resultados ({preview.totalOutcomes} skins):
                     </span>
@@ -714,7 +729,7 @@ export default function TradeUpModal({
                         color: preview.targetGrade.hex,
                       }}
                     >
-                      Grado {preview.targetGrade.nameEs}
+                      {preview.targetGrade.name}
                     </span>
                   </div>
 
@@ -779,12 +794,14 @@ export default function TradeUpModal({
                     marginBottom: '0.5rem',
                   }}
                 >
-                  Tus skins disponibles de {currentGradeInfo.nameEs} ({eligibleInventory.length})
+                  Tus skins disponibles de {currentGradeInfo.name} ({eligibleInventory.length})
                 </span>
 
                 {eligibleInventory.length === 0 ? (
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.5rem 0' }}>
-                    No tienes skins de {currentGradeInfo.nameEs} en tu inventario. Abre cofres para
+                  <p
+                    style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.5rem 0' }}
+                  >
+                    No tienes skins de {currentGradeInfo.name} en tu inventario. Abre cofres para
                     conseguir skins de este grado.
                   </p>
                 ) : (
@@ -832,7 +849,11 @@ export default function TradeUpModal({
                               <img
                                 src={item.image}
                                 alt={item.name}
-                                style={{ maxHeight: '44px', maxWidth: '100%', objectFit: 'contain' }}
+                                style={{
+                                  maxHeight: '44px',
+                                  maxWidth: '100%',
+                                  objectFit: 'contain',
+                                }}
                               />
                             ) : (
                               <span style={{ fontSize: '0.75rem' }}>Skin</span>
@@ -929,9 +950,11 @@ export default function TradeUpModal({
                   style={{
                     padding: '0.6rem 1.4rem',
                     fontWeight: 700,
-                    background: selectedIds.length === 10 ? 'var(--accent-primary)' : 'var(--bg-card)',
+                    background:
+                      selectedIds.length === 10 ? 'var(--accent-primary)' : 'var(--bg-card)',
                     color: selectedIds.length === 10 ? 'var(--bg)' : 'var(--text-muted)',
-                    borderColor: selectedIds.length === 10 ? 'var(--accent-primary)' : 'var(--border)',
+                    borderColor:
+                      selectedIds.length === 10 ? 'var(--accent-primary)' : 'var(--border)',
                   }}
                 >
                   {selectedIds.length === 10

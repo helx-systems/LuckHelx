@@ -714,7 +714,7 @@ export default function RewardsPage() {
                 aria-atomic="true"
               >
                 {revealed && wonGrade
-                  ? `Obtuviste ${opening.item.name}, grado ${wonGrade.nameEs}`
+                  ? `Obtuviste ${opening.item.name}, grado ${wonGrade.name}`
                   : ''}
               </p>
               <div className="reel-stage-case">{opening.chestName}</div>

@@ -63,7 +63,7 @@ export default function SkinGradeBadge({
             }}
           />
         )}
-        {grade.nameEs}
+        {grade.name}
       </span>
     );
   }
@@ -103,7 +103,7 @@ export default function SkinGradeBadge({
         />
       )}
       {grade.id === 'extraordinary' ? '★ ' : ''}
-      {grade.nameEs}
+      {grade.name}
     </span>
   );
 }
