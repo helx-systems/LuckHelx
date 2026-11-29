@@ -7,6 +7,8 @@ import { soundFX } from './sound';
 
 export const REEL_PREPARE_CAP_MS = 2000;
 export const REEL_UNLOCK_LEAD_MS = 1000;
+// Pausa entre que el giro frena y suena el revelado. Medida en la apertura de cajas.
+export const REEL_REVEAL_DELAY_MS = 120;
 
 export interface ReelSequenceOptions {
   /** Indica si la tira ya fue construida con el DOM montado y viewport medido */
@@ -42,10 +44,7 @@ export interface ReelSequenceState {
 /**
  * Prepara las imágenes y clips de audio con un techo máximo de tiempo.
  */
-export async function prepareReelMedia(
-  urls: string[],
-  capMs = REEL_PREPARE_CAP_MS
-): Promise<void> {
+export async function prepareReelMedia(urls: string[], capMs = REEL_PREPARE_CAP_MS): Promise<void> {
   await Promise.race([
     Promise.all([preloadImages(urls), soundFX.prepareCaseClips(capMs)]),
     new Promise((resolve) => setTimeout(resolve, capMs)),
@@ -140,7 +139,7 @@ export function useChestReelSequence({
         } else {
           callbacksRef.current.onDone();
         }
-      }, spinDurationMs + 120);
+      }, spinDurationMs + REEL_REVEAL_DELAY_MS);
 
       timersRef.current.push(landTimer);
     };

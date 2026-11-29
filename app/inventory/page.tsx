@@ -14,8 +14,9 @@ import MobileNav from '@/components/MobileNav';
 import SkinDetailModal, { type SkinDetailItem } from '@/components/SkinDetailModal';
 import SkinGradeBadge, { SkinCardSkeleton } from '@/components/SkinGradeBadge';
 import TradeUpModal from '@/components/TradeUpModal';
-import { formatFloat } from '@/lib/cs2-wear';
 import { getCs2Grade } from '@/lib/cs2-grade';
+import { formatFloat } from '@/lib/cs2-wear';
+import { formatItemPrice, usdToUnits } from '@/lib/inventory-price';
 import { soundFX } from '@/lib/sound';
 import { formatXp, XP_SCALE } from '@/lib/xp';
 
@@ -129,9 +130,7 @@ export default function InventoryPage() {
       }
       const credited =
         data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
-      setSuccessMessage(
-        `Venta completada: +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
-      );
+      setSuccessMessage(`Venta completada: +${formatXp(credited)} XP acreditados a tu saldo`);
       await load();
     } catch {
       soundFX.playError();
@@ -268,7 +267,8 @@ export default function InventoryPage() {
           </span>
           {totalUsd > 0 && (
             <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
-              ${totalUsd.toFixed(2)} USD ref
+              {items.some((i) => i.priceIsFallback) ? '~' : ''}
+              {formatXp(usdToUnits(totalUsd))} XP ref
             </span>
           )}
 
@@ -383,7 +383,7 @@ export default function InventoryPage() {
               {pricing ? 'Consultando a Steam...' : 'Actualizar precios'}
             </button>
             <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-              {pendingPrices > 0 ? `${pendingPrices} sin cotizar` : 'Precios al día'}
+              {pendingPrices > 0 ? `${pendingPrices} por actualizar` : 'Precios al día'}
             </span>
           </div>
         )}
@@ -477,7 +477,8 @@ export default function InventoryPage() {
                               : 'Precio de referencia Steam'
                         }
                       >
-                        ${item.priceUsd.toFixed(2)}
+                        {formatItemPrice(item.priceUsd, !!item.priceIsFallback)}
+                        {item.priceIsFallback && <em> estimado</em>}
                         {item.count > 1 && <em> c/u</em>}
                       </span>
                       <button

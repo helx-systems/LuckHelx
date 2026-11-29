@@ -630,10 +630,7 @@ export default function Home() {
                     >
                       +{task.xp_value == null ? '?' : formatXp(task.xp_value)}
                     </span>
-                    <span
-                      className="ledger-status"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
+                    <span className="ledger-status" style={{ color: 'var(--text-muted)' }}>
                       {task.status}
                     </span>
                     <div
@@ -784,15 +781,17 @@ export default function Home() {
         </section>
       </main>
 
-      <DailySpinModal
-        isOpen={showDailySpin}
-        canSpin={canDailySpin}
-        onClose={() => setShowDailySpin(false)}
-        onSpinCompleted={() => {
-          setCanDailySpin(false);
-          loadDashboard();
-        }}
-      />
+      {showDailySpin && (
+        <DailySpinModal
+          isOpen={showDailySpin}
+          canSpin={canDailySpin}
+          onClose={() => setShowDailySpin(false)}
+          onSpinCompleted={() => {
+            setCanDailySpin(false);
+            loadDashboard();
+          }}
+        />
+      )}
 
       <MobileNav activeTab="dashboard" />
     </div>
