@@ -14,7 +14,7 @@ import {
   wheelTargetAngle,
 } from '@/lib/daily-spin-wheel';
 import type { Rarity } from '@/lib/rewards';
-import { formatXp } from '@/lib/xp';
+import { useI18n } from './I18nProvider';
 import { IconClose, IconDice } from './Icons';
 import Modal from './Modal';
 
@@ -58,12 +58,16 @@ function describeArc(x: number, y: number, radius: number, startAngle: number, e
 }
 
 // El giro se renueva a la medianoche local (misma regla que localDayKey).
-function nextSpinText(): string {
+function nextSpinText(locale: string, template: (day: string, time: string) => string): string {
   const next = new Date();
   next.setHours(24, 0, 0, 0);
-  const day = next.toLocaleDateString('es', { weekday: 'long' });
-  const time = next.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return `${day} a las ${time}`;
+  const day = next.toLocaleDateString(locale, { weekday: 'long' });
+  const time = next.toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return template(day, time);
 }
 
 export default function DailySpinModal({
@@ -72,6 +76,7 @@ export default function DailySpinModal({
   onClose,
   onSpinCompleted,
 }: DailySpinModalProps) {
+  const { t, locale, fmtXp } = useI18n();
   const [requesting, setRequesting] = useState(false);
   // Respuesta del servidor ya acreditada; arranca la secuencia de la rueda.
   const [pending, setPending] = useState<DailySpinResult | null>(null);
@@ -127,7 +132,7 @@ export default function DailySpinModal({
       const res = await fetch('/api/daily-spin', { method: 'POST' });
       const data = await res.json();
       if (!res.ok || data.error) {
-        setError(data.error ?? 'Error al girar ruleta');
+        setError(data.error ?? t('spin.error'));
         setRequesting(false);
         return;
       }
@@ -136,7 +141,7 @@ export default function DailySpinModal({
       setRequesting(false);
       setPending(data);
     } catch {
-      setError('Error al procesar giro');
+      setError(t('spin.errorProcess'));
       setRequesting(false);
     }
   }
@@ -196,7 +201,7 @@ export default function DailySpinModal({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              aria-label="Cerrar modal de ruleta diaria"
+              aria-label={t('spin.close')}
             >
               <IconClose size={20} />
             </button>
@@ -204,7 +209,7 @@ export default function DailySpinModal({
         </div>
 
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: '0 0 1.25rem' }}>
-          Gira gratis una vez por día para ganar XP.
+          {t('spin.intro')}
         </p>
 
         {/* Ruleta Wheel Visual Graphic */}
@@ -302,7 +307,7 @@ export default function DailySpinModal({
                           textAnchor="middle"
                           dominantBaseline="central"
                         >
-                          {formatXp(reward.xpUnits)}
+                          {fmtXp(reward.xpUnits)}
                         </text>
                       </g>
                     </g>
@@ -342,7 +347,7 @@ export default function DailySpinModal({
 
         {/* Leyenda fuera del SVG: es lo que leen los lectores de pantalla (la rueda es aria-hidden) */}
         <ul
-          aria-label="Premios y probabilidades"
+          aria-label={t('spin.prizes')}
           style={{
             listStyle: 'none',
             margin: '0 0 1.25rem',
@@ -367,8 +372,8 @@ export default function DailySpinModal({
                 }}
               />
               <span>
-                {formatXp(reward.xpUnits)} XP · {reward.probability}%
-                {reward.type === 'jackpot' ? ' (1 de 20)' : ''}
+                {fmtXp(reward.xpUnits)} XP · {reward.probability}%
+                {reward.type === 'jackpot' ? ` ${t('spin.jackpot')}` : ''}
               </span>
             </li>
           ))}
@@ -393,7 +398,7 @@ export default function DailySpinModal({
                   fontWeight: 600,
                 }}
               >
-                Premio obtenido
+                {t('spin.won')}
               </span>
               <div
                 style={{
@@ -403,10 +408,10 @@ export default function DailySpinModal({
                   margin: '0.2rem 0',
                 }}
               >
-                +{formatXp(result.xpAwarded)} XP
+                +{fmtXp(result.xpAwarded)} XP
               </div>
               <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                Acreditados en tu cuenta
+                {t('spin.credited')}
               </span>
             </div>
           )}
@@ -438,10 +443,12 @@ export default function DailySpinModal({
             disabled={busy || !canSpin}
           >
             {busy
-              ? 'Girando ruleta...'
+              ? t('spin.spinning')
               : canSpin
-                ? 'Girar ruleta gratis'
-                : `Ya giraste hoy. Próximo giro: ${nextSpinText()}`}
+                ? t('spin.go')
+                : t('spin.already', {
+                    when: nextSpinText(locale, (day, time) => t('spin.nextAt', { day, time })),
+                  })}
           </button>
         ) : (
           <button
@@ -457,7 +464,7 @@ export default function DailySpinModal({
             }}
             onClick={onClose}
           >
-            Aceptar
+            {t('spin.accept')}
           </button>
         )}
       </div>
