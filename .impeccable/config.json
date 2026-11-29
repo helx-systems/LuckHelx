@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-11-21T03:21:42.249Z",
+        "reason": "Claude, delegado por el dueño (2026-11-20): el filete superior de 3px en .modal-dialog, .ledger-sheet y el duelo es el cabezal de hoja del libro mayor (ledger-direction), identidad del proyecto"
+      }
+    ]
+  }
+}
