@@ -353,7 +353,7 @@ export default function UpgradePage() {
       .map((o) => `x${formatMultiplier(o.m)}`);
     if (byMax.length > 0) {
       notes.push(
-        `${byMax.join(', ')} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale unos ${formatXp(targets.maxValueCents)} XP).`
+        `${byMax.join(', ')} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale ${formatXp(targets.maxValueCents)} XP).`
       );
     }
     if (multOptions.some((o) => o.reason === 'empty')) {
@@ -733,7 +733,7 @@ export default function UpgradePage() {
                     <small
                       style={{ marginLeft: '0.4rem', color: 'var(--accent-xp)', fontWeight: 600 }}
                     >
-                      (+{formatXp(xpInputCents)})
+                      (incluye {formatXp(xpInputCents)} del saldo)
                     </small>
                   )}
                 </span>
@@ -943,7 +943,7 @@ export default function UpgradePage() {
                       className="upg-card"
                       aria-pressed={qty > 0}
                       disabled={locked}
-                      title={`${item.name}: ${item.priceIsFallback ? '~' : ''}${formatXp(valCents)} XP`}
+                      title={`${item.name}: ${item.priceIsFallback ? 'aprox. ' : ''}${formatXp(valCents)} XP`}
                       style={{ borderBottom: `3px solid ${grade.hex}` }}
                       onClick={() => toggleInputItem(item)}
                     >
@@ -1084,7 +1084,7 @@ export default function UpgradePage() {
                     className="upg-card upg-card-target"
                     aria-pressed={targetItem?.id === target.id}
                     disabled={locked}
-                    title={`${target.name}: ${target.priceIsFallback ? '~' : ''}${formatXp(target.valueCents)} XP`}
+                    title={`${target.name}: ${target.priceIsFallback ? 'aprox. ' : ''}${formatXp(target.valueCents)} XP`}
                     style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
                     onClick={() => pickTarget(target)}
                   >
