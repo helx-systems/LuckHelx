@@ -1285,7 +1285,7 @@ export default function UpgradePage() {
                       borderRadius: '4px',
                     }}
                   >
-                    {activeSeed?.serverSeedHash || 'Cargando...'}
+                    {activeSeed?.serverSeedHash || t('settings.loading')}
                   </div>
                 </div>
 

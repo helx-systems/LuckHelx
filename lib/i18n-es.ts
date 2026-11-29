@@ -195,7 +195,8 @@ export const es: Record<MessageKey, string> = {
   'pomo.start': 'Iniciar',
   'pomo.reset': 'Reiniciar',
   'pomo.doneTitle': 'Sesión de Enfoque Completada',
-  'pomo.doneBody': 'Completaste 25 minutos de concentración. Puedes registrar esta actividad como tarea acreditada con bonus de XP.',
+  'pomo.doneBody':
+    'Completaste 25 minutos de concentración. Puedes registrar esta actividad como tarea acreditada con bonus de XP.',
   'pomo.activityLabel': 'Título de la actividad realizada:',
   'pomo.activityPlaceholder': 'Ej. Estudio de arquitectura',
   'pomo.skip': 'Omitir',
@@ -328,14 +329,16 @@ export const es: Record<MessageKey, string> = {
   'inv.loadFail': 'No se pudo cargar tu inventario. Reintentá más tarde.',
   'inv.sellFail': 'No se pudo vender.',
   'inv.sold': 'Venta completada: +{xp} XP acreditados a tu saldo',
-  'inv.priceFail': 'No se pudieron actualizar los precios. Steam limita las consultas, probá de nuevo en un rato.',
+  'inv.priceFail':
+    'No se pudieron actualizar los precios. Steam limita las consultas, probá de nuevo en un rato.',
   'inv.title': 'Inventario',
   'inv.intro': 'Todo lo que salió de tus cofres de CS2.',
   'inv.tradeUp': 'Contrato Trade-Up',
   'inv.distinct': '{distinct} distintos · {total} total',
   'inv.legendaryCount': '{n} legendarios',
   'inv.xpRef': '{xp} XP ref',
-  'inv.luckTitle': 'Aperturas: {opened} cajas | Raras+: {luck}% (Base ~20%) | Comunes: {common}, Raras: {rare}, Épicas: {epic}, Legendarias: {legendary}',
+  'inv.luckTitle':
+    'Aperturas: {opened} cajas | Raras+: {luck}% (Base ~20%) | Comunes: {common}, Raras: {rare}, Épicas: {epic}, Legendarias: {legendary}',
   'inv.luck': 'Suerte:',
   'inv.luckHigh': 'Alta',
   'inv.luckLow': 'Baja',
@@ -409,15 +412,18 @@ export const es: Record<MessageKey, string> = {
   'csv.inventorySale': 'Venta de inventario',
   'csv.skinSale': 'Venta de skin: {name}',
   // upgrade
-  'upg.noticeUnavailable': 'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".',
+  'upg.noticeUnavailable':
+    'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".',
   'upg.loadingTargets': 'Actualizando objetivos…',
   'upg.loadFail': 'Error al cargar datos del Upgrader',
   'upg.noticeNoEntry': 'Sin entrada: se deseleccionó el objetivo.',
-  'upg.noticeOutOfRange': 'El objetivo elegido ya no está en rango para esta entrada. Elige otro, usa un multiplicador o "Al azar".',
+  'upg.noticeOutOfRange':
+    'El objetivo elegido ya no está en rango para esta entrada. Elige otro, usa un multiplicador o "Al azar".',
   'upg.serverStatus': 'El servidor respondió {status}',
   'upg.badTargets': 'Respuesta de objetivos inválida',
   'upg.targetsFail': 'No se pudieron cargar los objetivos',
-  'upg.multUnavailable': '{list} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale {xp} XP).',
+  'upg.multUnavailable':
+    '{list} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale {xp} XP).',
   'upg.noSkinsInRange': 'No hay skins en el rango de esta entrada.',
   'upg.noResultsRange': 'Sin resultados para "{q}" en este rango.',
   'upg.multsNeedEntry': 'Los multiplicadores se activan al elegir una entrada.',
@@ -437,7 +443,8 @@ export const es: Record<MessageKey, string> = {
   'upg.fair': 'Verificación',
   'upg.lost': 'No salió. Se perdió {summary} (',
   'upg.restart': 'Volver a empezar',
-  'upg.estimateNote': 'Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos mismos valores para calcular y para cobrar.',
+  'upg.estimateNote':
+    'Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos mismos valores para calcular y para cobrar.',
   'upg.under': 'Gana por debajo',
   'upg.over': 'Gana por encima',
   'upg.yourEntry': 'Tu Entrada',
@@ -453,7 +460,8 @@ export const es: Record<MessageKey, string> = {
   'upg.removeXp': 'Quitar aporte de XP',
   'upg.selectAll': 'Seleccionar todo: {n} ·',
   'upg.none': 'Nada',
-  'upg.invEmpty': 'No tienes skins disponibles en tu inventario. Canjea cajas para conseguir skins.',
+  'upg.invEmpty':
+    'No tienes skins disponibles en tu inventario. Canjea cajas para conseguir skins.',
   'upg.approx': 'aprox.',
   'upg.market': 'mercado',
   'upg.qtyOf': '{qty} de {count}',
@@ -475,7 +483,8 @@ export const es: Record<MessageKey, string> = {
   'upg.inInventory': 'Esta skin ya se encuentra agregada a tu inventario.',
   'upg.continue': 'Continuar',
   'upg.fairTitle': 'Verificación de Juego Justo',
-  'upg.fairIntro': 'El resultado de cada tirada está sellado con una semilla criptográfica antes de girar.',
+  'upg.fairIntro':
+    'El resultado de cada tirada está sellado con una semilla criptográfica antes de girar.',
   'upg.serverSeed': 'Semilla del Servidor (Hash SHA-256):',
   'upg.clientSeed': 'Semilla del Cliente:',
   'upg.nonce': 'Número de Tirada (Nonce):',
@@ -497,7 +506,8 @@ export const es: Record<MessageKey, string> = {
   'help.s1.title': 'Crea tus tareas',
   'help.s1.body': 'Crea tareas directamente aquí.',
   'help.s2.title': 'Evaluación por IA y Gana XP',
-  'help.s2.body': 'La inteligencia artificial evalúa la complejidad de cada tarea y te otorga puntos de',
+  'help.s2.body':
+    'La inteligencia artificial evalúa la complejidad de cada tarea y te otorga puntos de',
   'help.s2.tail': 'proporcionales cuando las completas.',
   'help.s3.title': 'Abre Cofres y Canjea Recompensas',
   'help.s3.body': 'Utiliza tu saldo de XP acumulado para comprar recompensas personalizadas en la',
@@ -628,11 +638,16 @@ export const es: Record<MessageKey, string> = {
   'battle.vLoseTie': 'Derrota en Muerte Súbita (Desempate 50/50)',
   'battle.vLose': 'Derrota: El contrincante se lleva las {n} piezas',
   'battle.vDraw': 'Empate: Cada participante conserva sus drops',
-  'battle.dWinTie': 'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente (${player} USD), pero la tirada te otorgó las {n} piezas en tu inventario.',
-  'battle.dWin': 'Tu total superó al de {bot} en valor estimado (${player} vs ${botTotal} USD). Las {n} piezas han sido acreditadas en tu inventario.',
-  'battle.dLoseTie': 'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente (${player} USD), y el bot se llevó el pozo.',
-  'battle.dLose': '{bot} acumuló mayor valor estimado (${botTotal} vs ${player} USD). Costo debitado sin premio.',
-  'battle.dDraw': 'Ambos acumularon valor estimado equivalente (${player} USD). Conservas tus recompensas en el inventario.',
+  'battle.dWinTie':
+    'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente (${player} USD), pero la tirada te otorgó las {n} piezas en tu inventario.',
+  'battle.dWin':
+    'Tu total superó al de {bot} en valor estimado (${player} vs ${botTotal} USD). Las {n} piezas han sido acreditadas en tu inventario.',
+  'battle.dLoseTie':
+    'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente (${player} USD), y el bot se llevó el pozo.',
+  'battle.dLose':
+    '{bot} acumuló mayor valor estimado (${botTotal} vs ${player} USD). Costo debitado sin premio.',
+  'battle.dDraw':
+    'Ambos acumularon valor estimado equivalente (${player} USD). Conservas tus recompensas en el inventario.',
   'battle.roundYou': 'R{n} Tú:',
   'battle.roundBot': 'R{n} {name}:',
   'battle.roundsLabel': 'Número de rondas:',
@@ -669,7 +684,8 @@ export const es: Record<MessageKey, string> = {
   'tu.signed': '¡Contrato firmado con éxito!',
   'tu.toInventory': 'Enviar al inventario',
   'tu.confirmTitle': 'Confirmación de contrato irreversible',
-  'tu.confirmBody': 'Las 10 skins seleccionadas serán destruidas permanentemente para obtener 1 skin de grado',
+  'tu.confirmBody':
+    'Las 10 skins seleccionadas serán destruidas permanentemente para obtener 1 skin de grado',
   'tu.odds': 'Probabilidades por Colección:',
   'tu.collection': '{n} skins ({pct}%) → {outcomes} resultados',
   'tu.signing': 'Firmando...',
@@ -683,7 +699,8 @@ export const es: Record<MessageKey, string> = {
   'tu.calculating': 'Calculando balance de cajas y probabilidades de CS2...',
   'tu.outcomes': 'Posibles Resultados ({n} skins):',
   'tu.available': 'Tus skins disponibles de {grade} ({n})',
-  'tu.noSkins': 'No tienes skins de {grade} en tu inventario. Abre cofres para conseguir skins de este grado.',
+  'tu.noSkins':
+    'No tienes skins de {grade} en tu inventario. Abre cofres para conseguir skins de este grado.',
   'tu.avail': 'Disp: {n}',
   'tu.removeOneAria': 'Quitar una unidad de {name}',
   'tu.removeOne': 'Quitar una',
@@ -691,5 +708,7 @@ export const es: Record<MessageKey, string> = {
   'tu.add': 'Añadir al contrato',
   'tu.review': 'Revisar y firmar contrato',
   'tu.missing': 'Faltan {n} skins',
+  'xpbar.level': 'Nivel {n}',
+  'settings.loading': 'Cargando...',
   // @@END
 };

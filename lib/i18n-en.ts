@@ -195,7 +195,8 @@ export const en = {
   'pomo.start': 'Start',
   'pomo.reset': 'Reset',
   'pomo.doneTitle': 'Focus Session Complete',
-  'pomo.doneBody': 'You focused for 25 minutes. You can log this activity as a credited task with an XP bonus.',
+  'pomo.doneBody':
+    'You focused for 25 minutes. You can log this activity as a credited task with an XP bonus.',
   'pomo.activityLabel': 'Title of the activity you did:',
   'pomo.activityPlaceholder': 'E.g. Architecture study',
   'pomo.skip': 'Skip',
@@ -335,7 +336,8 @@ export const en = {
   'inv.distinct': '{distinct} distinct · {total} total',
   'inv.legendaryCount': '{n} legendary',
   'inv.xpRef': '{xp} XP ref',
-  'inv.luckTitle': 'Openings: {opened} cases | Rare+: {luck}% (base ~20%) | Common: {common}, Rare: {rare}, Epic: {epic}, Legendary: {legendary}',
+  'inv.luckTitle':
+    'Openings: {opened} cases | Rare+: {luck}% (base ~20%) | Common: {common}, Rare: {rare}, Epic: {epic}, Legendary: {legendary}',
   'inv.luck': 'Luck:',
   'inv.luckHigh': 'High',
   'inv.luckLow': 'Low',
@@ -409,15 +411,18 @@ export const en = {
   'csv.inventorySale': 'Inventory sale',
   'csv.skinSale': 'Skin sale: {name}',
   // upgrade
-  'upg.noticeUnavailable': 'The target is no longer available for this entry. Pick another, use a multiplier or "Random".',
+  'upg.noticeUnavailable':
+    'The target is no longer available for this entry. Pick another, use a multiplier or "Random".',
   'upg.loadingTargets': 'Updating targets…',
   'upg.loadFail': 'Could not load Upgrader data',
   'upg.noticeNoEntry': 'No entry: the target was deselected.',
-  'upg.noticeOutOfRange': 'The chosen target is no longer in range for this entry. Pick another, use a multiplier or "Random".',
+  'upg.noticeOutOfRange':
+    'The chosen target is no longer in range for this entry. Pick another, use a multiplier or "Random".',
   'upg.serverStatus': 'The server answered {status}',
   'upg.badTargets': 'Invalid targets response',
   'upg.targetsFail': 'Could not load the targets',
-  'upg.multUnavailable': '{list} unavailable: no skin reaches that value (the priciest in the catalog is worth {xp} XP).',
+  'upg.multUnavailable':
+    '{list} unavailable: no skin reaches that value (the priciest in the catalog is worth {xp} XP).',
   'upg.noSkinsInRange': 'No skins in the range of this entry.',
   'upg.noResultsRange': 'No results for "{q}" in this range.',
   'upg.multsNeedEntry': 'Multipliers unlock when you pick an entry.',
@@ -437,7 +442,8 @@ export const en = {
   'upg.fair': 'Verification',
   'upg.lost': 'Not this time. You lost {summary} (',
   'upg.restart': 'Start over',
-  'upg.estimateNote': 'Values are estimated by rarity unless it says market. The probability uses these same values to calculate and to charge.',
+  'upg.estimateNote':
+    'Values are estimated by rarity unless it says market. The probability uses these same values to calculate and to charge.',
   'upg.under': 'Win below',
   'upg.over': 'Win above',
   'upg.yourEntry': 'Your Entry',
@@ -497,7 +503,8 @@ export const en = {
   'help.s1.title': 'Create your tasks',
   'help.s1.body': 'Create tasks right here.',
   'help.s2.title': 'AI rating and earning XP',
-  'help.s2.body': 'Artificial intelligence rates how complex each task is and gives you proportional points of',
+  'help.s2.body':
+    'Artificial intelligence rates how complex each task is and gives you proportional points of',
   'help.s2.tail': 'when you complete them.',
   'help.s3.title': 'Open cases and redeem rewards',
   'help.s3.body': 'Use your accumulated XP balance to buy custom rewards in the',
@@ -628,11 +635,16 @@ export const en = {
   'battle.vLoseTie': 'Sudden Death Defeat (50/50 Tiebreaker)',
   'battle.vLose': 'Defeat: your opponent takes all {n} pieces',
   'battle.vDraw': 'Draw: each side keeps its drops',
-  'battle.dWinTie': '50/50 tiebreaker in your favor: both sides piled up equal estimated value (${player} USD), but the roll gave you all {n} pieces in your inventory.',
-  'battle.dWin': 'Your total beat {bot}\'s in estimated value (${player} vs ${botTotal} USD). The {n} pieces were credited to your inventory.',
-  'battle.dLoseTie': 'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value (${player} USD), and the bot took the pot.',
-  'battle.dLose': '{bot} piled up higher estimated value (${botTotal} vs ${player} USD). Cost debited with no prize.',
-  'battle.dDraw': 'Both piled up equal estimated value (${player} USD). You keep your rewards in the inventory.',
+  'battle.dWinTie':
+    '50/50 tiebreaker in your favor: both sides piled up equal estimated value (${player} USD), but the roll gave you all {n} pieces in your inventory.',
+  'battle.dWin':
+    "Your total beat {bot}'s in estimated value (${player} vs ${botTotal} USD). The {n} pieces were credited to your inventory.",
+  'battle.dLoseTie':
+    'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value (${player} USD), and the bot took the pot.',
+  'battle.dLose':
+    '{bot} piled up higher estimated value (${botTotal} vs ${player} USD). Cost debited with no prize.',
+  'battle.dDraw':
+    'Both piled up equal estimated value (${player} USD). You keep your rewards in the inventory.',
   'battle.roundYou': 'R{n} You:',
   'battle.roundBot': 'R{n} {name}:',
   'battle.roundsLabel': 'Number of rounds:',
@@ -683,7 +695,8 @@ export const en = {
   'tu.calculating': 'Calculating case balance and CS2 odds...',
   'tu.outcomes': 'Possible Outcomes ({n} skins):',
   'tu.available': 'Your available {grade} skins ({n})',
-  'tu.noSkins': 'You have no {grade} skins in your inventory. Open cases to get skins of this grade.',
+  'tu.noSkins':
+    'You have no {grade} skins in your inventory. Open cases to get skins of this grade.',
   'tu.avail': 'Avail: {n}',
   'tu.removeOneAria': 'Remove one unit of {name}',
   'tu.removeOne': 'Remove one',
@@ -691,6 +704,8 @@ export const en = {
   'tu.add': 'Add to contract',
   'tu.review': 'Review and sign contract',
   'tu.missing': '{n} skins missing',
+  'xpbar.level': 'Level {n}',
+  'settings.loading': 'Loading...',
   // @@END
 } as const;
 

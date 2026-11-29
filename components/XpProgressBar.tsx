@@ -2,8 +2,10 @@
 
 import { levelFromUnits, UNITS_PER_LEVEL, XP_SCALE } from '@/lib/xp';
 import AnimatedNumber from './AnimatedNumber';
+import { useI18n } from './I18nProvider';
 
 export default function XpProgressBar({ xp }: { xp: number }) {
+  const { t } = useI18n();
   const currentLevel = levelFromUnits(xp);
   const unitsInLevel = xp % UNITS_PER_LEVEL;
   const progressPercent = Math.min(100, Math.max(0, (unitsInLevel / UNITS_PER_LEVEL) * 100));
@@ -19,7 +21,7 @@ export default function XpProgressBar({ xp }: { xp: number }) {
         }}
       >
         <span style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
-          Nivel {currentLevel}
+          {t('xpbar.level', { n: currentLevel })}
         </span>
         <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
           <strong style={{ color: 'var(--accent-xp)' }}>

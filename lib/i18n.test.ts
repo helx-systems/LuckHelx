@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS_CATALOG } from './achievements';
+import { BOTS } from './case-battle';
 import { createTestDb } from './db';
 import { DEFAULT_LANG, isLang, MESSAGES, toLang, translate } from './i18n';
 import { en } from './i18n-en';
 import { es } from './i18n-es';
 import { listQuestsWithProgress } from './quests';
+import { PREMIER_TIERS } from './ranks';
 import { getLanguage, setLanguage } from './settings-store';
 
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -96,5 +99,27 @@ describe('server-built texts follow the stored language', () => {
     expect(listQuestsWithProgress(db)[0].title).toBe('Daily Trilogy');
     setLanguage(db, 'es');
     expect(listQuestsWithProgress(db)[0].title).toBe('Trilogía del Día');
+  });
+});
+
+describe('dynamic keys cover every catalog id', () => {
+  const has = (key: string) => key in en && key in es;
+  it('every achievement has a name and a description', () => {
+    for (const a of ACHIEVEMENTS_CATALOG) {
+      expect(has(`ach.${a.id}.name`), a.id).toBe(true);
+      expect(has(`ach.${a.id}.desc`), a.id).toBe(true);
+    }
+  });
+  it('every Premier tier and every case-battle bot has its labels', () => {
+    for (const tier of PREMIER_TIERS) expect(has(`premier.${tier.id}`), tier.id).toBe(true);
+    for (const bot of BOTS) {
+      expect(has(`bot.${bot.id}.title`), bot.id).toBe(true);
+      expect(has(`bot.${bot.id}.quote`), bot.id).toBe(true);
+    }
+  });
+  it('every task category label exists', () => {
+    for (const id of ['all', 'general', 'trabajo', 'estudio', 'salud', 'personal']) {
+      expect(has(`cat.${id}`), id).toBe(true);
+    }
   });
 });

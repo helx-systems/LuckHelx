@@ -47,9 +47,11 @@ Quien ya usaba la app (espanol) la vera en ingles tras actualizar y la cambia en
 (no `Intl`, por la regla de hidratacion de `lib/xp.ts`):
 - `en`: `1,234.56`, `0.39`, entero sin decimales.
 - `es`: `1.234,56`, `0,39` (el formato anterior).
-`parseXpInput(raw, lang)`: en `en` la coma se descarta como separador de miles y el punto es el
-decimal; en `es` la coma es el decimal y el punto se ignora no (se mantiene el comportamiento
-anterior: coma o punto como decimal).
+`parseXpInput(raw, lang)`: en `en` el punto es el decimal y la coma se descarta como separador de miles
+(`1,234.5` vale 1234,5 XP); en `es` coma o punto son decimal, como antes (por eso `16.937` leido en `es` vale
+16,937 XP: el formato de salida con punto de miles no se vuelve a leer en `es`, solo en `en`).
+Porcentajes, multiplicadores y dolares (`formatPercent`, `formatMultiplier`, `formatUsdCents`) siguen la misma
+regla, con `lang` como ultimo argumento y `en` por defecto.
 Fechas: `localeOf(lang)` (`en-US` / `es`) para `toLocaleDateString` y `toLocaleTimeString`.
 Los puntos de Premier (`1,234`) ya usaban `en-US`; no cambian en ningun idioma (convencion de CS2).
 
@@ -60,6 +62,15 @@ invalido) no los produce la UI en uso normal; pasan a un ingles estable. Los que
 provocar (saldo insuficiente, sin clave de DeepSeek, respaldo invalido, no tenes ese objeto) los
 localiza el servidor con el idioma guardado (`getLanguage`) via `translate`. La UI muestra
 `data.error` tal cual y, si falta, su propio texto traducido.
+
+## Textos armados en el servidor
+
+- Errores de lib que ve el usuario (`XP insuficiente` en apertura multiple y batallas), titulos de misiones y
+  etiquetas del estado de cuenta / CSV armadas al leer (`Venta: ...`, `Upgrade: ... (Exito)`, cabeceras, tipos):
+  usan `getLanguage(db)` y `translate`, porque la funcion ya recibe `db`. Sin cambiar firmas.
+- Lo guardado no se traduce: `redemptions.reward_name`, `won_item_name`, titulos de tareas, `xp_reasoning`.
+- Los errores de validacion de las rutas (cuerpo malformado, id invalido) siguen como texto en espanol sin
+  traducir: la UI en uso normal no los produce. Pendiente pasarlos a ingles estable (tanda 9).
 
 ## Plan por tandas
 
@@ -72,3 +83,13 @@ localiza el servidor con el idioma guardado (`getLanguage`) via `translate`. La 
 7. Estado de cuenta.
 8. Modales (Case Battle, Trade-up, detalle de cofre y skin, ruleta, colecciones, logros, ayuda, apertura).
 9. Errores de la API y verificacion en vivo (1440 y 360 px, en y es).
+
+## Estado (feat/i18n-en)
+
+Hecho: tandas 1 a 8 (infraestructura, Ajustes, Header/MobileNav, Dashboard, Recompensas, Inventario, Upgrade,
+Estado de cuenta, modales de batalla, trade-up, ayuda, logros, album, ruleta, lote, Premier).
+Pendiente: `app/privacy` y `app/terms` (legal, sin traducir); menu de la bandeja de Electron (`electron/main.js`:
+`Abrir`/`Salir`); errores de validacion de las rutas API y de `lib/upgrade.ts`, `lib/trade-up.ts`,
+`lib/daily-spin.ts` (texto en espanol, la UI los muestra tal cual si llegan); nombre `Colección General` de
+`lib/trade-up.ts`; las constantes en espanol de `lib/achievements.ts` y de los bots (`lib/case-battle.ts`) quedan
+como datos de respaldo sin uso en la UI (la UI usa las claves `ach.*` y `bot.*`).
