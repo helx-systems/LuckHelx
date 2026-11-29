@@ -62,6 +62,27 @@ const ITEM_GAP = CELL_GAP;
 const SPIN_BEZIER = [0.12, 0.8, 0.18, 1] as const;
 export const SPIN_EASING = `cubic-bezier(${SPIN_BEZIER.join(', ')})`;
 
+/**
+ * Avance de la curva del giro al tiempo normalizado `t`. Para lo que se anima por frame
+ * (el canvas del upgrade): seguir la misma curva que el carrete es lo que hace que arranque
+ * igual de rápido, el 52% del recorrido en el primer 10% del tiempo.
+ */
+export function spinProgressAt(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const [x1, y1, x2, y2] = SPIN_BEZIER;
+  const bezier = (s: number, p1: number, p2: number) =>
+    3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (bezier(mid, x1, x2) < t) lo = mid;
+    else hi = mid;
+  }
+  return bezier(hi, y1, y2);
+}
+
 // Un tick dura unos 25 ms. Más juntos se pisan, y eso pasa si alguien baja el giro en
 // Ajustes al mínimo (500 ms): ahí se descartan los que caerían encima del anterior.
 const MIN_TICK_GAP_MS = 25;
