@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Header from '@/components/Header';
+import { useI18n } from '@/components/I18nProvider';
 import {
   IconChest,
   IconDashboard,
@@ -15,7 +16,6 @@ import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import { soundFX } from '@/lib/sound';
 import { calculateStreakFromDates } from '@/lib/streak';
-import { formatXp } from '@/lib/xp';
 
 interface LedgerEntry {
   id: string;
@@ -32,6 +32,7 @@ import { formatShortDate } from '@/lib/date';
 const LEDGER_PAGE_SIZE = 50;
 
 export default function LedgerPage() {
+  const { t, fmtXp, locale } = useI18n();
   const [xpBalance, setXpBalance] = useState<number>(0);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [streak, setStreak] = useState(1);
@@ -67,11 +68,11 @@ export default function LedgerPage() {
         );
       }
     } catch {
-      setError('No se pudo cargar el estado de cuenta. Reintentá más tarde.');
+      setError(t('ledger.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadLedger();
@@ -103,16 +104,16 @@ export default function LedgerPage() {
             <IconDashboard size={16} /> Dashboard
           </a>
           <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> Recompensas
+            <IconGift size={16} /> {t('nav.rewards')}
           </a>
           <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconChest size={16} /> Inventario
+            <IconChest size={16} /> {t('nav.inventory')}
           </a>
           <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconUpgrade size={16} /> Upgrade
           </a>
-          <button className="nav-link nav-page active" aria-label="Estado de cuenta">
-            <IconLedger size={16} /> Estado de cuenta
+          <button className="nav-link nav-page active" aria-label={t('nav.ledgerLong')}>
+            <IconLedger size={16} /> {t('nav.ledgerLong')}
           </button>
         </Header>
 
@@ -127,15 +128,15 @@ export default function LedgerPage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Estado de cuenta</h1>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('nav.ledgerLong')}</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
-              Historial de acreditaciones y consumos de XP.
+              {t('ledger.intro')}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <a
               href="/api/export/csv"
-              download="estado-de-cuenta.csv"
+              download={t('csv.filename')}
               className="btn-action"
               style={{
                 textDecoration: 'none',
@@ -147,25 +148,23 @@ export default function LedgerPage() {
               }}
               onClick={() => soundFX.playClick()}
             >
-              <IconDownload size={14} /> Exportar CSV
+              <IconDownload size={14} /> {t('ledger.exportCsv')}
             </a>
             <StreakBadge streak={streak} />
           </div>
         </div>
 
         <div className="ledger-meta">
-          <span>
-            {entries.length} movimientos &middot; racha {streak}d
-          </span>
+          <span>{t('ledger.meta', { n: entries.length, streak })}</span>
           <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
-            {formatXp(xpBalance)} XP disponible
+            {t('ledger.available', { xp: fmtXp(xpBalance) })}
           </span>
         </div>
 
         <section className="ledger-sheet">
           <div className="ledger-head ledger-statement">
-            <span>Fecha</span>
-            <span>Concepto</span>
+            <span>{t('dash.colDate')}</span>
+            <span>{t('dash.colConcept')}</span>
             <span style={{ textAlign: 'right' }}>XP</span>
           </div>
 
@@ -198,7 +197,7 @@ export default function LedgerPage() {
                   margin: 0,
                 }}
               >
-                No hay movimientos registrados en el estado de cuenta.
+                {t('ledger.empty')}
               </p>
             </>
           ) : (
@@ -211,7 +210,7 @@ export default function LedgerPage() {
                   tabIndex={i === revealFrom ? -1 : undefined}
                 >
                   <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
-                    {formatShortDate(entry.at)}
+                    {formatShortDate(entry.at, locale)}
                   </span>
                   <span style={{ fontWeight: 500, fontSize: '0.98rem' }}>
                     {entry.label}
@@ -232,7 +231,7 @@ export default function LedgerPage() {
                       color: entry.xp >= 0 ? 'var(--accent-primary)' : 'var(--rarity-common)',
                     }}
                   >
-                    {entry.xp > 0 ? `+${formatXp(entry.xp)}` : formatXp(entry.xp)}
+                    {entry.xp > 0 ? `+${fmtXp(entry.xp)}` : fmtXp(entry.xp)}
                   </span>
                 </li>
               ))}
@@ -248,13 +247,15 @@ export default function LedgerPage() {
                 setVisibleCount((n) => n + LEDGER_PAGE_SIZE);
               }}
             >
-              Ver más ({entries.length - visibleCount} restantes)
+              {t('ledger.showMore', { n: entries.length - visibleCount })}
             </button>
           )}
 
           <div className="ledger-foot">
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Saldo total</span>
-            <span className="ledger-total">{formatXp(xpBalance)} XP</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              {t('dash.totalBalance')}
+            </span>
+            <span className="ledger-total">{fmtXp(xpBalance)} XP</span>
           </div>
         </section>
       </main>
