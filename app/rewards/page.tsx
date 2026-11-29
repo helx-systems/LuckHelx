@@ -250,8 +250,13 @@ export default function RewardsPage() {
     // Solo al abrir y al cerrar: cambiar de caja a mitad de apertura no pasa.
   }, [stageOpen]);
 
+  // Quien abrió la edición: al cancelar, el formulario puede ocultarse (Cofres, Colección) y
+  // el foco no puede quedar en un botón que desapareció.
+  const editTriggerRef = React.useRef<HTMLElement | null>(null);
+
   function startEditReward(r: Reward) {
     soundFX.playClick();
+    editTriggerRef.current = document.activeElement as HTMLElement | null;
     setEditingReward(r);
     setName(r.name);
     setXpCost(String(r.xp_cost / XP_SCALE));
@@ -266,6 +271,14 @@ export default function RewardsPage() {
     setXpCost('10');
     setType('shop');
     setRarity('common');
+    const trigger = editTriggerRef.current;
+    editTriggerRef.current = null;
+    // Tras el render que oculta el formulario. Si el disparador ya no está (el detalle de la
+    // caja se cerró), va a la pestaña activa.
+    requestAnimationFrame(() => {
+      if (trigger?.isConnected) trigger.focus();
+      else document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    });
   }
 
   async function saveReward() {

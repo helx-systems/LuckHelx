@@ -20,7 +20,7 @@ const SKINPORT_URL = 'https://api.skinport.com/v1/items?app_id=730&currency=USD'
 export function pickMarketPrice(name, market) {
   for (const query of new Set([...priceQueryNames(name), name])) {
     const item = market.get(query);
-    const usd = item?.median_price ?? item?.suggested_price;
+    const usd = item && quoteOf(item);
     if (Number.isFinite(usd) && usd > 0) {
       return { usd, wear: query === name ? null : query.slice(name.length + 2, -1) };
     }
@@ -28,12 +28,33 @@ export function pickMarketPrice(name, market) {
   return null;
 }
 
+const quoteOf = (item) => item.median_price ?? item.suggested_price;
+
+/**
+ * Skinport repite el market_hash_name por fase de Doppler/Gamma Doppler (Bayonet FN: de
+ * 359 a 2502 USD) y el catálogo no distingue fases. Se queda la cotización más baja: la fase
+ * común, no la que viniera última en la respuesta (Ruby, Sapphire).
+ */
+export function buildMarket(marketItems) {
+  const market = new Map();
+  for (const item of marketItems) {
+    const usd = quoteOf(item);
+    const prev = market.get(item.market_hash_name);
+    const prevUsd = prev && quoteOf(prev);
+    const priced = Number.isFinite(usd) && usd > 0;
+    const prevPriced = Number.isFinite(prevUsd) && prevUsd > 0;
+    if (!prev || (priced && (!prevPriced || usd < prevUsd)))
+      market.set(item.market_hash_name, item);
+  }
+  return market;
+}
+
 /**
  * Escribe solo filas ausentes u obsoletas (7 días): un precio que la ruta de Steam trajo
  * esta semana es más fresco que este y no se pisa. Devuelve cuántas filas escribió.
  */
 export function seedMarketPrices(db, marketItems) {
-  const market = new Map(marketItems.map((i) => [i.market_hash_name, i]));
+  const market = buildMarket(marketItems);
   const names = db
     .prepare(
       `SELECT DISTINCT r.name FROM rewards r JOIN chest_contents c ON c.chest_item_id = r.id`

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Header from '@/components/Header';
 import {
   IconChest,
@@ -37,6 +37,13 @@ export default function LedgerPage() {
   const [streak, setStreak] = useState(1);
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(LEDGER_PAGE_SIZE);
+  // "Ver más" lleva el foco al primer movimiento nuevo; si no, el teclado y el lector se
+  // quedan en el botón, que ya bajó, sin enterarse de lo que apareció arriba.
+  const [revealFrom, setRevealFrom] = useState<number | null>(null);
+  const firstRevealedRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (revealFrom !== null) firstRevealedRef.current?.focus();
+  }, [revealFrom]);
   const [error, setError] = useState('');
 
   const { toasts, dismissToast } = useToast();
@@ -196,8 +203,13 @@ export default function LedgerPage() {
             </>
           ) : (
             <ul className="ledger-list">
-              {entries.slice(0, visibleCount).map((entry) => (
-                <li key={entry.id} className="ledger-row ledger-statement">
+              {entries.slice(0, visibleCount).map((entry, i) => (
+                <li
+                  key={entry.id}
+                  className="ledger-row ledger-statement"
+                  ref={i === revealFrom ? firstRevealedRef : undefined}
+                  tabIndex={i === revealFrom ? -1 : undefined}
+                >
                   <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
                     {formatShortDate(entry.at)}
                   </span>
@@ -231,7 +243,10 @@ export default function LedgerPage() {
               type="button"
               className="btn-action"
               style={{ display: 'block', margin: '1rem auto' }}
-              onClick={() => setVisibleCount((n) => n + LEDGER_PAGE_SIZE)}
+              onClick={() => {
+                setRevealFrom(visibleCount);
+                setVisibleCount((n) => n + LEDGER_PAGE_SIZE);
+              }}
             >
               Ver más ({entries.length - visibleCount} restantes)
             </button>

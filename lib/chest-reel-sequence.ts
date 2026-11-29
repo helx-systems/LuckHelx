@@ -45,10 +45,16 @@ export interface ReelSequenceState {
  * Prepara las imágenes y clips de audio con un techo máximo de tiempo.
  */
 export async function prepareReelMedia(urls: string[], capMs = REEL_PREPARE_CAP_MS): Promise<void> {
-  await Promise.race([
-    Promise.all([preloadImages(urls), soundFX.prepareCaseClips(capMs)]),
-    new Promise((resolve) => setTimeout(resolve, capMs)),
-  ]);
+  // Imágenes y clips son opcionales: si algo falla (un AudioContext que no se puede crear),
+  // el giro sigue con lo que haya y la receta sintetizada. El canje ya ocurrió en el servidor.
+  try {
+    await Promise.race([
+      Promise.all([preloadImages(urls), soundFX.prepareCaseClips(capMs)]),
+      new Promise((resolve) => setTimeout(resolve, capMs)),
+    ]);
+  } catch (error) {
+    console.warn('preparación del giro incompleta, se sigue sin ella', error);
+  }
 }
 
 /**

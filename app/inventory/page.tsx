@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ConfirmModal from '@/components/ConfirmModal';
 import Header from '@/components/Header';
 import {
@@ -69,6 +69,12 @@ export default function InventoryPage() {
   const [selling, setSelling] = useState<string | null>(null);
   const [confirmingSale, setConfirmingSale] = useState<InventoryItem | null>(null);
   const [visibleCount, setVisibleCount] = useState(GRID_PAGE_SIZE);
+  // "Ver más" lleva el foco a la primera tarjeta nueva (mismo criterio que el estado de cuenta).
+  const [revealFrom, setRevealFrom] = useState<number | null>(null);
+  const firstRevealedRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (revealFrom !== null) firstRevealedRef.current?.focus();
+  }, [revealFrom]);
   const [sellRate, setSellRate] = useState(1.0);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -182,6 +188,7 @@ export default function InventoryPage() {
 
   useEffect(() => {
     setVisibleCount(GRID_PAGE_SIZE);
+    setRevealFrom(null);
   }, [search, rarityFilter, sortBy]);
 
   const legendaryCount = useMemo(() => {
@@ -419,13 +426,15 @@ export default function InventoryPage() {
           </p>
         ) : (
           <div className="inventory-grid">
-            {filteredItems.slice(0, visibleCount).map((item) => {
+            {filteredItems.slice(0, visibleCount).map((item, i) => {
               const grade = getCs2Grade(item);
 
               return (
                 <article
                   key={item.id}
                   className="inventory-card"
+                  ref={i === revealFrom ? firstRevealedRef : undefined}
+                  tabIndex={i === revealFrom ? -1 : undefined}
                   style={{
                     ['--cell-rarity' as string]: grade.hex,
                     cursor: 'pointer',
@@ -526,7 +535,10 @@ export default function InventoryPage() {
             type="button"
             className="btn-action"
             style={{ display: 'block', margin: '1rem auto 0' }}
-            onClick={() => setVisibleCount((n) => n + GRID_PAGE_SIZE)}
+            onClick={() => {
+              setRevealFrom(visibleCount);
+              setVisibleCount((n) => n + GRID_PAGE_SIZE);
+            }}
           >
             Ver más ({filteredItems.length - visibleCount} restantes)
           </button>

@@ -103,6 +103,9 @@ export default function CaseBattleModal({
   const [botOffset, setBotOffset] = useState(0);
 
   const [skip, setSkip] = useState(false);
+  // Entre rondas las tiras vuelven a 0 sin transición: con ella, la ronda 2 arrancaba
+  // deslizándose hacia atrás desde donde frenó la 1.
+  const [resetting, setResetting] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const playerViewportRef = useRef<HTMLDivElement>(null);
@@ -262,6 +265,7 @@ export default function CaseBattleModal({
 
         const dur = roundIdx === 0 ? 3800 : 2400;
         setSpinDurationMs(dur);
+        setResetting(true);
         setPlayerReel(curPReel.items);
         setBotReel(curBReel.items);
         setPlayerOffset(0);
@@ -274,9 +278,8 @@ export default function CaseBattleModal({
           requestAnimationFrame(() => {
             if (!aliveRef.current || endedRef.current) return;
             if (roundIdx === 0 && !unlockPlayed) soundFX.playCaseUnlock();
-            cancelTicksRef.current = soundFX.scheduleReelTicks(
-              reelTickTimes(dur, curPReel)
-            );
+            cancelTicksRef.current = soundFX.scheduleReelTicks(reelTickTimes(dur, curPReel));
+            setResetting(false);
             setPlayerOffset(curPReel.targetOffset);
             setBotOffset(curBReel.targetOffset);
           });
@@ -355,12 +358,27 @@ export default function CaseBattleModal({
   function handleSkip() {
     setSkip(true);
     stopAll();
-    const reels = reelsRef.current;
     if (battleResult) {
-      if (reels) {
-        setPlayerOffset(reels.player.targetOffset);
-        setBotOffset(reels.bot.targetOffset);
-      }
+      // Los carretes de la ronda en curso no son los de la última: el marcador y los totales
+      // pasan a la final, así que las tiras también.
+      const lastRound = battleResult.rounds[battleResult.rounds.length - 1];
+      const pReel = buildReel(
+        pool,
+        lastRound.playerItem.id,
+        cellWidth,
+        playerViewportRef.current?.clientWidth ?? 700
+      );
+      const bReel = buildReel(
+        pool,
+        lastRound.botItem.id,
+        cellWidth,
+        botViewportRef.current?.clientWidth ?? 700
+      );
+      reelsRef.current = { player: pReel, bot: bReel };
+      setPlayerReel(pReel.items);
+      setBotReel(bReel.items);
+      setPlayerOffset(pReel.targetOffset);
+      setBotOffset(bReel.targetOffset);
       setCurrentRoundIndex(battleResult.rounds.length - 1);
       setPlayerRunningTotal(battleResult.playerTotalUsd);
       setBotRunningTotal(battleResult.botTotalUsd);
@@ -376,6 +394,7 @@ export default function CaseBattleModal({
     setPlayerOffset(0);
     setBotOffset(0);
     setSkip(false);
+    setResetting(false);
     setShowConfetti(false);
     endedRef.current = false;
     setError('');
@@ -516,7 +535,7 @@ export default function CaseBattleModal({
                   style={{
                     transform: `translateX(-${playerOffset}px)`,
                     transition:
-                      phase === 'spinning' && !skip
+                      phase === 'spinning' && !skip && !resetting
                         ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
                         : 'none',
                   }}
@@ -606,7 +625,7 @@ export default function CaseBattleModal({
                   style={{
                     transform: `translateX(-${botOffset}px)`,
                     transition:
-                      phase === 'spinning' && !skip
+                      phase === 'spinning' && !skip && !resetting
                         ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
                         : 'none',
                   }}
@@ -714,7 +733,14 @@ export default function CaseBattleModal({
                       <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
                     )}
                     <div className="battle-result-item-info">
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                        }}
+                      >
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                           R{rnd.round} Tú:
                         </span>
@@ -741,7 +767,14 @@ export default function CaseBattleModal({
                       <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
                     )}
                     <div className="battle-result-item-info">
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                        }}
+                      >
                         <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                           R{rnd.round} {selectedBot.name}:
                         </span>
@@ -843,7 +876,8 @@ export default function CaseBattleModal({
               <div className="battle-cost-summary">
                 <div>
                   <span className="battle-cost-label">
-                    Costo de inscripción ({selectedRounds} {selectedRounds === 1 ? 'ronda' : 'rondas'}
+                    Costo de inscripción ({selectedRounds}{' '}
+                    {selectedRounds === 1 ? 'ronda' : 'rondas'}
                     {keyCost > 0 ? ', cofre + llave' : ''}):
                   </span>
                   <span className="battle-cost-val">{formatXp(totalCost)} XP</span>

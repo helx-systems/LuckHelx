@@ -13,6 +13,8 @@ let cached: { at: number; release: LatestRelease } | null = null;
 // Tras un fallo no se reintenta solo durante 5 min: cada carga de pagina gastaria cupo.
 const RETRY_MS = 5 * 60 * 1000;
 let failedAt = 0;
+// Dos consultas en vuelo (carga normal + force): solo la última iniciada escribe la cache.
+let refreshGen = 0;
 
 export async function GET(request: Request) {
   const force = new URL(request.url).searchParams.get('force') === '1';
@@ -23,7 +25,9 @@ export async function GET(request: Request) {
     if (!force && stale && Date.now() - failedAt < RETRY_MS) {
       throw new Error('GitHub fallo hace menos de 5 min');
     }
+    let release = cached?.release;
     if (force || stale) {
+      const gen = ++refreshGen;
       try {
         const res = await fetch(RELEASE_URL, {
           headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LuckHelx-update-check' },
@@ -31,19 +35,19 @@ export async function GET(request: Request) {
           signal: AbortSignal.timeout(5000),
         });
         if (!res.ok) throw new Error(`GitHub respondio ${res.status}`);
-        const release = parseLatestRelease(await res.json());
+        release = parseLatestRelease(await res.json());
         // Un tag ilegible no entra a la cache: quedaria 6 h dando 502 sin volver a consultar
         if (compareVersions(current, release.latest) === 'invalid') {
           throw new Error(`version ilegible: ${release.latest}`);
         }
-        cached = { at: Date.now(), release };
+        if (gen === refreshGen) cached = { at: Date.now(), release };
       } catch (err) {
-        failedAt = Date.now();
+        if (gen === refreshGen) failedAt = Date.now();
         throw err;
       }
     }
-    if (!cached) throw new Error('sin datos de GitHub');
-    const { latest, releaseUrl, assetUrl } = cached.release;
+    if (!release) throw new Error('sin datos de GitHub');
+    const { latest, releaseUrl, assetUrl } = release;
     const status = compareVersions(current, latest);
     if (status === 'invalid') throw new Error(`version ilegible: ${latest}`);
     return NextResponse.json({ current, latest, status, releaseUrl, assetUrl });

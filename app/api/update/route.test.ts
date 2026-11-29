@@ -57,7 +57,8 @@ describe('GET /api/update', () => {
   });
 
   it('cachea un release valido y solo force vuelve a consultar', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(release)));
+    // Un Response nuevo por llamada: el cuerpo se lee una sola vez.
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(release)));
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await call();
@@ -65,7 +66,29 @@ describe('GET /api/update', () => {
     expect(await res.json()).toMatchObject({ latest: '9.9.9', status: 'newer', assetUrl: null });
     await call();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await call(true);
+    const forced = await call(true);
+    expect(forced.status).toBe(200);
+    expect((await forced.json()).latest).toBe('9.9.9');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('una consulta lenta que termina después no pisa la cache de una más nueva', async () => {
+    let releaseSlow!: (r: Response) => void;
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Response>((r) => (releaseSlow = r)))
+      .mockImplementationOnce(
+        async () => new Response(JSON.stringify({ ...release, tag_name: 'v9.9.10' }))
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const { GET } = await import('./route');
+    const req = (q = '') => new Request(`http://x/api/update${q}`);
+
+    const slow = GET(req());
+    expect((await (await GET(req('?force=1'))).json()).latest).toBe('9.9.10');
+    releaseSlow(new Response(JSON.stringify(release)));
+    expect((await (await slow).json()).latest).toBe('9.9.9');
+    expect((await (await GET(req())).json()).latest).toBe('9.9.10');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { initSchema } from '../lib/db';
-import { pickMarketPrice, seedMarketPrices } from './seed-market-prices.js';
+import { buildMarket, pickMarketPrice, seedMarketPrices } from './seed-market-prices.js';
 
 const item = (market_hash_name: string, median_price: number | null, suggested_price = 0) => ({
   market_hash_name,
@@ -33,6 +33,20 @@ describe('pickMarketPrice', () => {
   it('usa el precio sugerido si no hay mediana, y null si no cotiza', () => {
     expect(pickMarketPrice('P250 | Sand Dune', market)?.usd).toBe(0.05);
     expect(pickMarketPrice('M4A4 | Howl', market)).toBeNull();
+  });
+});
+
+describe('buildMarket', () => {
+  it('con hashes repetidos por fase se queda la cotización más baja, en cualquier orden', () => {
+    const fases = [
+      item('★ Bayonet | Doppler (Factory New)', null),
+      item('★ Bayonet | Doppler (Factory New)', 2502.52),
+      item('★ Bayonet | Doppler (Factory New)', 359.44),
+      item('★ Bayonet | Doppler (Factory New)', 1244.23),
+    ];
+    for (const list of [fases, [...fases].reverse()]) {
+      expect(pickMarketPrice('★ Bayonet | Doppler', buildMarket(list))?.usd).toBe(359.44);
+    }
   });
 });
 
