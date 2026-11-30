@@ -2,14 +2,12 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import AchievementsModal from '@/components/AchievementsModal';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
 import Confetti from '@/components/Confetti';
 import ConfirmModal from '@/components/ConfirmModal';
 import DailyQuestsWidget from '@/components/DailyQuestsWidget';
 import DailySpinModal from '@/components/DailySpinModal';
 import Header from '@/components/Header';
-import HelpModal from '@/components/HelpModal';
 import { useI18n } from '@/components/I18nProvider';
 import {
   IconCalendar,
@@ -17,17 +15,13 @@ import {
   IconDashboard,
   IconDice,
   IconGift,
-  IconHelp,
   IconLedger,
-  IconLightning,
   IconRepeat,
   IconTrash,
-  IconTrophy,
   IconUpgrade,
 } from '@/components/Icons';
 import MobileNav from '@/components/MobileNav';
 import PremierRatingBadge from '@/components/PremierRatingBadge';
-import SettingsModal from '@/components/SettingsModal';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import XpProgressBar from '@/components/XpProgressBar';
@@ -81,10 +75,8 @@ export default function Home() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [search, setSearch] = useState('');
   const [showConfetti, setShowConfetti] = useState(false);
-  const [showAchievements, setShowAchievements] = useState(false);
   const [showDailySpin, setShowDailySpin] = useState(false);
   const [canDailySpin, setCanDailySpin] = useState(true);
-  const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [redemptionCount, setRedemptionCount] = useState(0);
   const [hasDeepseekKey, setHasDeepseekKey] = useState<boolean | null>(null);
@@ -241,38 +233,6 @@ export default function Home() {
       <Confetti active={showConfetti} />
       <Toast toasts={toasts} onDismiss={dismissToast} />
 
-      <AchievementsModal
-        isOpen={showAchievements}
-        onClose={() => {
-          soundFX.playClick();
-          setShowAchievements(false);
-        }}
-        xpBalance={xpBalance ?? 0}
-        totalTasksCompleted={completedCount}
-        totalRewardsRedeemed={redemptionCount}
-        currentStreak={streak}
-      />
-
-      <HelpModal
-        isOpen={showHelp}
-        onClose={() => {
-          soundFX.playClick();
-          setShowHelp(false);
-        }}
-      />
-
-      <SettingsModal
-        isOpen={showSettings}
-        onClose={() => {
-          soundFX.playClick();
-          setShowSettings(false);
-        }}
-        onSaved={() => {
-          loadDashboard();
-          checkSettings();
-        }}
-      />
-
       <ConfirmModal
         isOpen={!!deletingTask}
         title={t('dash.deleteTitle')}
@@ -284,7 +244,17 @@ export default function Home() {
       />
 
       <main className="container">
-        <Header xpBalance={xpBalance ?? 0} tasks={tasks}>
+        <Header
+          xpBalance={xpBalance ?? 0}
+          tasks={tasks}
+          redemptionCount={redemptionCount}
+          settingsOpen={showSettings}
+          onSettingsOpenChange={setShowSettings}
+          onSettingsSaved={() => {
+            loadDashboard();
+            checkSettings();
+          }}
+        >
           <button className="nav-link nav-page active">
             <IconDashboard size={16} /> Dashboard
           </button>
@@ -300,33 +270,6 @@ export default function Home() {
           <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
-          <button
-            className="nav-link"
-            onClick={() => {
-              soundFX.playClick();
-              setShowAchievements(true);
-            }}
-          >
-            <IconTrophy size={16} /> {t('nav.achievements')}
-          </button>
-          <button
-            className="nav-link"
-            onClick={() => {
-              soundFX.playClick();
-              setShowHelp(true);
-            }}
-          >
-            <IconHelp size={16} /> {t('nav.help')}
-          </button>
-          <button
-            className="nav-link"
-            onClick={() => {
-              soundFX.playClick();
-              setShowSettings(true);
-            }}
-          >
-            <IconLightning size={16} /> {t('nav.settings')}
-          </button>
         </Header>
 
         {hasDeepseekKey === false && (
