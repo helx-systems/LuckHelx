@@ -169,18 +169,25 @@ export default function UpgradePage() {
     setPick(next);
   }, []);
 
+  // Solo la carga mas reciente escribe: un refresco demorado no pisa saldo, historial ni semilla.
+  const loadReqRef = useRef(0);
+
   // keepInventory: tras un fracaso la entrada queda congelada, pero el saldo y el historial no
   const loadData = useCallback(
     async (keepInventory = false) => {
+      const req = ++loadReqRef.current;
+      const current = () => req === loadReqRef.current;
       try {
         const [invRes, stateRes, upgRes] = await Promise.all([
           keepInventory ? null : fetch('/api/inventory'),
           fetch('/api/state'),
           fetch('/api/upgrade'),
         ]);
+        if (!current()) return;
 
         if (invRes?.ok) {
           const invData = await invRes.json();
+          if (!current()) return;
           setInventoryItems(invData.items ?? []);
           setInvStale(false);
         } else if (invRes) {
@@ -190,20 +197,23 @@ export default function UpgradePage() {
 
         if (stateRes.ok) {
           const sData = await stateRes.json();
-          setXpBalance(sData.xpBalance ?? 0);
+          if (current()) setXpBalance(sData.xpBalance ?? 0);
         }
 
         if (upgRes.ok) {
           const uData = await upgRes.json();
-          setHistory(uData.history ?? []);
-          setActiveSeed(uData.activeSeed ?? null);
-          setLastRevealed(uData.lastRevealedSeed ?? null);
+          if (current()) {
+            setHistory(uData.history ?? []);
+            setActiveSeed(uData.activeSeed ?? null);
+            setLastRevealed(uData.lastRevealedSeed ?? null);
+          }
         }
       } catch {
+        if (!current()) return;
         if (!keepInventory) setInvStale((s) => (s ? 'failed' : s));
         showToast(t('upg.loadFail'), 'error');
       } finally {
-        setLoading(false);
+        if (current()) setLoading(false);
       }
     },
     [showToast, t]

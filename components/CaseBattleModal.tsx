@@ -127,6 +127,12 @@ export default function CaseBattleModal({
   const endedRef = useRef(false);
   // Falso tras desmontar: un fetch o una preparación en vuelo no arranca sonidos ni giros.
   const aliveRef = useRef(true);
+  // Cada presentación tiene su número; saltear, revancha y desmontar lo invalidan, así que un
+  // rAF o timer de una presentación anterior no puede frenar ni avanzar la actual.
+  const presentationRef = useRef(0);
+  // Si el pedido falla sin respuesta clara, el reintento con los mismos parámetros reusa el id:
+  // el servidor es idempotente por operationId y no cobra dos veces una batalla que sí corrió.
+  const pendingOpRef = useRef<{ id: string; key: string } | null>(null);
 
   // keyCost llega ya resuelto por caja (effectiveKeyCostUnits): 0 en las que no usan llave.
   const costPerRound = chest.xp_cost + keyCost;
@@ -150,6 +156,7 @@ export default function CaseBattleModal({
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
+      presentationRef.current++;
       stopAll();
     };
     // stopAll solo toca refs, no hace falta como dependencia.
@@ -172,9 +179,15 @@ export default function CaseBattleModal({
     setLoading(true);
     soundFX.playClick();
     titleRef.current?.focus();
+    const gen = ++presentationRef.current;
+    const stale = () => !aliveRef.current || endedRef.current || gen !== presentationRef.current;
 
     try {
-      const operationId = crypto.randomUUID();
+      const opKey = `${chest.id}|${selectedBot.id}|${selectedRounds}`;
+      if (pendingOpRef.current?.key !== opKey) {
+        pendingOpRef.current = { id: crypto.randomUUID(), key: opKey };
+      }
+      const operationId = pendingOpRef.current.id;
       const res = await fetch('/api/case-battle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -187,11 +200,14 @@ export default function CaseBattleModal({
       });
 
       if (!res.ok) {
+        // Un 4xx es un rechazo confirmado (no se cobró); un 5xx deja el resultado en duda.
+        if (res.status < 500) pendingOpRef.current = null;
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || t('battle.errStart'));
       }
 
       const result: CaseBattleResult = await res.json();
+      pendingOpRef.current = null;
       setBattleResult(result);
       onBattleComplete?.();
 
@@ -255,12 +271,12 @@ export default function CaseBattleModal({
         )
       );
       await prepareReelMedia(urls, REEL_PREPARE_CAP_MS);
-      if (!aliveRef.current) return;
+      if (stale()) return;
 
       let unlockPlayed = false;
 
       const runRound = (roundIdx: number) => {
-        if (!aliveRef.current || endedRef.current) return;
+        if (stale()) return;
         setCurrentRoundIndex(roundIdx);
         const curRound = result.rounds[roundIdx];
 
@@ -281,7 +297,7 @@ export default function CaseBattleModal({
         // Doble frame: el primero pinta las tiras en offset 0; la transición arranca en el segundo
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            if (!aliveRef.current || endedRef.current) return;
+            if (stale()) return;
             if (roundIdx === 0 && !unlockPlayed) soundFX.playCaseUnlock();
             cancelTicksRef.current = soundFX.scheduleReelTicks(reelTickTimes(dur, curPReel));
             setResetting(false);
@@ -294,7 +310,7 @@ export default function CaseBattleModal({
         });
 
         const landRound = () => {
-          if (!aliveRef.current || endedRef.current) return;
+          if (stale()) return;
           cancelTicksRef.current?.();
           cancelTicksRef.current = null;
 
@@ -363,6 +379,7 @@ export default function CaseBattleModal({
 
   function handleSkip() {
     setSkip(true);
+    presentationRef.current++;
     stopAll();
     if (battleResult) {
       // Los carretes de la ronda en curso no son los de la última: el marcador y los totales
@@ -395,6 +412,8 @@ export default function CaseBattleModal({
 
   function resetForRematch() {
     rematchPendingRef.current = true;
+    presentationRef.current++;
+    pendingOpRef.current = null;
     setPhase('idle');
     setBattleResult(null);
     setPlayerOffset(0);

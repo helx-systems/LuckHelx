@@ -72,10 +72,13 @@ export default function Header({
     if (redemptionCount !== undefined) {
       setRedeemed(redemptionCount);
     }
+    // Una respuesta de un efecto ya limpiado no escribe: las props pudieron llegar despues.
+    let cancelled = false;
     if (xpBalance === undefined || tasks === undefined || redemptionCount === undefined) {
       fetch('/api/state')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
+          if (cancelled) return;
           if (data && typeof data.xpBalance === 'number' && xpBalance === undefined) {
             setBalance(data.xpBalance);
           }
@@ -88,6 +91,9 @@ export default function Header({
         })
         .catch(() => {});
     }
+    return () => {
+      cancelled = true;
+    };
   }, [xpBalance, tasks, redemptionCount]);
 
   const openWithClick = (open: (v: boolean) => void) => () => {

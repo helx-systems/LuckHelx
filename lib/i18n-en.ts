@@ -749,7 +749,7 @@ export const en = {
     'We do not collect behavioral telemetry, and we do not use third-party tracking cookies, advertising trackers or analytics pixels. No sensitive data leaves your machine unless you explicitly configure an external API key for task evaluation with LLM models.',
   'privacy.s3.title': '3. External AI Services',
   'privacy.s3.body':
-    'If you provide your own API key (for example, DeepSeek), task descriptions are transmitted securely and directly to that provider solely to estimate the effort and XP reward. LuckHelx does not store or relay your private keys.',
+    'If you provide your own API key (for example, DeepSeek), task descriptions are transmitted securely and directly to that provider solely to estimate the effort and XP reward. Your key is stored only in the local database on this device and is sent to no one but that provider.',
   'privacy.s4.title': '4. Export and Backup',
   'privacy.s4.body':
     'You are the sole owner of your data. You can generate a full backup in JSON format or export your history to CSV at any time from the system interface.',

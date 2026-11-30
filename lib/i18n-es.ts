@@ -755,7 +755,7 @@ export const es: Record<MessageKey, string> = {
     'No recopilamos telemetría de comportamiento, ni utilizamos cookies de seguimiento de terceros, rastreadores publicitarios ni píxeles analíticos. Ningún dato sensible sale de tu máquina a menos que configures explícitamente una clave de API externa para evaluación de tareas con modelos LLM.',
   'privacy.s3.title': '3. Servicios Externos de IA',
   'privacy.s3.body':
-    'Si proporcionas una clave de API propia (por ejemplo, DeepSeek), las descripciones de las tareas se transmiten de forma segura y directa a dicho proveedor únicamente para estimar el esfuerzo y recompensa en XP. LuckHelx no almacena ni retransmite tus claves privadas.',
+    'Si proporcionas una clave de API propia (por ejemplo, DeepSeek), las descripciones de las tareas se transmiten de forma segura y directa a dicho proveedor únicamente para estimar el esfuerzo y recompensa en XP. Tu clave se guarda solo en la base local de este dispositivo y no se envía a nadie más que a ese proveedor.',
   'privacy.s4.title': '4. Exportación y Respaldo',
   'privacy.s4.body':
     'Eres el único dueño de tus datos. Puedes generar un respaldo integral en formato JSON o exportar tu historial a CSV en cualquier momento desde la interfaz del sistema.',

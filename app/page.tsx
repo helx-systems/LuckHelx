@@ -84,11 +84,16 @@ export default function Home() {
 
   const { toasts, showToast, dismissToast } = useToast();
   const previousXpBalanceRef = useRef<number | null>(null);
+  // Solo la carga mas reciente escribe: una respuesta vieja no pisa saldo ni tareas nuevas.
+  const loadReqRef = useRef(0);
 
   const loadDashboard = useCallback(async () => {
+    const req = ++loadReqRef.current;
+    const current = () => req === loadReqRef.current;
     try {
       const res = await fetch('/api/state');
       const data = await res.json();
+      if (!current()) return;
       const newXp = data.xpBalance ?? 0;
 
       if (
@@ -110,11 +115,11 @@ export default function Home() {
       fetch('/api/daily-spin')
         .then((res) => (res.ok ? res.json() : null))
         .then((sData) => {
-          if (sData?.status) setCanDailySpin(Boolean(sData.status.canSpin));
+          if (current() && sData?.status) setCanDailySpin(Boolean(sData.status.canSpin));
         })
         .catch(() => {});
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [showToast, t]);
 

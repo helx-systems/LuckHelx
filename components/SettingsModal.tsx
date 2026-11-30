@@ -21,6 +21,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   const [key, setKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [savingLang, setSavingLang] = useState(false);
   const [error, setError] = useState('');
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [spinDurationMs, setSpinDurationMs] = useState('6500');
@@ -108,6 +109,9 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
   // sigue en el idioma que realmente esta guardado.
   async function changeLanguage(next: string) {
     if (next !== 'en' && next !== 'es') return;
+    // El selector queda deshabilitado mientras guarda: dos POST solapados podian terminar con la
+    // interfaz en un idioma y la base en el otro.
+    setSavingLang(true);
     setError('');
     try {
       const res = await fetch('/api/settings', {
@@ -122,6 +126,8 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       setLang(next);
     } catch {
       setError(t('settings.langFail'));
+    } finally {
+      setSavingLang(false);
     }
   }
 
@@ -298,7 +304,12 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
 
         <div className="form-group" style={{ marginBottom: '1.25rem' }}>
           <label htmlFor="ui-language">{t('settings.language')}</label>
-          <select id="ui-language" value={lang} onChange={(e) => changeLanguage(e.target.value)}>
+          <select
+            id="ui-language"
+            value={lang}
+            disabled={savingLang}
+            onChange={(e) => changeLanguage(e.target.value)}
+          >
             <option value="en">English</option>
             <option value="es">Español</option>
           </select>
