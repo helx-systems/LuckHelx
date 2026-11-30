@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampXpUnits,
+  DIFFICULTIES,
+  DIFFICULTY_XP_UNITS,
   formatXp,
   levelFromUnits,
   MAX_XP_UNITS,
   MIN_XP_UNITS,
   normalizeDescription,
+  parseChosenXp,
   parseXpInput,
   toXpUnits,
   XP_SCALE,
@@ -129,5 +132,38 @@ describe('levelFromUnits', () => {
     [75829, 8],
   ])('%i unidades -> nivel %i', (units, level) => {
     expect(levelFromUnits(units)).toBe(level);
+  });
+});
+
+describe('parseChosenXp', () => {
+  it('returns null when nothing was chosen', () => {
+    expect(parseChosenXp(undefined, undefined)).toBeNull();
+  });
+
+  it('maps every difficulty to its XP in units', () => {
+    expect(DIFFICULTIES.map((d) => DIFFICULTY_XP_UNITS[d])).toEqual([500, 1000, 2500, 5000, 10000]);
+    expect(parseChosenXp('hard', undefined)).toEqual({ units: 5000, reasoning: 'difficulty:hard' });
+  });
+
+  it('rejects an unknown difficulty', () => {
+    expect(parseChosenXp('legendary', undefined)).toHaveProperty('error');
+  });
+
+  it('accepts manual units inside the clamp and prefers them over difficulty', () => {
+    expect(parseChosenXp('epic', 1234)).toEqual({ units: 1234, reasoning: 'manual' });
+    expect(parseChosenXp(undefined, MIN_XP_UNITS)).toEqual({
+      units: MIN_XP_UNITS,
+      reasoning: 'manual',
+    });
+    expect(parseChosenXp(undefined, MAX_XP_UNITS)).toEqual({
+      units: MAX_XP_UNITS,
+      reasoning: 'manual',
+    });
+  });
+
+  it('rejects manual units above the cap, below the floor, fractional or as a string', () => {
+    for (const bad of [MAX_XP_UNITS + 1, MIN_XP_UNITS - 1, 1000.5, '1000', NaN]) {
+      expect(parseChosenXp(undefined, bad)).toHaveProperty('error');
+    }
   });
 });

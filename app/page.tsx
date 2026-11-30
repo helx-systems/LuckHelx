@@ -28,7 +28,15 @@ import XpProgressBar from '@/components/XpProgressBar';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
 import { calculateStreakFromDates } from '@/lib/streak';
-import { levelFromUnits } from '@/lib/xp';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_XP_UNITS,
+  type Difficulty,
+  isDifficulty,
+  levelFromUnits,
+  MAX_XP_UNITS,
+  MIN_XP_UNITS,
+} from '@/lib/xp';
 
 interface Task {
   id: string;
@@ -56,7 +64,15 @@ const CATEGORIES: { id: string; label: MessageKey }[] = [
 ];
 
 export default function Home() {
-  const { t, fmtXp, locale } = useI18n();
+  const { t, fmtXp, parseXp, locale } = useI18n();
+  // El XP elegido a mano se guarda como código ('manual', 'difficulty:hard') y se traduce acá.
+  const rationaleLabel = (rationale: string | null | undefined): string => {
+    if (!rationale) return t('dash.aiRationale');
+    if (rationale === 'manual') return t('dash.xpCustom');
+    const d = rationale.startsWith('difficulty:') ? rationale.slice('difficulty:'.length) : null;
+    if (d !== null) return isDifficulty(d) ? t(`diff.${d}`) : rationale;
+    return rationale;
+  };
   const categoryLabel = (id: string) => {
     const key = CATEGORIES.find((c) => c.id === id)?.label;
     return key ? t(key) : id;
@@ -69,6 +85,9 @@ export default function Home() {
   const [newDescription, setNewDescription] = useState('');
   const [newCategory, setNewCategory] = useState<string>('general');
   const [newRecurrence, setNewRecurrence] = useState<'none' | 'daily' | 'weekly'>('none');
+  // '' = el valor por defecto: DeepSeek si hay clave, si no la dificultad media (#34).
+  const [newXpMode, setNewXpMode] = useState<'' | 'auto' | Difficulty | 'custom'>('');
+  const [newCustomXp, setNewCustomXp] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [creating, setCreating] = useState(false);
   const [completingId, setCompletingId] = useState<string | null>(null);
@@ -146,6 +165,18 @@ export default function Home() {
 
   async function createTask() {
     if (!newTitle.trim()) return;
+    const xpMode = newXpMode || (hasDeepseekKey ? 'auto' : 'medium');
+    let chosenXp: { difficulty?: Difficulty; xpValueUnits?: number } = {};
+    if (xpMode === 'custom') {
+      const units = parseXp(newCustomXp);
+      if (units === null || units < MIN_XP_UNITS || units > MAX_XP_UNITS) {
+        showToast(t('dash.customXpInvalid'), 'error');
+        return;
+      }
+      chosenXp = { xpValueUnits: units };
+    } else if (xpMode !== 'auto') {
+      chosenXp = { difficulty: xpMode };
+    }
     soundFX.playClick();
     setCreating(true);
     try {
@@ -157,6 +188,7 @@ export default function Home() {
           description: newDescription,
           category: newCategory,
           recurrence: newRecurrence,
+          ...chosenXp,
         }),
       });
       const data = await res.json();
@@ -168,6 +200,7 @@ export default function Home() {
         setNewDescription('');
         setNewCategory('general');
         setNewRecurrence('none');
+        setNewCustomXp('');
         await loadDashboard();
       }
     } catch {
@@ -559,7 +592,7 @@ export default function Home() {
                     </span>
                     <span
                       className="ledger-value"
-                      title={task.ai_rationale ?? t('dash.aiRationale')}
+                      title={rationaleLabel(task.ai_rationale)}
                       style={{ cursor: task.ai_rationale ? 'help' : 'default' }}
                     >
                       +{task.xp_value == null ? '?' : fmtXp(task.xp_value)}
@@ -693,6 +726,43 @@ export default function Home() {
                         <option value="daily">{t('recur.daily')}</option>
                         <option value="weekly">{t('recur.weekly')}</option>
                       </select>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>XP:</span>
+                      <select
+                        aria-label={t('dash.xpModeAria')}
+                        value={newXpMode || (hasDeepseekKey ? 'auto' : 'medium')}
+                        onChange={(e) => setNewXpMode(e.target.value as typeof newXpMode)}
+                        style={{
+                          fontSize: '0.8rem',
+                          padding: '0.2rem 0.4rem',
+                          borderRadius: '3px',
+                          background: 'var(--bg-card)',
+                          color: 'var(--text-main)',
+                          border: '1px solid var(--border)',
+                        }}
+                      >
+                        {hasDeepseekKey && <option value="auto">{t('dash.xpAuto')}</option>}
+                        {DIFFICULTIES.map((d) => (
+                          <option key={d} value={d}>
+                            {t(`diff.${d}`)} · {fmtXp(DIFFICULTY_XP_UNITS[d])}
+                          </option>
+                        ))}
+                        <option value="custom">{t('dash.xpCustom')}</option>
+                      </select>
+                      {newXpMode === 'custom' && (
+                        <input
+                          aria-label={t('dash.customXpAria')}
+                          inputMode="decimal"
+                          value={newCustomXp}
+                          onChange={(e) => setNewCustomXp(e.target.value)}
+                          placeholder="5–100"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
+                          }}
+                          style={{ width: '4.5rem', fontSize: '0.8rem', padding: '0.2rem 0.4rem' }}
+                        />
+                      )}
                     </div>
                   </div>
                 </>

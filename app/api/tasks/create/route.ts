@@ -4,6 +4,7 @@ import { DeepSeekError } from '@/lib/deepseek';
 import { getDeepseekKey } from '@/lib/settings-store';
 import { evaluateAndCacheXp } from '@/lib/sync';
 import { insertTask } from '@/lib/tasks-store';
+import { normalizeDescription, parseChosenXp } from '@/lib/xp';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -17,16 +18,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'cuerpo de solicitud invalido' }, { status: 400 });
   }
 
-  const { title, description, category, recurrence, dueDate, priority, estimatedMinutes } =
-    body as {
-      title: unknown;
-      description: unknown;
-      category?: unknown;
-      recurrence?: unknown;
-      dueDate?: unknown;
-      priority?: unknown;
-      estimatedMinutes?: unknown;
-    };
+  const {
+    title,
+    description,
+    category,
+    recurrence,
+    dueDate,
+    priority,
+    estimatedMinutes,
+    difficulty,
+    xpValueUnits,
+  } = body as {
+    title: unknown;
+    description: unknown;
+    category?: unknown;
+    recurrence?: unknown;
+    dueDate?: unknown;
+    priority?: unknown;
+    estimatedMinutes?: unknown;
+    difficulty?: unknown;
+    xpValueUnits?: unknown;
+  };
   if (typeof title !== 'string' || title.trim().length === 0) {
     return NextResponse.json({ error: 'title invalido' }, { status: 400 });
   }
@@ -67,29 +79,50 @@ export async function POST(request: Request) {
     }
   }
 
-  const db = getDb();
-  const apiKey = getDeepseekKey(db);
-  if (!apiKey) {
-    return NextResponse.json({ error: 'configura tu clave de DeepSeek primero' }, { status: 400 });
+  const chosen = parseChosenXp(difficulty, xpValueUnits);
+  if (chosen && 'error' in chosen) {
+    return NextResponse.json({ error: chosen.error }, { status: 400 });
   }
 
+  const db = getDb();
+  const apiKey = getDeepseekKey(db);
   const taskInput = {
     title: title.trim(),
     description: typeof description === 'string' ? description : '',
   };
+  const baseRow = {
+    title: taskInput.title,
+    description: taskInput.description,
+    category: safeCategory,
+    recurrence: safeRecurrence,
+    priority: safePriority,
+    estimatedMinutes: safeEstimatedMinutes,
+    dueDate: safeDueDate,
+  };
+
+  // Sin elección y sin clave (p. ej. el Pomodoro offline), la tarea vale la dificultad media.
+  const offline = chosen ?? (apiKey ? null : parseChosenXp('medium', undefined));
+  if (offline && !('error' in offline)) {
+    const row = insertTask(db, {
+      ...baseRow,
+      descriptionNormalized: normalizeDescription(taskInput.description || taskInput.title),
+      aiRationale: offline.reasoning,
+      xpValue: offline.units,
+      xpReasoning: offline.reasoning,
+    });
+    return NextResponse.json({ task: row });
+  }
 
   try {
-    const { xpValue, xpReasoning, normalized } = await evaluateAndCacheXp(db, apiKey, taskInput);
+    const { xpValue, xpReasoning, normalized } = await evaluateAndCacheXp(
+      db,
+      apiKey as string,
+      taskInput
+    );
 
     const row = insertTask(db, {
-      title: taskInput.title,
-      description: taskInput.description,
+      ...baseRow,
       descriptionNormalized: normalized,
-      category: safeCategory,
-      recurrence: safeRecurrence,
-      priority: safePriority,
-      estimatedMinutes: safeEstimatedMinutes,
-      dueDate: safeDueDate,
       aiRationale: xpReasoning,
       xpValue,
       xpReasoning,

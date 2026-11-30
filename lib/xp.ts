@@ -88,3 +88,46 @@ export function levelFromUnits(units: number): number {
 export function normalizeDescription(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, ' ');
 }
+
+/** Dificultades de tarea sin DeepSeek (#34). Los valores caen dentro del clamp 5..100. */
+export const DIFFICULTIES = ['trivial', 'easy', 'medium', 'hard', 'epic'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export const DIFFICULTY_XP_UNITS: Record<Difficulty, number> = {
+  trivial: toXpUnits(5),
+  easy: toXpUnits(10),
+  medium: toXpUnits(25),
+  hard: toXpUnits(50),
+  epic: toXpUnits(100),
+};
+
+export function isDifficulty(value: unknown): value is Difficulty {
+  return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value);
+}
+
+/**
+ * XP elegido por el usuario en vez de DeepSeek. `null` = no eligió nada. El modo manual
+ * tiene el mismo techo que la dificultad más alta: más que eso imprimiría saldo.
+ * `reasoning` se guarda en la tarea y la UI lo traduce al mostrarlo.
+ */
+export function parseChosenXp(
+  difficulty: unknown,
+  xpValueUnits: unknown
+): { units: number; reasoning: string } | { error: string } | null {
+  if (xpValueUnits !== undefined && xpValueUnits !== null) {
+    if (
+      typeof xpValueUnits !== 'number' ||
+      !Number.isInteger(xpValueUnits) ||
+      xpValueUnits < MIN_XP_UNITS ||
+      xpValueUnits > MAX_XP_UNITS
+    ) {
+      return { error: 'xpValueUnits invalido: entero entre 500 y 10000' };
+    }
+    return { units: xpValueUnits, reasoning: 'manual' };
+  }
+  if (difficulty !== undefined && difficulty !== null) {
+    if (!isDifficulty(difficulty)) return { error: 'difficulty invalida' };
+    return { units: DIFFICULTY_XP_UNITS[difficulty], reasoning: `difficulty:${difficulty}` };
+  }
+  return null;
+}
