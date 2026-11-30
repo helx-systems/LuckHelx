@@ -1,10 +1,7 @@
 'use client';
 
-import {
-  CS2_WEAR_TIERS,
-  formatFloat,
-  getWearInfo,
-} from '@/lib/cs2-wear';
+import { CS2_WEAR_TIERS, formatFloat, getWearInfo } from '@/lib/cs2-wear';
+import { useI18n } from './I18nProvider';
 
 interface FloatBarProps {
   float: number | null | undefined;
@@ -19,6 +16,7 @@ export default function FloatBar({
   showLabels = false,
   compact = false,
 }: FloatBarProps) {
+  const { t } = useI18n();
   if (typeof float !== 'number' || Number.isNaN(float) || float < 0 || float > 1) {
     return null;
   }
@@ -36,7 +34,7 @@ export default function FloatBar({
         margin: compact ? '0.35rem 0' : '0.6rem 0',
       }}
       role="meter"
-      aria-label={`Desgaste ${wear.name}, float ${formatFloat(float, 4)}`}
+      aria-label={t('float.aria', { wear: wear.name, float: formatFloat(float, 4) })}
       aria-valuenow={float}
       aria-valuemin={0}
       aria-valuemax={1}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useI18n } from './I18nProvider';
 import { IconFlame } from './Icons';
 
 interface StreakBadgeProps {
@@ -8,6 +9,7 @@ interface StreakBadgeProps {
 }
 
 export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
+  const { t } = useI18n();
   const displayStreak = Number.isFinite(streak) && streak >= 0 ? Math.floor(streak) : 1;
 
   return (
@@ -21,15 +23,15 @@ export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
         color: 'var(--accent-xp)',
         padding: '0.35rem 0.85rem',
         borderRadius: '4px',
-        fontWeight: 700,
+        fontWeight: 600,
         fontSize: '0.9rem',
       }}
-      title="Días consecutivos activo completando tareas"
+      title={t('streak.title')}
     >
       <IconFlame size={15} />
       <span>
         <span className="mono-value">{displayStreak}</span>{' '}
-        {displayStreak === 1 ? 'día de racha' : 'días de racha'}
+        {displayStreak === 1 ? t('streak.dayOne') : t('streak.dayOther')}
       </span>
     </div>
   );

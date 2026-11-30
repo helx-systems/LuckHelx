@@ -150,7 +150,7 @@ describe('tierSegments', () => {
 });
 
 describe('tierAriaLabel', () => {
-  it('formatea con coma decimal', () => {
+  it('formats the decimal separator per language', () => {
     const labels = { common: 'Común', rare: 'Rara', epic: 'Épica', legendary: '★' };
     expect(
       tierAriaLabel(
@@ -160,9 +160,13 @@ describe('tierAriaLabel', () => {
           { rarity: 'epic', percent: 3.2 },
           { rarity: 'legendary', percent: 0.9 },
         ],
-        labels
+        labels,
+        'es'
       )
     ).toBe('Común 80%, Rara 16%, Épica 3,2%, ★ 0,9%');
+    expect(tierAriaLabel([{ rarity: 'epic', percent: 3.2 }], { ...labels, epic: 'Epic' })).toBe(
+      'Epic 3.2%'
+    );
   });
 });
 

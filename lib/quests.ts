@@ -1,7 +1,8 @@
 import { randomUUID } from 'crypto';
 import { localDayIndex, localDayKey } from './date';
 import type { Db } from './db';
-import { incrementXpBalance } from './settings-store';
+import { type MessageKey, translate } from './i18n';
+import { getLanguage, incrementXpBalance } from './settings-store';
 import { calculateStreakFromDates } from './streak';
 import { listTasks } from './tasks-store';
 import { XP_SCALE } from './xp';
@@ -22,6 +23,7 @@ export function listQuestsWithProgress(
   db: Db,
   dateIso: string = new Date().toISOString()
 ): QuestProgress[] {
+  const lang = getLanguage(db);
   const dateObj = new Date(dateIso);
   const dateKey = localDayKey(dateObj);
 
@@ -51,6 +53,7 @@ export function listQuestsWithProgress(
   const categories = ['trabajo', 'estudio', 'salud', 'personal'];
   const dayNum = today.getUTCDate();
   const targetCategory = categories[dayNum % categories.length];
+  const categoryName = translate(lang, `cat.${targetCategory}` as MessageKey);
   const todayCategoryCount = todayTasks.filter(
     (t) => (t.category ?? 'general').toLowerCase() === targetCategory
   ).length;
@@ -59,8 +62,8 @@ export function listQuestsWithProgress(
     {
       id: `daily_tasks_${dateKey}`,
       type: 'daily' as const,
-      title: 'Trilogía del Día',
-      description: 'Completa al menos 3 tareas hoy',
+      title: translate(lang, 'quests.daily1.title'),
+      description: translate(lang, 'quests.daily1.desc'),
       target: 3,
       current: todayCompletedCount,
       bonusXpUnits: 25 * XP_SCALE,
@@ -68,8 +71,8 @@ export function listQuestsWithProgress(
     {
       id: `daily_cat_${targetCategory}_${dateKey}`,
       type: 'daily' as const,
-      title: `Especialista en ${targetCategory.charAt(0).toUpperCase() + targetCategory.slice(1)}`,
-      description: `Completa 1 tarea de categoría "${targetCategory}" hoy`,
+      title: translate(lang, 'quests.cat.title', { category: categoryName }),
+      description: translate(lang, 'quests.cat.desc', { category: categoryName }),
       target: 1,
       current: todayCategoryCount,
       bonusXpUnits: 35 * XP_SCALE,
@@ -77,8 +80,8 @@ export function listQuestsWithProgress(
     {
       id: `daily_xp_${dateKey}`,
       type: 'daily' as const,
-      title: 'Impulso de Experiencia',
-      description: 'Gana 50 XP en tareas hoy',
+      title: translate(lang, 'quests.xp.title'),
+      description: translate(lang, 'quests.xp.desc'),
       target: 50,
       current: todayNaturalXp,
       bonusXpUnits: 40 * XP_SCALE,
@@ -86,8 +89,8 @@ export function listQuestsWithProgress(
     {
       id: `weekly_streak_${weekKey}`,
       type: 'weekly' as const,
-      title: 'Hábito Semanal de Acero',
-      description: 'Mantén una racha de al menos 5 días esta semana',
+      title: translate(lang, 'quests.weekly.title'),
+      description: translate(lang, 'quests.weekly.desc'),
       target: 5,
       current: streak,
       bonusXpUnits: 150 * XP_SCALE,

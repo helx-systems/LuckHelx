@@ -384,7 +384,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -516,7 +516,7 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -592,7 +592,7 @@ h1, h2, h3, h4 {
 
 .brand-title {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 600;
   font-family: var(--font-heading);
   white-space: nowrap;
   color: var(--text-main);
@@ -615,7 +615,7 @@ h1, h2, h3, h4 {
   padding: 0.35rem 0.75rem;
   border-radius: 6px;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
@@ -663,7 +663,7 @@ h1, h2, h3, h4 {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -912,8 +912,7 @@ input::placeholder, textarea::placeholder {
 .toast-item {
   pointer-events: auto;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent-primary);
+  border: 1px solid var(--text-dim);
   border-radius: 4px;
   padding: 1rem 1.25rem;
   color: var(--text-main);
@@ -925,16 +924,37 @@ input::placeholder, textarea::placeholder {
 }
 
 .toast-item.success {
-  border-left-color: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 
 .toast-item.error {
-  border-left-color: #b3452f;
+  border-color: var(--error);
 }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastInTop {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Móvil: arriba, para no tapar la barra inferior */
+@media (max-width: 640px) {
+  .toast-container {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .toast-item {
+    animation-name: toastInTop;
+  }
 }
 
 /* ---- Modals ---- */
@@ -1139,7 +1159,7 @@ dialog.modal-backdrop::backdrop {
 .ledger-gutter {
   font-family: var(--font-mono);
   color: var(--accent-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Folio-style date/id column — mono, letter-spaced, deliberately quiet */
@@ -1202,7 +1222,7 @@ dialog.modal-backdrop::backdrop {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 1.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
   border-bottom: 3px double var(--accent-xp);
   padding-bottom: 0.15rem;
@@ -1542,7 +1562,7 @@ dialog.modal-backdrop::backdrop {
   margin: 0;
   font-family: var(--font-heading);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
   display: flex;
   align-items: center;
@@ -1557,9 +1577,7 @@ dialog.modal-backdrop::backdrop {
   background: color-mix(in srgb, var(--accent-xp) 12%, transparent);
   color: var(--accent-xp);
   border: 1px solid color-mix(in srgb, var(--accent-xp) 25%, transparent);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
 }
 
 .battle-subtitle {
@@ -1579,9 +1597,10 @@ dialog.modal-backdrop::backdrop {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 4px;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+  /* error puro sobre su tinte 12% da 4,29:1 en claro; 70% error + 30% texto da >= 6:1 */
+  color: color-mix(in srgb, var(--error) 70%, var(--text-main));
   font-size: 0.85rem;
 }
 
@@ -1613,7 +1632,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-combatant-card.is-loser {
-  border-color: rgba(239, 68, 68, 0.4);
+  border-color: color-mix(in srgb, var(--error) 40%, transparent);
   opacity: 0.8;
 }
 
@@ -1667,7 +1686,7 @@ dialog.modal-backdrop::backdrop {
 .battle-combatant-value {
   font-family: var(--font-mono);
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -1854,7 +1873,7 @@ dialog.modal-backdrop::backdrop {
   border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
@@ -1868,24 +1887,20 @@ dialog.modal-backdrop::backdrop {
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 1.25rem;
-  border-left: 4px solid var(--border);
 }
 
 .battle-verdict-card.player {
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
-  border-left-color: var(--accent-primary);
+  border-color: var(--accent-primary);
   background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-card));
 }
 
 .battle-verdict-card.bot {
-  border-color: rgba(239, 68, 68, 0.35);
-  border-left-color: #ef4444;
-  background: rgba(239, 68, 68, 0.06);
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, transparent);
 }
 
 .battle-verdict-card.tie {
-  border-color: var(--border);
-  border-left-color: var(--accent-xp);
+  border-color: var(--accent-xp);
   background: color-mix(in srgb, var(--accent-xp) 6%, var(--bg-card));
 }
 
@@ -1899,7 +1914,7 @@ dialog.modal-backdrop::backdrop {
   margin: 0;
   font-family: var(--font-heading);
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
 }
 
@@ -1985,7 +2000,7 @@ dialog.modal-backdrop::backdrop {
   border: 1px solid var(--border);
   font-size: 0.78rem;
   color: var(--text-muted);
-  font-style: italic;
+  border-left: 2px solid var(--divider-dash);
 }
 
 .battle-cost-summary {
@@ -2008,7 +2023,7 @@ dialog.modal-backdrop::backdrop {
 .battle-cost-val {
   font-family: var(--font-mono);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-xp);
 }
 
@@ -2017,13 +2032,180 @@ dialog.modal-backdrop::backdrop {
 }
 
 .battle-cost-val.unaffordable {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .battle-actions {
   display: flex;
   gap: 0.75rem;
   justify-content: flex-end;
+  /* Pegado al borde inferior del cuerpo con scroll: la accion principal no se esconde. */
+  position: sticky;
+  bottom: -1.25rem;
+  margin: 1rem -1.25rem -1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  z-index: 1;
+}
+
+/* Multi-round Battle Extensions (#11) */
+.rounds-selector-group {
+  margin-bottom: 1.25rem;
+}
+
+.rounds-btn-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.rounds-btn {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rounds-btn:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.rounds-btn[aria-pressed="true"],
+.rounds-btn.is-active {
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-card));
+  color: var(--accent-primary);
+}
+
+.battle-round-marker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 0.75rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-card) 80%, var(--bg));
+  border: 1px solid var(--border);
+}
+
+.battle-round-badge {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.battle-running-totals {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.battle-total-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.battle-total-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.battle-total-value {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent-xp);
+}
+
+.battle-results-loot {
+  margin-top: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.battle-results-title {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.battle-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.battle-result-item-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.battle-result-item-img {
+  width: 40px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.battle-result-item-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.battle-result-item-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battle-result-item-val {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-xp);
+}
+
+@media (max-width: 480px) {
+  /* Dos columnas en 360 px cortan la insignia de grado ("GRADO MIL..."). */
+  .battle-items-grid {
+    grid-template-columns: 1fr;
+  }
+  .battle-round-marker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .battle-running-totals {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
 }
 
 /* ---- Inventario ---- */
@@ -2060,8 +2242,7 @@ dialog.modal-backdrop::backdrop {
 }
 
 .inventory-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  border-color: var(--border-hover);
 }
 
 .inventory-card:active {
@@ -2213,9 +2394,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   }
   /* Se recorta la etiqueta en vez de desbordar la barra si no entra a 360 px. */
   .mobile-nav-item {
-    flex: 1 1 auto;
+    /* Cinco columnas iguales: con flex auto, "Recompensas" empujaba a "Estado" fuera de la barra. */
+    flex: 1 1 0;
     min-width: 0;
-    padding: 0.4rem 0.1rem;
+    padding: 0.4rem 0;
+    font-size: 0.65rem;
   }
   .mobile-nav-item .nav-label {
     max-width: 100%;
@@ -2446,7 +2629,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-size: 0.85rem;
 }
 .upg-value {
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-mono);
   display: inline-flex;
   align-items: center;
@@ -2539,7 +2722,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   position: absolute;
   right: 0.6rem;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
   pointer-events: none;
 }
@@ -2641,7 +2824,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .upg-price {
   display: inline-flex;

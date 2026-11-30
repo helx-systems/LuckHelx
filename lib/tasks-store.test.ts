@@ -83,6 +83,20 @@ describe('tasks-store', () => {
     expect(findCachedXp(db, 'algo distinto')).toBeNull();
   });
 
+  it('does not reuse XP the user chose by hand as a DeepSeek cache hit', () => {
+    const db = createTestDb();
+    for (const xpReasoning of ['manual', 'difficulty:epic']) {
+      insertTask(db, {
+        title: 'lavar platos',
+        description: '',
+        descriptionNormalized: 'lavar platos',
+        xpValue: 10000,
+        xpReasoning,
+      });
+    }
+    expect(findCachedXp(db, 'lavar platos')).toBeNull();
+  });
+
   it('completing a task credits it and awards its xp exactly once', () => {
     const db = createTestDb();
     const task = insertTask(db, {

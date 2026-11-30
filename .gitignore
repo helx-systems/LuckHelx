@@ -41,6 +41,8 @@ csgo/*
 !csgo/seed-dates.test.ts
 !csgo/seed-skin-prices.js
 !csgo/seed-to-db.js
+!csgo/seed-market-prices.js
+!csgo/seed-market-prices.test.ts
 
 # Skills locales de agentes (QA, etc.). Herramienta de desarrollo, no se publica.
 .claude/skills/

@@ -9,7 +9,9 @@ import ChestReel from '@/components/ChestReel';
 import CollectionsModal from '@/components/CollectionsModal';
 import Confetti from '@/components/Confetti';
 import ConfirmModal from '@/components/ConfirmModal';
+import FloatBar from '@/components/FloatBar';
 import Header from '@/components/Header';
+import { useI18n } from '@/components/I18nProvider';
 import {
   IconChest,
   IconClose,
@@ -25,7 +27,6 @@ import {
 } from '@/components/Icons';
 import MobileNav from '@/components/MobileNav';
 import MultiChestReel from '@/components/MultiChestReel';
-import FloatBar from '@/components/FloatBar';
 import SkinGradeBadge from '@/components/SkinGradeBadge';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
@@ -44,8 +45,9 @@ import { getCs2Grade } from '@/lib/cs2-grade';
 import { chestTierOdds, type Rarity, type TierOdds } from '@/lib/rewards';
 import { effectiveKeyCostUnits } from '@/lib/settings-store';
 import { soundFX } from '@/lib/sound';
+import { shouldElementBeInert } from '@/lib/stage-inert';
 import { calculateStreakFromDates } from '@/lib/streak';
-import { formatXp, parseXpInput, XP_SCALE } from '@/lib/xp';
+import { XP_SCALE } from '@/lib/xp';
 
 interface Reward {
   id: string;
@@ -63,6 +65,7 @@ interface Reward {
 type ChestReward = Reward & GridChest;
 
 export default function RewardsPage() {
+  const { t, fmtXp, parseXp } = useI18n();
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [xpBalance, setXpBalance] = useState<number>(0);
   const [streak, setStreak] = useState(1);
@@ -160,11 +163,11 @@ export default function RewardsPage() {
         );
       }
     } catch {
-      setError('No se pudieron cargar tus recompensas. Reintentá más tarde.');
+      setError(t('rw.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadRewards();
@@ -203,34 +206,59 @@ export default function RewardsPage() {
 
   // Mientras el escenario esta abierto, el foco entra a el y el resto de la pagina queda
   // inert (sin Tab ni lector). El escenario nunca se marca: su region aria-live tiene que
-  // seguir anunciando el premio. Los toasts tampoco: sus avisos tienen que oirse. Al cerrar se
-  // quita inert y recien ahi el foco vuelve a la tarjeta: un elemento inert no lo recibe.
+  // seguir anunciando el premio. Los toasts tampoco: sus avisos tienen que oirse. Nodos con
+  // role="alert" tampoco van inert. Al cerrar se quita inert y recien ahi el foco vuelve
+  // a la tarjeta: un elemento inert no lo recibe.
   const stageOpen = !!opening;
   useEffect(() => {
     const stage = stageRef.current;
     if (!stageOpen || !stage) return;
     const main = stage.parentElement;
-    const others = [
-      ...Array.from(main?.children ?? []),
-      ...Array.from(main?.parentElement?.children ?? []),
-    ].filter(
-      (el): el is HTMLElement =>
-        el instanceof HTMLElement &&
-        el !== stage &&
-        el !== main &&
-        !el.classList.contains('toast-container')
-    );
-    for (const el of others) el.toggleAttribute('inert', true);
+    const parent = main?.parentElement;
+
+    const inertElements = new Set<HTMLElement>();
+
+    const applyInert = () => {
+      const candidates = [
+        ...Array.from(main?.children ?? []),
+        ...Array.from(parent?.children ?? []),
+      ];
+      for (const el of candidates) {
+        if (el instanceof HTMLElement && shouldElementBeInert(el, stage, main)) {
+          if (!el.hasAttribute('inert')) {
+            el.toggleAttribute('inert', true);
+            inertElements.add(el);
+          }
+        }
+      }
+    };
+
+    applyInert();
     stage.focus();
+
+    const observer = new MutationObserver(() => {
+      applyInert();
+    });
+    if (main) observer.observe(main, { childList: true });
+    if (parent) observer.observe(parent, { childList: true });
+
     return () => {
-      for (const el of others) el.toggleAttribute('inert', false);
+      observer.disconnect();
+      for (const el of inertElements) {
+        el.toggleAttribute('inert', false);
+      }
       openerRef.current?.focus();
     };
     // Solo al abrir y al cerrar: cambiar de caja a mitad de apertura no pasa.
   }, [stageOpen]);
 
+  // Quien abrió la edición: al cancelar, el formulario puede ocultarse (Cofres, Colección) y
+  // el foco no puede quedar en un botón que desapareció.
+  const editTriggerRef = React.useRef<HTMLElement | null>(null);
+
   function startEditReward(r: Reward) {
     soundFX.playClick();
+    editTriggerRef.current = document.activeElement as HTMLElement | null;
     setEditingReward(r);
     setName(r.name);
     setXpCost(String(r.xp_cost / XP_SCALE));
@@ -245,14 +273,22 @@ export default function RewardsPage() {
     setXpCost('10');
     setType('shop');
     setRarity('common');
+    const trigger = editTriggerRef.current;
+    editTriggerRef.current = null;
+    // Tras el render que oculta el formulario. Si el disparador ya no está (el detalle de la
+    // caja se cerró), va a la pestaña activa.
+    requestAnimationFrame(() => {
+      if (trigger?.isConnected) trigger.focus();
+      else document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    });
   }
 
   async function saveReward() {
     if (!name.trim()) return;
 
-    const xpCostUnits = parseXpInput(xpCost);
+    const xpCostUnits = parseXp(xpCost);
     if (xpCostUnits === null || xpCostUnits <= 0) {
-      showToast('El costo tiene que ser un número mayor que cero', 'error');
+      showToast(t('rw.costInvalid'), 'error');
       return;
     }
 
@@ -274,7 +310,7 @@ export default function RewardsPage() {
         if (data.error) {
           showToast(data.error, 'error');
         } else {
-          showToast('Recompensa actualizada', 'success');
+          showToast(t('rw.updated'), 'success');
           cancelEdit();
           await loadRewards();
         }
@@ -293,13 +329,13 @@ export default function RewardsPage() {
         if (data.error) {
           showToast(data.error, 'error');
         } else {
-          showToast('Recompensa creada exitosamente', 'success');
+          showToast(t('rw.created'), 'success');
           setName('');
           await loadRewards();
         }
       }
     } catch {
-      showToast('Error al guardar recompensa', 'error');
+      showToast(t('rw.saveFail'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -314,14 +350,14 @@ export default function RewardsPage() {
       if (data.error) {
         showToast(data.error, 'error');
       } else if (data.ok) {
-        showToast('Recompensa borrada', 'success');
+        showToast(t('rw.deleted'), 'success');
         if (editingReward?.id === rewardId) {
           cancelEdit();
         }
         await loadRewards();
       }
     } catch {
-      showToast('Error al borrar la recompensa', 'error');
+      showToast(t('rw.deleteFail'), 'error');
     }
   }
 
@@ -347,11 +383,10 @@ export default function RewardsPage() {
       }
 
       if (!res.ok) {
-        showToast(data?.error ?? 'No se pudo canjear la recompensa', 'error');
+        showToast(data?.error ?? t('rw.redeemFail'), 'error');
         return;
       }
       if (reward.type === 'chest' && data.redeemed?.id) {
-        openerRef.current = document.activeElement as HTMLElement | null;
         setRevealed(false);
         // Sin animacion cuando el sistema la desaconseja: el giro es decoracion y el
         // canje ya ocurrio en el servidor, saltearlo no cambia el premio.
@@ -379,10 +414,10 @@ export default function RewardsPage() {
       soundFX.playTaskComplete();
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 3500);
-      showToast(`Canjeaste: ${data.redeemed.name}`, 'success');
+      showToast(t('rw.redeemed', { name: data.redeemed.name }), 'success');
       await loadRewards();
     } catch {
-      showToast('Error al canjear recompensa', 'error');
+      showToast(t('rw.redeemError'), 'error');
     } finally {
       setRedeemingId(null);
     }
@@ -400,7 +435,7 @@ export default function RewardsPage() {
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        showToast(data.error ?? 'Error en apertura múltiple', 'error');
+        showToast(data.error ?? t('rw.batchFail'), 'error');
         return;
       }
       const result = {
@@ -422,7 +457,7 @@ export default function RewardsPage() {
       }
       await loadRewards();
     } catch {
-      showToast('Error en apertura múltiple', 'error');
+      showToast(t('rw.batchFail'), 'error');
     } finally {
       setBatchOpeningId(null);
     }
@@ -542,7 +577,7 @@ export default function RewardsPage() {
       {
         search: chestSearch,
         // Un filtro que no parsea no filtra: escribir "0," a medias no puede vaciar la lista.
-        maxUnits: parseXpInput(chestMaxXp),
+        maxUnits: parseXp(chestMaxXp),
         rareOnly: chestRareOnly,
         section: chestSection,
         sort: chestOrder,
@@ -552,7 +587,8 @@ export default function RewardsPage() {
     )
   );
   const visibleChestRewards = filteredChestRewards.slice(0, chestVisible);
-  const activeSectionTitle = chestSections.find((s) => s.id === chestSection)?.title;
+  const activeSectionKey = chestSections.find((s) => s.id === chestSection)?.titleKey;
+  const activeSectionTitle = activeSectionKey ? t(activeSectionKey) : undefined;
   const detailChest = detailChestId ? chestById.get(detailChestId) : undefined;
   const chestBusy = !!opening || !!redeemingId || !!batchOpeningId;
   const wonGrade = opening ? getCs2Grade(opening.item) : null;
@@ -568,6 +604,7 @@ export default function RewardsPage() {
         itemCount={oddsByChest.counts.get(r.id) ?? 0}
         onOpen={() => {
           soundFX.playClick();
+          openerRef.current = document.activeElement as HTMLElement | null;
           setDetailChestId(r.id);
         }}
       />
@@ -588,15 +625,23 @@ export default function RewardsPage() {
 
       <ConfirmModal
         isOpen={!!confirmRedeemReward}
-        title={confirmRedeemReward?.type === 'chest' ? 'Abrir cofre' : 'Canjear recompensa'}
-        message={`¿Estás seguro de gastar ${formatXp(
-          confirmRedeemReward
-            ? confirmRedeemReward.xp_cost + effectiveKeyCostUnits(confirmRedeemReward, keyCost)
-            : 0
-        )} XP para ${
-          confirmRedeemReward?.type === 'chest' ? 'abrir el cofre' : 'canjear'
-        } "${confirmRedeemReward?.name}"?`}
-        confirmText="Confirmar gasto"
+        title={
+          confirmRedeemReward?.type === 'chest'
+            ? t('rw.confirmOpenTitle')
+            : t('rw.confirmRedeemTitle')
+        }
+        message={t(
+          confirmRedeemReward?.type === 'chest' ? 'rw.confirmOpenMsg' : 'rw.confirmRedeemMsg',
+          {
+            xp: fmtXp(
+              confirmRedeemReward
+                ? confirmRedeemReward.xp_cost + effectiveKeyCostUnits(confirmRedeemReward, keyCost)
+                : 0
+            ),
+            name: confirmRedeemReward?.name ?? '',
+          }
+        )}
+        confirmText={t('rw.confirmSpend')}
         onConfirm={() => confirmRedeemReward && executeRedeem(confirmRedeemReward)}
         onCancel={() => {
           soundFX.playClick();
@@ -606,10 +651,10 @@ export default function RewardsPage() {
 
       <ConfirmModal
         isOpen={!!deletingReward}
-        title="¿Borrar esta recompensa?"
-        message={`¿Estás seguro de borrar "${deletingReward?.name}"?`}
-        confirmText="Borrar"
-        cancelText="Cancelar"
+        title={t('rw.deleteTitle')}
+        message={t('rw.deleteMsg', { name: deletingReward?.name ?? '' })}
+        confirmText={t('detail.delete')}
+        cancelText={t('common.cancel')}
         onConfirm={() => deletingReward && executeDeleteReward(deletingReward.id)}
         onCancel={() => setDeletingReward(null)}
       />
@@ -636,24 +681,24 @@ export default function RewardsPage() {
           <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconDashboard size={16} /> Dashboard
           </a>
-          <button className="nav-link nav-page active" aria-label="Recompensas">
-            <IconGift size={16} /> Recompensas
+          <button className="nav-link nav-page active" aria-label={t('nav.rewards')}>
+            <IconGift size={16} /> {t('nav.rewards')}
           </button>
           <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconChest size={16} /> Inventario
+            <IconChest size={16} /> {t('nav.inventory')}
           </a>
           <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconUpgrade size={16} /> Upgrade
           </a>
           <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconLedger size={16} /> Estado de cuenta
+            <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
 
         <div style={{ marginBottom: '1.2rem' }}>
-          <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Recompensas</h1>
+          <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('nav.rewards')}</h1>
           <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
-            Cajas de CS2 y recompensas canjeables con tu XP acumulado.
+            {t('rw.intro')}
           </p>
         </div>
 
@@ -667,7 +712,7 @@ export default function RewardsPage() {
             className="reel-stage"
             role="dialog"
             aria-modal="true"
-            aria-label={`Abriendo ${opening.chestName}`}
+            aria-label={t('rw.opening', { name: opening.chestName })}
             onClick={() => (revealed ? closeOpening() : setSkipSpin(true))}
           >
             <div className="reel-stage-inner" onClick={(e) => e.stopPropagation()}>
@@ -680,7 +725,7 @@ export default function RewardsPage() {
                 aria-atomic="true"
               >
                 {revealed && wonGrade
-                  ? `Obtuviste ${opening.item.name}, grado ${wonGrade.nameEs}`
+                  ? t('rw.won', { item: opening.item.name, grade: wonGrade.name })
                   : ''}
               </p>
               <div className="reel-stage-case">{opening.chestName}</div>
@@ -746,20 +791,24 @@ export default function RewardsPage() {
                       // biome-ignore lint/a11y/noAutofocus: el boton aparece al revelar el premio dentro del modal; llevarle el foco es el manejo de foco del dialogo, no un salto inesperado.
                       autoFocus
                     >
-                      Continuar
+                      {t('rw.continue')}
                     </button>
                   </>
                 )}
               </div>
 
-              {!revealed && <div className="reel-stage-hint">Escape o click para saltar</div>}
+              {!revealed && <div className="reel-stage-hint">{t('reel.skipHintClick')}</div>}
             </div>
           </div>
         )}
 
-        <div className="grid">
+        {/* El formulario es de la Tienda; Editar desde Cofres o Coleccion lo muestra mientras dura la edicion. */}
+        <div
+          className="grid"
+          style={activeTab === 'shop' || editingReward ? undefined : { gridTemplateColumns: '1fr' }}
+        >
           {/* Form Sidebar */}
-          <aside>
+          <aside hidden={activeTab !== 'shop' && !editingReward}>
             <section className="card">
               <h2
                 className="card-title"
@@ -770,20 +819,20 @@ export default function RewardsPage() {
                 ) : (
                   <IconPlus size={16} color="var(--accent-primary)" />
                 )}
-                {editingReward ? 'Editar recompensa' : 'Nueva recompensa'}
+                {editingReward ? t('rw.editReward') : t('rw.newReward')}
               </h2>
               <div className="form-group">
-                <label htmlFor="reward-name">Nombre</label>
+                <label htmlFor="reward-name">{t('rw.name')}</label>
                 <input
                   id="reward-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. 1 hora de videojuego"
+                  placeholder={t('rw.namePlaceholder')}
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="reward-cost">Costo en XP</label>
+                <label htmlFor="reward-cost">{t('rw.costXp')}</label>
                 <input
                   id="reward-cost"
                   type="number"
@@ -795,31 +844,31 @@ export default function RewardsPage() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="reward-type">Categoría</label>
+                <label htmlFor="reward-type">{t('rw.category')}</label>
                 <select
                   id="reward-type"
                   value={type}
                   onChange={(e) => setType(e.target.value as 'shop' | 'chest' | 'chest_item')}
                   disabled={!!editingReward}
                 >
-                  <option value="shop">Tienda (canje directo)</option>
-                  <option value="chest">Cofre misterioso</option>
-                  <option value="chest_item">Objeto de cofre (premio)</option>
+                  <option value="shop">{t('rw.typeShop')}</option>
+                  <option value="chest">{t('rw.typeChest')}</option>
+                  <option value="chest_item">{t('rw.typeItem')}</option>
                 </select>
               </div>
 
               {(type === 'chest_item' || editingReward?.type === 'chest_item') && (
                 <div className="form-group">
-                  <label htmlFor="reward-rarity">Rareza del premio</label>
+                  <label htmlFor="reward-rarity">{t('rw.rarityLabel')}</label>
                   <select
                     id="reward-rarity"
                     value={rarity}
                     onChange={(e) => setRarity(e.target.value)}
                   >
-                    <option value="common">Común</option>
-                    <option value="rare">Raro</option>
-                    <option value="epic">Épico</option>
-                    <option value="legendary">Legendario</option>
+                    <option value="common">{t('rarityOpt.common')}</option>
+                    <option value="rare">{t('rarityOpt.rare')}</option>
+                    <option value="epic">{t('rarityOpt.epic')}</option>
+                    <option value="legendary">{t('rarityOpt.legendary')}</option>
                   </select>
                 </div>
               )}
@@ -838,7 +887,7 @@ export default function RewardsPage() {
                   disabled={submitting || !name.trim()}
                   style={{ width: '100%' }}
                 >
-                  {submitting ? '...' : editingReward ? 'Guardar cambios' : 'Guardar Recompensa'}
+                  {submitting ? '...' : editingReward ? t('rw.saveChanges') : t('rw.saveReward')}
                 </button>
                 {editingReward && (
                   <button
@@ -846,7 +895,7 @@ export default function RewardsPage() {
                     onClick={cancelEdit}
                     style={{ width: '100%' }}
                   >
-                    Cancelar edición
+                    {t('rw.cancelEdit')}
                   </button>
                 )}
               </div>
@@ -867,7 +916,7 @@ export default function RewardsPage() {
                   setActiveTab('shop');
                 }}
               >
-                Tienda ({shopRewards.length})
+                {t('rw.tabShop', { n: shopRewards.length })}
               </button>
               <button
                 type="button"
@@ -879,7 +928,7 @@ export default function RewardsPage() {
                   setActiveTab('chests');
                 }}
               >
-                Cofres ({chestRewards.length})
+                {t('rw.tabChests', { n: chestRewards.length })}
               </button>
               <button
                 type="button"
@@ -891,7 +940,7 @@ export default function RewardsPage() {
                   setActiveTab('catalog');
                 }}
               >
-                Colección ({catalogItems.length})
+                {t('rw.tabCatalog', { n: catalogItems.length })}
               </button>
             </div>
 
@@ -899,9 +948,9 @@ export default function RewardsPage() {
             {activeTab === 'shop' && (
               <section className="ledger-sheet">
                 <div className="ledger-head" style={{ gridTemplateColumns: '1fr 6rem 11.5rem' }}>
-                  <span>Concepto</span>
-                  <span style={{ textAlign: 'right' }}>Costo</span>
-                  <span style={{ textAlign: 'right' }}>Acción</span>
+                  <span>{t('rw.colConcept')}</span>
+                  <span style={{ textAlign: 'right' }}>{t('rw.colCost')}</span>
+                  <span style={{ textAlign: 'right' }}>{t('rw.colAction')}</span>
                 </div>
 
                 {loading ? (
@@ -941,7 +990,7 @@ export default function RewardsPage() {
                         margin: 0,
                       }}
                     >
-                      No hay objetos en la tienda aún. Crea uno con el formulario Nueva recompensa.
+                      {t('rw.shopEmpty')}
                     </p>
                   </>
                 ) : (
@@ -955,7 +1004,7 @@ export default function RewardsPage() {
                           style={{ gridTemplateColumns: '1fr 6rem 11.5rem' }}
                         >
                           <span style={{ fontWeight: 500, fontSize: '0.98rem' }}>{r.name}</span>
-                          <span className="ledger-value">{formatXp(r.xp_cost)} XP</span>
+                          <span className="ledger-value">{fmtXp(r.xp_cost)} XP</span>
                           <div
                             style={{
                               display: 'flex',
@@ -968,11 +1017,12 @@ export default function RewardsPage() {
                               className="btn-action"
                               onClick={() => {
                                 soundFX.playClick();
+                                openerRef.current = document.activeElement as HTMLElement | null;
                                 setConfirmRedeemReward(r);
                               }}
                               disabled={!canAfford}
                             >
-                              {canAfford ? 'Canjear' : 'XP insuficiente'}
+                              {canAfford ? t('rw.redeem') : t('rw.notEnoughXp')}
                             </button>
                             <button
                               className="btn-action"
@@ -982,8 +1032,8 @@ export default function RewardsPage() {
                                 alignItems: 'center',
                               }}
                               onClick={() => startEditReward(r)}
-                              aria-label="Editar recompensa"
-                              title="Editar recompensa"
+                              aria-label={t('rw.editAria')}
+                              title={t('rw.editAria')}
                             >
                               <IconEdit size={15} />
                             </button>
@@ -998,8 +1048,8 @@ export default function RewardsPage() {
                                 soundFX.playClick();
                                 setDeletingReward(r);
                               }}
-                              aria-label="Borrar recompensa"
-                              title="Borrar recompensa"
+                              aria-label={t('rw.deleteAria')}
+                              title={t('rw.deleteAria')}
                             >
                               <IconTrash size={15} />
                             </button>
@@ -1022,7 +1072,7 @@ export default function RewardsPage() {
                       checked={fastOpen}
                       onChange={(e) => setFastOpen(e.target.checked)}
                     />
-                    <IconLightning size={13} /> Apertura rápida
+                    <IconLightning size={13} /> {t('rw.fastOpen')}
                   </label>
                   <button
                     type="button"
@@ -1032,7 +1082,7 @@ export default function RewardsPage() {
                       setShowCollections(true);
                     }}
                   >
-                    <IconLedger size={13} aria-hidden="true" /> Ver Álbum
+                    <IconLedger size={13} aria-hidden="true" /> {t('rw.album')}
                   </button>
                   <button
                     type="button"
@@ -1044,16 +1094,16 @@ export default function RewardsPage() {
                       }
                     }}
                   >
-                    <IconSwords size={13} aria-hidden="true" /> Batalla 1v1
+                    <IconSwords size={13} aria-hidden="true" /> {t('rw.battle')}
                   </button>
                 </div>
 
                 {loading ? (
-                  <ul className="chest-grid" aria-label="Cargando cofres">
+                  <ul className="chest-grid" aria-label={t('rw.chestsLoading')}>
                     <ChestCardSkeleton count={8} />
                   </ul>
                 ) : chestRewards.length === 0 ? (
-                  <p className="chest-empty">No hay cofres disponibles.</p>
+                  <p className="chest-empty">{t('rw.chestsEmpty')}</p>
                 ) : (
                   <>
                     {/* Atajos fijos: un filtro en "Todas" no los oculta, solo la búsqueda escrita los pliega. */}
@@ -1066,7 +1116,7 @@ export default function RewardsPage() {
                         >
                           <div className="chest-section-head">
                             <h3 id={`chest-sec-${s.id}`} className="chest-section-title">
-                              {s.title}
+                              {t(s.titleKey)}
                             </h3>
                             <button
                               type="button"
@@ -1077,7 +1127,7 @@ export default function RewardsPage() {
                                 allChestsRef.current?.scrollIntoView({ block: 'start' });
                               }}
                             >
-                              Ver todas ({s.total})
+                              {t('rw.viewAll', { n: s.total })}
                             </button>
                           </div>
                           <ul className="chest-grid">
@@ -1093,25 +1143,28 @@ export default function RewardsPage() {
                     >
                       <div className="chest-section-head">
                         <h3 id="chest-sec-all" className="chest-section-title">
-                          Todas
+                          {t('rw.all')}
                         </h3>
                         <span className="chest-section-count">
-                          {filteredChestRewards.length} de {chestRewards.length}
+                          {t('rw.countOf', {
+                            n: filteredChestRewards.length,
+                            total: chestRewards.length,
+                          })}
                         </span>
                       </div>
                       <div className="chest-filters">
                         <input
                           type="search"
-                          aria-label="Buscar caja"
-                          placeholder="Buscar caja..."
+                          aria-label={t('rw.searchCase')}
+                          placeholder={t('rw.search')}
                           value={chestSearch}
                           onChange={(e) => setChestSearch(e.target.value)}
                           className="chest-filter-search"
                         />
                         <input
                           type="number"
-                          aria-label="XP máximo para abrir"
-                          placeholder="XP máx"
+                          aria-label={t('rw.maxXpAria')}
+                          placeholder={t('rw.maxXp')}
                           min="0"
                           step="0.01"
                           value={chestMaxXp}
@@ -1124,23 +1177,23 @@ export default function RewardsPage() {
                             checked={chestRareOnly}
                             onChange={(e) => setChestRareOnly(e.target.checked)}
                           />
-                          Con cuchillo o guante
+                          {t('rw.rareOnly')}
                         </label>
                         <select
-                          aria-label="Ordenar cajas"
+                          aria-label={t('rw.sortAria')}
                           value={chestOrder}
                           onChange={(e) => setChestOrder(e.target.value as 'cost' | 'name')}
                           className="chest-filter-order"
                         >
-                          <option value="cost">Costo</option>
-                          <option value="name">Nombre</option>
+                          <option value="cost">{t('rw.sortCost')}</option>
+                          <option value="name">{t('rw.sortName')}</option>
                         </select>
                         {chestSection && (
                           <button
                             type="button"
                             className="chest-chip"
                             onClick={() => setChestSection(null)}
-                            aria-label={`Quitar filtro: ${activeSectionTitle}`}
+                            aria-label={t('rw.removeFilter', { name: activeSectionTitle ?? '' })}
                           >
                             {activeSectionTitle}
                             <IconClose size={12} aria-hidden="true" />
@@ -1149,7 +1202,7 @@ export default function RewardsPage() {
                       </div>
 
                       {filteredChestRewards.length === 0 ? (
-                        <p className="chest-empty">Ninguna caja coincide con estos filtros.</p>
+                        <p className="chest-empty">{t('rw.noMatch')}</p>
                       ) : (
                         <ul className="chest-grid">{visibleChestRewards.map(renderChestCard)}</ul>
                       )}
@@ -1160,8 +1213,9 @@ export default function RewardsPage() {
                           className="btn-action chest-more"
                           onClick={() => setChestVisible((n) => n + GRID_PAGE_SIZE)}
                         >
-                          Ver más ({filteredChestRewards.length - visibleChestRewards.length}{' '}
-                          restantes)
+                          {t('rw.showMore', {
+                            n: filteredChestRewards.length - visibleChestRewards.length,
+                          })}
                         </button>
                       )}
                     </section>
@@ -1175,9 +1229,9 @@ export default function RewardsPage() {
               <>
                 <section className="ledger-sheet">
                   <div className="ledger-head" style={{ gridTemplateColumns: '1fr 7rem 6.5rem' }}>
-                    <span>Concepto</span>
-                    <span>Rareza</span>
-                    <span style={{ textAlign: 'right' }}>Acción</span>
+                    <span>{t('rw.colConcept')}</span>
+                    <span>{t('rw.colRarity')}</span>
+                    <span style={{ textAlign: 'right' }}>{t('rw.colAction')}</span>
                   </div>
 
                   {loading ? (
@@ -1217,7 +1271,7 @@ export default function RewardsPage() {
                           margin: 0,
                         }}
                       >
-                        No se han registrado premios de cofres aún.
+                        {t('rw.catalogEmpty')}
                       </p>
                     </>
                   ) : (
@@ -1265,8 +1319,8 @@ export default function RewardsPage() {
                                 alignItems: 'center',
                               }}
                               onClick={() => startEditReward(r)}
-                              aria-label="Editar premio"
-                              title="Editar premio"
+                              aria-label={t('rw.editPrize')}
+                              title={t('rw.editPrize')}
                             >
                               <IconEdit size={15} />
                             </button>
@@ -1281,8 +1335,8 @@ export default function RewardsPage() {
                                 soundFX.playClick();
                                 setDeletingReward(r);
                               }}
-                              aria-label="Borrar premio"
-                              title="Borrar premio"
+                              aria-label={t('rw.deletePrize')}
+                              title={t('rw.deletePrize')}
                             >
                               <IconTrash size={15} />
                             </button>
@@ -1310,17 +1364,17 @@ export default function RewardsPage() {
                       onClick={() => setCatalogPage((p) => Math.max(0, p - 1))}
                       disabled={catalogPageClamped === 0}
                     >
-                      Anterior
+                      {t('rw.prev')}
                     </button>
                     <span>
-                      Página {catalogPageClamped + 1} de {catalogTotalPages}
+                      {t('rw.pageOf', { page: catalogPageClamped + 1, total: catalogTotalPages })}
                     </span>
                     <button
                       className="btn-action"
                       onClick={() => setCatalogPage((p) => Math.min(catalogTotalPages - 1, p + 1))}
                       disabled={catalogPageClamped >= catalogTotalPages - 1}
                     >
-                      Siguiente
+                      {t('rw.next')}
                     </button>
                   </div>
                 )}
@@ -1408,6 +1462,7 @@ export default function RewardsPage() {
 // Un cofre sin objetos vinculados no puede animar nada, pero el XP ya se gasto. Se revela
 // igual, sin carrete, en vez de dejar que buildReel tire una excepcion sin capturar.
 function PoolMissingNotice({ onMount }: { onMount: () => void }) {
+  const { t } = useI18n();
   const firedRef = React.useRef(false);
   useEffect(() => {
     if (firedRef.current) return;
@@ -1415,5 +1470,5 @@ function PoolMissingNotice({ onMount }: { onMount: () => void }) {
     onMount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <p style={{ color: 'var(--text-muted)' }}>Este cofre no tiene objetos definidos.</p>;
+  return <p style={{ color: 'var(--text-muted)' }}>{t('detail.noSkins')}</p>;
 }

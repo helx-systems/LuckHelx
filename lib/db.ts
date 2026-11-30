@@ -162,7 +162,8 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
       bot_item_value REAL NOT NULL,
       winner TEXT NOT NULL CHECK (winner IN ('player', 'bot', 'tie')),
       xp_spent INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      rounds_json TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_case_battles_created_at ON case_battles(created_at DESC);
 
@@ -228,6 +229,7 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
   migrateItemSalesRedemptionId(db);
   migrateXpToUnits(db);
   migrateTaskColumns(db);
+  migrateCaseBattlesRoundsJson(db);
 
   const existing = db.prepare('SELECT value FROM meta WHERE key = ?').get('xp_balance');
   if (!existing) {
@@ -352,6 +354,15 @@ function migrateXpToUnits(db: Db): void {
     `);
     db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(XP_SCALE_KEY, '100');
   })();
+}
+
+function migrateCaseBattlesRoundsJson(db: Db): void {
+  const present = (db.prepare("PRAGMA table_info('case_battles')").all() as { name: string }[]).some(
+    (c) => c.name === 'rounds_json'
+  );
+  if (!present) {
+    db.exec('ALTER TABLE case_battles ADD COLUMN rounds_json TEXT');
+  }
 }
 
 // Solo los Case de CS2 llevan llave. Las bases viejas cobraban llave en todo cofre, así que

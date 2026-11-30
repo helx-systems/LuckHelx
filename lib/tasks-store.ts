@@ -30,7 +30,11 @@ export function findCachedXp(
 ): { xp_value: number; xp_reasoning: string } | null {
   const row = db
     .prepare(
-      'SELECT xp_value, xp_reasoning FROM tasks WHERE description_normalized = ? AND xp_value IS NOT NULL LIMIT 1'
+      // El XP elegido a mano (#34) no es una evaluación: no sirve de caché para DeepSeek.
+      `SELECT xp_value, xp_reasoning FROM tasks
+       WHERE description_normalized = ? AND xp_value IS NOT NULL
+         AND xp_reasoning <> 'manual' AND xp_reasoning NOT LIKE 'difficulty:%'
+       LIMIT 1`
     )
     .get(descriptionNormalized) as { xp_value: number; xp_reasoning: string } | undefined;
   return row ?? null;

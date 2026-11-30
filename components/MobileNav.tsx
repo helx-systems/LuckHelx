@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { soundFX } from '@/lib/sound';
+import { useI18n } from './I18nProvider';
 import { IconChest, IconDashboard, IconGift, IconLedger, IconUpgrade } from './Icons';
 
 interface MobileNavProps {
@@ -9,6 +10,7 @@ interface MobileNavProps {
 }
 
 export default function MobileNav({ activeTab }: MobileNavProps) {
+  const { t } = useI18n();
   return (
     <nav className="mobile-nav-bar">
       <a
@@ -19,7 +21,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
         <span className="nav-icon">
           <IconDashboard size={19} />
         </span>
-        <span className="nav-label">Dashboard</span>
+        <span className="nav-label">{t('nav.dashboard')}</span>
       </a>
 
       <a
@@ -30,7 +32,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
         <span className="nav-icon">
           <IconGift size={19} />
         </span>
-        <span className="nav-label">Recompensas</span>
+        <span className="nav-label">{t('nav.rewards')}</span>
       </a>
 
       <a
@@ -41,7 +43,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
         <span className="nav-icon">
           <IconChest size={19} />
         </span>
-        <span className="nav-label">Inventario</span>
+        <span className="nav-label">{t('nav.inventory')}</span>
       </a>
 
       <a
@@ -52,7 +54,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
         <span className="nav-icon">
           <IconUpgrade size={19} />
         </span>
-        <span className="nav-label">Upgrade</span>
+        <span className="nav-label">{t('nav.upgrade')}</span>
       </a>
 
       <a
@@ -63,7 +65,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
         <span className="nav-icon">
           <IconLedger size={19} />
         </span>
-        <span className="nav-label">Estado</span>
+        <span className="nav-label">{t('nav.ledger')}</span>
       </a>
     </nav>
   );

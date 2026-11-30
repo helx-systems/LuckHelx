@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildReel, highestRarity, type ReelChestItem, reelTickTimes } from './chest-reel';
+import {
+  buildReel,
+  highestRarity,
+  type ReelChestItem,
+  reelTickTimes,
+  spinProgressAt,
+} from './chest-reel';
 
 const pool: ReelChestItem[] = [
   { id: '1', name: 'common item', rarity: 'common' },
@@ -137,5 +143,30 @@ describe('highestRarity', () => {
   it('falls back to common for an empty or unknown list', () => {
     expect(highestRarity([])).toBe('common');
     expect(highestRarity(['mythic'])).toBe('common');
+  });
+});
+
+describe('spinProgressAt', () => {
+  it('sigue la curva del carrete: 52% del recorrido en el primer 10%', () => {
+    expect(spinProgressAt(0)).toBe(0);
+    expect(spinProgressAt(1)).toBe(1);
+    expect(spinProgressAt(0.1)).toBeCloseTo(0.524, 2);
+    expect(spinProgressAt(-1)).toBe(0);
+    expect(spinProgressAt(2)).toBe(1);
+  });
+  it('es monótona', () => {
+    let prev = 0;
+    for (let t = 0.01; t <= 1; t += 0.01) {
+      const p = spinProgressAt(t);
+      expect(p).toBeGreaterThanOrEqual(prev);
+      prev = p;
+    }
+  });
+  it('coincide con los ticks: en cada tick el avance cae sobre un borde', () => {
+    const reel = { targetOffset: 1000, pitchPx: 100, markerStartPx: 0 };
+    const times = reelTickTimes(5000, reel);
+    times.forEach((t, k) => {
+      expect(spinProgressAt(t / 5000) * 1000).toBeCloseTo((k + 1) * 100, 0);
+    });
   });
 });

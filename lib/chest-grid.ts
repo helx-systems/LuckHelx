@@ -1,4 +1,6 @@
 // Lógica pura de la pestaña de cofres. Client-safe: solo tipos y módulos puros, sin SQLite.
+
+import type { Lang, MessageKey } from './i18n';
 import { chestTierOdds, type Rarity, type TierOdds, tierOf } from './rewards';
 import { effectiveKeyCostUnits } from './settings-store';
 
@@ -24,19 +26,19 @@ export type SectionId = 'opened' | 'rare' | 'cheap';
 
 // A mano y no con Intl, como formatXp: se renderiza en cliente y servidor. Una cifra menor a
 // 10 lleva un decimal (1,5%), el resto entero (79%).
-export function formatPercent(value: number): string {
+export function formatPercent(value: number, lang: Lang = 'en'): string {
   const rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
-  return `${String(rounded).replace('.', ',')}%`;
+  return `${lang === 'es' ? String(rounded).replace('.', ',') : String(rounded)}%`;
 }
 
 export function chestOpenCostUnits(chest: GridChest, keyCostXpUnits: number): number {
   return chest.xp_cost + effectiveKeyCostUnits(chest, keyCostXpUnits);
 }
 
-const SECTION_TITLES: Record<SectionId, string> = {
-  opened: 'Las que abriste',
-  rare: 'Con cuchillo o guante',
-  cheap: 'Baratas',
+const SECTION_TITLE_KEYS: Record<SectionId, MessageKey> = {
+  opened: 'section.opened',
+  rare: 'section.rare',
+  cheap: 'section.cheap',
 };
 
 function byCost(keyCost: number) {
@@ -71,14 +73,14 @@ export function buildChestSections(
   chests: GridChest[],
   opens: ChestOpens[],
   keyCostXpUnits: number
-): { id: SectionId; title: string; chests: GridChest[]; total: number }[] {
+): { id: SectionId; titleKey: MessageKey; chests: GridChest[]; total: number }[] {
   return (['opened', 'rare', 'cheap'] as const)
     .map((id) => {
       let all = sectionChests(id, chests, opens, keyCostXpUnits);
       if (id === 'opened' && all.length < MIN_OPENED_CHESTS) all = [];
       return {
         id,
-        title: SECTION_TITLES[id],
+        titleKey: SECTION_TITLE_KEYS[id],
         chests: all.slice(0, SECTION_SIZE),
         total: all.length,
       };
@@ -129,8 +131,12 @@ export function tierSegments(
   return segs;
 }
 
-export function tierAriaLabel(odds: TierOdds[], labels: Record<Rarity, string>): string {
-  return odds.map((o) => `${labels[o.rarity]} ${formatPercent(o.percent)}`).join(', ');
+export function tierAriaLabel(
+  odds: TierOdds[],
+  labels: Record<Rarity, string>,
+  lang: Lang = 'en'
+): string {
+  return odds.map((o) => `${labels[o.rarity]} ${formatPercent(o.percent, lang)}`).join(', ');
 }
 
 export type PricedItem = { name: string; rarity: string | null; usd: number; isFallback: boolean };

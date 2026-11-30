@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Confetti from '@/components/Confetti';
 import Header from '@/components/Header';
+import { useI18n } from '@/components/I18nProvider';
 import {
   IconCheck,
   IconChest,
@@ -19,13 +20,13 @@ import SkinGradeBadge from '@/components/SkinGradeBadge';
 import Toast, { useToast } from '@/components/Toast';
 import UpgradeWheel from '@/components/upgrade/UpgradeWheel';
 import { getCs2Grade } from '@/lib/cs2-grade';
+import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
 import type { RevealedSeed, UpgradeResult, UpgradeRow } from '@/lib/upgrade';
 import {
   calculateUpgradeOdds,
   formatMultiplier,
   formatPercent,
-  formatUsdCents,
   type SectorMode,
   UPGRADE_DEFAULT_EDGE,
   UPGRADE_MAX_LIST_MULT,
@@ -38,7 +39,7 @@ import {
   type UpgradeTargetCatalogItem,
   valueCentsOf,
 } from '@/lib/upgrade-math';
-import { formatXp } from '@/lib/xp';
+import { summarizeUpgradeEntry } from '@/lib/upgrade-wheel';
 
 interface InventoryItem {
   id: string;
@@ -67,9 +68,19 @@ const MULTIPLIERS = UPGRADE_MULTIPLIERS;
 const MOBILE_COLLAPSED = 8;
 const DEFAULT_MULT = 2;
 const SEARCH_DEBOUNCE_MS = 250;
-const NOTICE_UNAVAILABLE =
-  'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".';
-const LOADING_REASON = 'Actualizando objetivos…';
+const NOTICE_UNAVAILABLE_KEY: MessageKey = 'upg.noticeUnavailable';
+const LOADING_REASON_KEY: MessageKey = 'upg.loadingTargets';
+/** "~" visible; el lector de pantalla lo anuncia como "aprox." */
+const Approx = () => {
+  const { t } = useI18n();
+  return (
+    <>
+      <span aria-hidden="true">~</span>
+      <span className="sr-only">{t('upg.approx')} </span>
+    </>
+  );
+};
+
 const EMPTY_TARGETS: TargetList = { items: [], total: 0, maxValueCents: 0, byMultiplier: {} };
 
 // Misma regla que executeUpgrade: precio de la API de inventario (real o por rareza) con piso de 1.
@@ -80,6 +91,7 @@ const inRange = (valueCents: number, entryCents: number) =>
   valueCents > entryCents * UPGRADE_MIN_MULT && valueCents <= entryCents * UPGRADE_MAX_LIST_MULT;
 
 export default function UpgradePage() {
+  const { t, lang, fmtXp } = useI18n();
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [xpBalance, setXpBalance] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -110,6 +122,24 @@ export default function UpgradePage() {
   const [lastResult, setLastResult] = useState<UpgradeResult | null>(null);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
   const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
+  // Fracaso congelado: calculo y entrada tal como se jugaron. Mientras exista, no se recarga
+  // nada ni se permite otra tirada; "Volver a empezar" lo cierra.
+  const [failure, setFailure] = useState<{
+    summary: string;
+    totalInCents: number;
+    calculation: UpgradeCalculation;
+  } | null>(null);
+  const restartRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (failure) restartRef.current?.focus();
+  }, [failure]);
+  const entrySummaryRef = useRef('');
+  const targetApproxRef = useRef(false);
+  const dialRef = useRef<HTMLDivElement | null>(null);
+  // Tras una tirada el inventario en pantalla todavía lista lo que se gastó: la selección queda
+  // trabada hasta que llegue el inventario nuevo, y si la recarga falla se ofrece reintentar.
+  const [invStale, setInvStale] = useState<false | 'loading' | 'failed'>(false);
+  const locked = isSpinning || failure !== null || invStale !== false;
 
   // Historial y Provably Fair
   const [history, setHistory] = useState<UpgradeRow[]>([]);
@@ -139,36 +169,55 @@ export default function UpgradePage() {
     setPick(next);
   }, []);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [invRes, stateRes, upgRes] = await Promise.all([
-        fetch('/api/inventory'),
-        fetch('/api/state'),
-        fetch('/api/upgrade'),
-      ]);
+  // Solo la carga mas reciente escribe: un refresco demorado no pisa saldo, historial ni semilla.
+  const loadReqRef = useRef(0);
 
-      if (invRes.ok) {
-        const invData = await invRes.json();
-        setInventoryItems(invData.items ?? []);
-      }
+  // keepInventory: tras un fracaso la entrada queda congelada, pero el saldo y el historial no
+  const loadData = useCallback(
+    async (keepInventory = false) => {
+      const req = ++loadReqRef.current;
+      const current = () => req === loadReqRef.current;
+      try {
+        const [invRes, stateRes, upgRes] = await Promise.all([
+          keepInventory ? null : fetch('/api/inventory'),
+          fetch('/api/state'),
+          fetch('/api/upgrade'),
+        ]);
+        if (!current()) return;
 
-      if (stateRes.ok) {
-        const sData = await stateRes.json();
-        setXpBalance(sData.xpBalance ?? 0);
-      }
+        if (invRes?.ok) {
+          const invData = await invRes.json();
+          if (!current()) return;
+          setInventoryItems(invData.items ?? []);
+          setInvStale(false);
+        } else if (invRes) {
+          setInvStale((s) => (s ? 'failed' : s));
+          showToast(t('upg.loadFail'), 'error');
+        }
 
-      if (upgRes.ok) {
-        const uData = await upgRes.json();
-        setHistory(uData.history ?? []);
-        setActiveSeed(uData.activeSeed ?? null);
-        setLastRevealed(uData.lastRevealedSeed ?? null);
+        if (stateRes.ok) {
+          const sData = await stateRes.json();
+          if (current()) setXpBalance(sData.xpBalance ?? 0);
+        }
+
+        if (upgRes.ok) {
+          const uData = await upgRes.json();
+          if (current()) {
+            setHistory(uData.history ?? []);
+            setActiveSeed(uData.activeSeed ?? null);
+            setLastRevealed(uData.lastRevealedSeed ?? null);
+          }
+        }
+      } catch {
+        if (!current()) return;
+        if (!keepInventory) setInvStale((s) => (s ? 'failed' : s));
+        showToast(t('upg.loadFail'), 'error');
+      } finally {
+        if (current()) setLoading(false);
       }
-    } catch {
-      showToast('Error al cargar datos del Upgrader', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+    },
+    [showToast, t]
+  );
 
   useEffect(() => {
     loadData();
@@ -183,14 +232,21 @@ export default function UpgradePage() {
     return total;
   }, [selectedQty, inventoryItems, xpInputCents]);
 
+  // "~" solo si algun item sumado va con precio de respaldo (mismo criterio que el inventario)
+  const inputHasFallback = inventoryItems.some(
+    (i) => i.priceIsFallback && (selectedQty[i.id] ?? 0) > 0
+  );
+
   const selection = useMemo(() => {
     let count = 0;
     let cents = 0;
+    let approx = false;
     for (const item of inventoryItems) {
       count += item.count;
       cents += inventoryValueCents(item) * item.count;
+      if (item.priceIsFallback) approx = true;
     }
-    return { count, cents };
+    return { count, cents, approx };
   }, [inventoryItems]);
 
   const searchText = query.trim();
@@ -205,7 +261,7 @@ export default function UpgradePage() {
     const cur = pickRef.current;
 
     if (inputValueCents <= 0) {
-      if (cur.item) setNotice('Sin entrada: se deseleccionó el objetivo.');
+      if (cur.item) setNotice(t('upg.noticeNoEntry'));
       choose({ item: null, mult: DEFAULT_MULT });
       setTargets(EMPTY_TARGETS);
       setTargetsError(null);
@@ -216,9 +272,7 @@ export default function UpgradePage() {
     // Decision 9: un objetivo elegido a mano que queda fuera de rango se deselecciona y se avisa.
     if (cur.mult === null && cur.item && !inRange(cur.item.valueCents, inputValueCents)) {
       choose({ item: null, mult: null });
-      setNotice(
-        'El objetivo elegido ya no está en rango para esta entrada. Elige otro, usa un multiplicador o "Al azar".'
-      );
+      setNotice(t('upg.noticeOutOfRange'));
     }
 
     let cancelled = false;
@@ -229,9 +283,9 @@ export default function UpgradePage() {
         const res = await fetch(`/api/upgrade?${params}`);
         const data = await res.json().catch(() => null);
         if (cancelled) return;
-        if (!res.ok) throw new Error(data?.error ?? `El servidor respondió ${res.status}`);
+        if (!res.ok) throw new Error(data?.error ?? t('upg.serverStatus', { status: res.status }));
         const list = data?.targets as TargetList | undefined;
-        if (!list || !Array.isArray(list.items)) throw new Error('Respuesta de objetivos inválida');
+        if (!list || !Array.isArray(list.items)) throw new Error(t('upg.badTargets'));
         setTargets(list);
         setTargetsError(null);
         setLoadedKey(key);
@@ -242,12 +296,12 @@ export default function UpgradePage() {
           // Mismo id: no se reemplaza el objeto, para no reiniciar la rueda ni recalcular.
           if (near?.id !== now.item?.id) choose({ item: near, mult: now.mult });
           if (near) setNotice(null);
-          else if (now.item) setNotice(NOTICE_UNAVAILABLE);
+          else if (now.item) setNotice(t(NOTICE_UNAVAILABLE_KEY));
         }
       } catch (error) {
         if (cancelled) return;
         setTargets(EMPTY_TARGETS);
-        setTargetsError((error as Error).message || 'No se pudieron cargar los objetivos');
+        setTargetsError((error as Error).message || t('upg.targetsFail'));
         setLoadedKey(key);
         if (pickRef.current.mult !== null) choose({ item: null, mult: pickRef.current.mult });
       }
@@ -257,7 +311,7 @@ export default function UpgradePage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [inputValueCents, searchText, retryTick, choose]);
+  }, [inputValueCents, searchText, retryTick, choose, t]);
 
   // Lleva la grilla de objetivos hasta el elegido sin mover la pagina
   const pickedId = pick.item?.id ?? null;
@@ -316,19 +370,22 @@ export default function UpgradePage() {
     const notes: string[] = [];
     const byMax = multOptions
       .filter((o) => o.reason === 'max')
-      .map((o) => `x${formatMultiplier(o.m)}`);
+      .map((o) => `x${formatMultiplier(o.m, lang)}`);
     if (byMax.length > 0) {
       notes.push(
-        `${byMax.join(', ')} no disponible: ninguna skin llega a ese valor (la más cara del catálogo vale ~US$ ${formatUsdCents(targets.maxValueCents)}).`
+        t('upg.multUnavailable', {
+          list: byMax.join(', '),
+          xp: fmtXp(targets.maxValueCents),
+        })
       );
     }
     if (multOptions.some((o) => o.reason === 'empty')) {
-      notes.push('No hay skins en el rango de esta entrada.');
+      notes.push(t('upg.noSkinsInRange'));
     }
     if (searchText && targetsFresh && targets.total === 0 && inputValueCents > 0) {
-      notes.push(`Sin resultados para "${searchText}" en este rango.`);
+      notes.push(t('upg.noResultsRange', { q: searchText }));
     }
-    if (inputValueCents <= 0) notes.push('Los multiplicadores se activan al elegir una entrada.');
+    if (inputValueCents <= 0) notes.push(t('upg.multsNeedEntry'));
     return notes;
   }, [
     multOptions,
@@ -337,24 +394,29 @@ export default function UpgradePage() {
     targetsFresh,
     searchText,
     inputValueCents,
+    lang,
+    t,
+    fmtXp,
   ]);
 
   const spinBlock = isSpinning
     ? null
-    : inputValueCents <= 0
-      ? 'Selecciona una skin o aporta XP para empezar.'
-      : !targetsFresh
-        ? LOADING_REASON
-        : targetsError
-          ? 'No se pudieron cargar los objetivos.'
-          : !targetItem
-            ? 'Elige una skin objetivo, un multiplicador o "Al azar".'
-            : !calculation
-              ? 'El objetivo debe valer más que tu entrada.'
-              : null;
+    : failure
+      ? t('upg.blockRestart')
+      : inputValueCents <= 0
+        ? t('upg.blockPickEntry')
+        : !targetsFresh
+          ? t(LOADING_REASON_KEY)
+          : targetsError
+            ? t('upg.blockTargetsFail')
+            : !targetItem
+              ? t('upg.blockPickTarget')
+              : !calculation
+                ? t('upg.blockTargetValue')
+                : null;
 
   const toggleInputItem = (item: InventoryItem) => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     // Cada toque suma una copia; al llegar a todas, la siguiente las quita.
     setSelectedQty((prev) => {
@@ -364,33 +426,33 @@ export default function UpgradePage() {
   };
 
   const selectAll = () => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setSelectedQty(Object.fromEntries(inventoryItems.map((i) => [i.id, i.count])));
   };
 
   const selectNone = () => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setSelectedQty({});
   };
 
   const pickTarget = (item: UpgradeTargetCatalogItem) => {
-    if (isSpinning) return;
+    if (locked) return;
     soundFX.playClick();
     setNotice(null);
     choose({ item, mult: null });
   };
 
   const pickMultiplier = (m: number, near: UpgradeTargetCatalogItem | null) => {
-    if (isSpinning || !near) return;
+    if (locked || !near) return;
     soundFX.playClick();
     setNotice(null);
     choose({ item: near, mult: m });
   };
 
   const pickRandom = () => {
-    if (isSpinning || targets.items.length === 0) return;
+    if (locked || targets.items.length === 0) return;
     soundFX.playClick();
     setNotice(null);
     // El azar solo decide que objetivo mostrar; la tirada la resuelve el servidor.
@@ -404,7 +466,7 @@ export default function UpgradePage() {
     try {
       const res = await fetch('/api/upgrade/seed', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Error al rotar la semilla');
+      if (!res.ok) throw new Error(data?.error || t('upg.seedFail'));
       setLastRevealed(data.revealed);
       setActiveSeed({
         serverSeedHash: data.nextSeedHash,
@@ -419,13 +481,24 @@ export default function UpgradePage() {
   };
 
   const handleExecuteUpgrade = async () => {
-    if (isSpinning) return;
+    if (locked) return;
     if (spinBlock || !targetItem) {
-      showToast(spinBlock ?? 'Selecciona una skin objetivo', 'error');
+      showToast(spinBlock ?? t('upg.pickTargetToast'), 'error');
       return;
     }
 
     soundFX.playClick();
+    // Resumen de la entrada antes de que onSpinEnd la vacie: lo necesita el panel de fracaso
+    targetApproxRef.current = targetItem.priceIsFallback;
+    entrySummaryRef.current = summarizeUpgradeEntry(
+      inventoryItems.map((i) => ({ name: i.name, qty: selectedQty[i.id] ?? 0 })),
+      xpInputCents,
+      lang
+    );
+    dialRef.current?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
     setIsSpinning(true);
     setLastOutcome(null);
     setTargetRollAngle(null);
@@ -457,7 +530,7 @@ export default function UpgradePage() {
       const data = await res.json();
       if (!res.ok || data.error) {
         setIsSpinning(false);
-        showToast(data.error || 'Error al ejecutar Upgrade', 'error');
+        showToast(data.error || t('upg.runFail'), 'error');
         return;
       }
 
@@ -468,8 +541,18 @@ export default function UpgradePage() {
       setTargetRollAngle(data.provablyFair.rollAngle);
     } catch {
       setIsSpinning(false);
-      showToast('Fallo de conexión al servidor. Puedes reintentar.', 'error');
+      showToast(t('upg.connFail'), 'error');
     }
+  };
+
+  // Entrada gastada: sin objetivo ni aviso, y datos frescos
+  const resetAfterSpin = () => {
+    choose({ item: null, mult: DEFAULT_MULT });
+    setNotice(null);
+    setSelectedQty({});
+    setXpInputCents(0);
+    setInvStale('loading');
+    loadData();
   };
 
   const onSpinEnd = () => {
@@ -478,22 +561,31 @@ export default function UpgradePage() {
       setShowConfetti(true);
       setShowVictoryModal(true);
       setTimeout(() => setShowConfetti(false), 5000);
+      resetAfterSpin();
+    } else if (lastResult) {
+      // Sin loadData ni limpieza: el dial y la entrada quedan como se jugaron
+      setFailure({
+        summary: entrySummaryRef.current,
+        totalInCents: lastResult.totalInCents,
+        calculation: lastResult.calculation,
+      });
+      loadData(true);
     } else {
-      showToast('Upgrade fallido. La skin de entrada ha sido quemada.', 'info');
+      resetAfterSpin();
     }
-    // Entrada gastada: sin objetivo ni aviso, y datos frescos
-    choose({ item: null, mult: DEFAULT_MULT });
-    setNotice(null);
-    setSelectedQty({});
-    setXpInputCents(0);
-    loadData();
+  };
+
+  const restart = () => {
+    soundFX.playClick();
+    setFailure(null);
+    resetAfterSpin();
   };
 
   const clampNote = calculation
     ? calculation.rawProbability > UPGRADE_MAX_PROBABILITY
-      ? 'limitada al 95%'
+      ? t('upg.clamp95')
       : calculation.rawProbability < UPGRADE_MIN_PROBABILITY
-        ? 'limitada al 0,01%'
+        ? t('upg.clampMin', { pct: lang === 'es' ? '0,01' : '0.01' })
         : null
     : null;
 
@@ -508,16 +600,16 @@ export default function UpgradePage() {
             <IconDashboard size={16} /> Dashboard
           </a>
           <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> Recompensas
+            <IconGift size={16} /> {t('nav.rewards')}
           </a>
           <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconChest size={16} /> Inventario
+            <IconChest size={16} /> {t('nav.inventory')}
           </a>
-          <button className="nav-link nav-page active" aria-label="Upgrade">
+          <button className="nav-link nav-page active" aria-label={t('nav.upgrade')}>
             <IconUpgrade size={16} /> Upgrade
           </button>
           <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconLedger size={16} /> Estado de cuenta
+            <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
 
@@ -533,9 +625,9 @@ export default function UpgradePage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.2rem' }}>CS2 Upgrader</h1>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.2rem' }}>{t('upg.title')}</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
-              Mejora tus skins por otras más valiosas con cuotas transparentes.
+              {t('upg.intro')}
             </p>
           </div>
           <div>
@@ -554,7 +646,7 @@ export default function UpgradePage() {
               }}
             >
               <IconShield size={14} />
-              <span>Verificación</span>
+              <span>{t('upg.fair')}</span>
             </button>
           </div>
         </div>
@@ -562,18 +654,63 @@ export default function UpgradePage() {
         {/* Tablero de la Ruleta y Estadísticas */}
         <div className="upg-board">
           {/* Ruleta Circular con Flecha Giratoria */}
-          <div style={{ textAlign: 'center', minWidth: 0 }}>
+          <div ref={dialRef} style={{ textAlign: 'center', minWidth: 0 }}>
             <UpgradeWheel
-              calculation={calculation}
+              calculation={failure?.calculation ?? calculation}
               isSpinning={isSpinning}
               targetRollAngle={targetRollAngle}
               outcome={lastOutcome}
+              targetRarity={lastResult?.targetItem.rarity ?? null}
               onSpinEnd={onSpinEnd}
             />
 
+            {/* Fracaso: persistente hasta "Volver a empezar". Sin "casi" ni reintento con bonus. */}
+            <div role="status">
+              {failure && (
+                <div
+                  style={{
+                    marginTop: '0.9rem',
+                    padding: '0.85rem 1rem',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '8px',
+                  }}
+                >
+                  <p style={{ margin: '0 0 0.7rem', fontWeight: 600, fontSize: '0.95rem' }}>
+                    {t('upg.lost', { summary: failure.summary })}
+                    {inputHasFallback && <Approx />}
+                    {fmtXp(failure.totalInCents)} XP)
+                  </p>
+                  <button
+                    ref={restartRef}
+                    type="button"
+                    className="btn upg-tap"
+                    onClick={restart}
+                    style={{ width: '100%', fontWeight: 600 }}
+                  >
+                    {t('upg.restart')}
+                  </button>
+                </div>
+              )}
+              {invStale === 'failed' && !failure && (
+                <p className="upg-note upg-warn" style={{ marginTop: '0.9rem' }}>
+                  {t('upg.loadFail')}{' '}
+                  <button
+                    type="button"
+                    className="btn-action upg-tap"
+                    onClick={() => {
+                      setInvStale('loading');
+                      loadData();
+                    }}
+                  >
+                    {t('common.retry')}
+                  </button>
+                </p>
+              )}
+            </div>
+
             <p className="upg-note" style={{ marginTop: '0.9rem' }}>
-              Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos
-              mismos valores para calcular y para cobrar.
+              {t('upg.estimateNote')}
             </p>
 
             {/* Selector de Dirección (Simple y sin tecnicismos) */}
@@ -590,7 +727,7 @@ export default function UpgradePage() {
             >
               <button
                 className={`btn-action upg-tap ${sectorMode === 'under' ? 'active' : ''}`}
-                disabled={isSpinning}
+                disabled={locked}
                 aria-pressed={sectorMode === 'under'}
                 onClick={() => {
                   soundFX.playClick();
@@ -604,11 +741,11 @@ export default function UpgradePage() {
                   color: sectorMode === 'under' ? 'var(--on-accent)' : 'var(--text-muted)',
                 }}
               >
-                Girar Derecha
+                {t('upg.under')}
               </button>
               <button
                 className={`btn-action upg-tap ${sectorMode === 'over' ? 'active' : ''}`}
-                disabled={isSpinning}
+                disabled={locked}
                 aria-pressed={sectorMode === 'over'}
                 onClick={() => {
                   soundFX.playClick();
@@ -622,7 +759,7 @@ export default function UpgradePage() {
                   color: sectorMode === 'over' ? 'var(--on-accent)' : 'var(--text-muted)',
                 }}
               >
-                Girar Izquierda
+                {t('upg.over')}
               </button>
             </div>
           </div>
@@ -631,29 +768,33 @@ export default function UpgradePage() {
           <div style={{ minWidth: 0 }}>
             <div className="upg-summary">
               <div className="upg-summary-row">
-                <span className="upg-label">Tu Entrada</span>
+                <span className="upg-label">{t('upg.yourEntry')}</span>
                 <span className="upg-value">
-                  ~US$ {formatUsdCents(inputValueCents)}
+                  {inputHasFallback && <Approx />}
+                  {fmtXp(inputValueCents)} XP
                   {xpInputCents > 0 && (
                     <small
                       style={{ marginLeft: '0.4rem', color: 'var(--accent-xp)', fontWeight: 600 }}
                     >
-                      (+{formatXp(xpInputCents)})
+                      {t('upg.includesBalance', { xp: fmtXp(xpInputCents) })}
                     </small>
                   )}
                 </span>
               </div>
 
               <div className="upg-summary-row">
-                <span className="upg-label">Skin Objetivo</span>
+                <span className="upg-label">{t('upg.targetSkin')}</span>
                 <span className="upg-value" style={{ color: 'var(--accent-xp)', minWidth: 0 }}>
                   {targetItem ? (
                     <>
                       <span className="upg-target-name" title={targetItem.name}>
                         {targetItem.name}
                       </span>
-                      ~US$ {formatUsdCents(targetItem.valueCents)}
-                      {!targetItem.priceIsFallback && <span className="upg-chip">mercado</span>}
+                      {targetItem.priceIsFallback && <Approx />}
+                      {fmtXp(targetItem.valueCents)} XP
+                      {!targetItem.priceIsFallback && (
+                        <span className="upg-chip">{t('upg.market')}</span>
+                      )}
                     </>
                   ) : (
                     '—'
@@ -662,35 +803,37 @@ export default function UpgradePage() {
               </div>
 
               <div className="upg-summary-row">
-                <span className="upg-label">Probabilidad de Éxito</span>
+                <span className="upg-label">{t('upg.winChance')}</span>
                 <span className="upg-value" style={{ color: 'var(--accent-primary)' }}>
                   {calculation
-                    ? `${formatPercent(calculation.winPercentage)}% (x${formatMultiplier(calculation.multiplier)})`
+                    ? `${formatPercent(calculation.winPercentage, lang)}% (x${formatMultiplier(calculation.multiplier, lang)})`
                     : '—'}
                 </span>
               </div>
             </div>
 
-            {/* Probabilidad y motivo del boton, anunciados al lector de pantalla */}
+            {/* La probabilidad ya se ve en la fila de arriba: aca solo la anuncia el lector.
+                El limite y el motivo del boton si quedan a la vista. */}
             <p className="upg-live" aria-live="polite">
-              {calculation
-                ? `Probabilidad de éxito ${formatPercent(calculation.winPercentage)}%${clampNote ? `, ${clampNote}` : ''}.`
-                : ''}
-              {spinBlock && spinBlock !== LOADING_REASON ? ` ${spinBlock}` : ''}
+              {calculation && (
+                <span className="sr-only">
+                  {`${t('upg.srChance', { pct: formatPercent(calculation.winPercentage, lang) })}${clampNote ? `, ${clampNote}` : ''}.`}
+                </span>
+              )}
+              {clampNote && <span aria-hidden="true">{t('upg.srClamp', { note: clampNote })}</span>}
+              {spinBlock && spinBlock !== t(LOADING_REASON_KEY) ? ` ${spinBlock}` : ''}
             </p>
 
             {/* Botón Principal */}
             <button
               className="btn"
-              disabled={isSpinning || spinBlock !== null}
+              disabled={locked || spinBlock !== null}
               onClick={handleExecuteUpgrade}
               style={{
                 width: '100%',
                 padding: '0.85rem',
                 fontSize: '1.05rem',
                 fontWeight: 800,
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -701,7 +844,7 @@ export default function UpgradePage() {
               }}
             >
               <IconUpgrade size={20} />
-              <span>{isSpinning ? 'Girando la flecha...' : 'Hacer Upgrade'}</span>
+              <span>{isSpinning ? t('upg.spinning') : t('upg.go')}</span>
             </button>
           </div>
         </div>
@@ -711,17 +854,17 @@ export default function UpgradePage() {
           {/* Tu Inventario */}
           <div style={{ minWidth: 0 }}>
             <h2 className="upg-h2">
-              <IconChest size={17} /> Tu Inventario
+              <IconChest size={17} /> {t('upg.yourInventory')}
             </h2>
 
             {/* Aporte de XP directo o complementario */}
             <div className="upg-xp-box">
               <div className="upg-xp-header">
                 <span className="upg-xp-title">
-                  <IconLightning size={16} color="var(--accent-xp)" /> Aportar XP de saldo
+                  <IconLightning size={16} color="var(--accent-xp)" /> {t('upg.addXp')}
                 </span>
                 <span className="upg-xp-bal">
-                  Saldo: <strong>{formatXp(xpBalance)}</strong>
+                  {t('upg.balance')} <strong>{fmtXp(xpBalance)}</strong>
                 </span>
               </div>
               <div className="upg-xp-body">
@@ -733,7 +876,7 @@ export default function UpgradePage() {
                     step={0.5}
                     value={xpInputCents > 0 ? (xpInputCents / 100).toString() : ''}
                     placeholder="0.00"
-                    disabled={isSpinning || xpBalance <= 0}
+                    disabled={locked || xpBalance <= 0}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
                       if (Number.isNaN(val) || val <= 0) {
@@ -744,7 +887,7 @@ export default function UpgradePage() {
                       }
                     }}
                     className="upg-xp-input"
-                    aria-label="Cantidad de XP a aportar al upgrade"
+                    aria-label={t('upg.xpAria')}
                   />
                   <span className="upg-xp-unit">XP</span>
                 </div>
@@ -752,7 +895,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 100}
+                    disabled={locked || xpBalance < 100}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 100, xpBalance));
@@ -763,7 +906,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 250}
+                    disabled={locked || xpBalance < 250}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 250, xpBalance));
@@ -774,7 +917,7 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance < 500}
+                    disabled={locked || xpBalance < 500}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents((prev) => Math.min(prev + 500, xpBalance));
@@ -785,24 +928,24 @@ export default function UpgradePage() {
                   <button
                     type="button"
                     className="btn-action upg-quick-btn"
-                    disabled={isSpinning || xpBalance <= 0 || xpInputCents === xpBalance}
+                    disabled={locked || xpBalance <= 0 || xpInputCents === xpBalance}
                     onClick={() => {
                       soundFX.playClick();
                       setXpInputCents(xpBalance);
                     }}
                   >
-                    Máx
+                    {t('upg.max')}
                   </button>
                   {xpInputCents > 0 && (
                     <button
                       type="button"
                       className="btn-action upg-quick-btn"
-                      disabled={isSpinning}
+                      disabled={locked}
                       onClick={() => {
                         soundFX.playClick();
                         setXpInputCents(0);
                       }}
-                      title="Quitar aporte de XP"
+                      title={t('upg.removeXp')}
                     >
                       &times;
                     </button>
@@ -816,24 +959,23 @@ export default function UpgradePage() {
                 type="button"
                 className="btn-action"
                 onClick={selectAll}
-                disabled={isSpinning || selection.count === 0}
+                disabled={locked || selection.count === 0}
               >
-                Seleccionar todo: {selection.count} · ~US$ {formatUsdCents(selection.cents)}
+                {t('upg.selectAll', { n: selection.count })} {selection.approx && <Approx />}
+                {fmtXp(selection.cents)} XP
               </button>
               <button
                 type="button"
                 className="btn-action"
                 onClick={selectNone}
-                disabled={isSpinning || inputValueCents === 0}
+                disabled={locked || inputValueCents === 0}
               >
-                Nada
+                {t('upg.none')}
               </button>
             </div>
             <div className="upg-grid">
               {inventoryItems.length === 0 ? (
-                <div className="upg-empty">
-                  No tienes skins disponibles en tu inventario. Canjea cajas para conseguir skins.
-                </div>
+                <div className="upg-empty">{t('upg.invEmpty')}</div>
               ) : (
                 shownInventory.map((item) => {
                   const qty = selectedQty[item.id] ?? 0;
@@ -845,8 +987,8 @@ export default function UpgradePage() {
                       key={item.id}
                       className="upg-card"
                       aria-pressed={qty > 0}
-                      disabled={isSpinning}
-                      title={`${item.name}: ~US$ ${formatUsdCents(valCents)}`}
+                      disabled={locked}
+                      title={`${item.name}: ${item.priceIsFallback ? `${t('upg.approx')} ` : ''}${fmtXp(valCents)} XP`}
                       style={{ borderBottom: `3px solid ${grade.hex}` }}
                       onClick={() => toggleInputItem(item)}
                     >
@@ -854,12 +996,15 @@ export default function UpgradePage() {
                       <span className="upg-name">{item.name}</span>
                       <SkinGradeBadge grade={grade} size="xs" variant="text" />
                       <span className="upg-price">
-                        ~US$ {formatUsdCents(valCents)}
-                        {!item.priceIsFallback && <span className="upg-chip">mercado</span>}
+                        {item.priceIsFallback && <Approx />}
+                        {fmtXp(valCents)} XP
+                        {!item.priceIsFallback && (
+                          <span className="upg-chip">{t('upg.market')}</span>
+                        )}
                       </span>
                       {item.count > 1 && (
                         <span className="upg-qty">
-                          {qty} de {item.count}
+                          {t('upg.qtyOf', { qty, count: item.count })}
                         </span>
                       )}
                       {qty > 0 && (
@@ -879,7 +1024,7 @@ export default function UpgradePage() {
                 aria-expanded={invExpanded}
                 onClick={() => setInvExpanded((v) => !v)}
               >
-                {invExpanded ? 'Mostrar menos' : `Mostrar todas (${inventoryItems.length})`}
+                {invExpanded ? t('upg.showLess') : t('upg.showAll', { n: inventoryItems.length })}
               </button>
             )}
           </div>
@@ -887,45 +1032,45 @@ export default function UpgradePage() {
           {/* Catálogo de Skins Objetivo */}
           <div style={{ minWidth: 0 }}>
             <h2 className="upg-h2">
-              <IconGift size={17} /> Elige qué skin quieres conseguir
+              <IconGift size={17} /> {t('upg.pickTargetTitle')}
             </h2>
 
-            <div className="upg-tools" role="group" aria-label="Multiplicador">
+            <div className="upg-tools" role="group" aria-label={t('upg.multiplier')}>
               {multOptions.map(({ m, reason, near }) => {
                 const real = near && inputValueCents > 0 ? near.valueCents / inputValueCents : m;
-                const differs = formatMultiplier(real) !== formatMultiplier(m);
+                const differs = formatMultiplier(real, lang) !== formatMultiplier(m, lang);
                 return (
                   <button
                     type="button"
                     key={m}
                     className="btn-action upg-mult"
                     aria-pressed={pick.mult === m && targetItem !== null}
-                    disabled={isSpinning || reason !== null}
+                    disabled={locked || reason !== null}
                     onClick={() => pickMultiplier(m, near)}
                   >
-                    x{formatMultiplier(m)}
-                    {differs && <small> (x{formatMultiplier(real)})</small>}
+                    x{formatMultiplier(m, lang)}
+                    {differs && <small> (x{formatMultiplier(real, lang)})</small>}
                   </button>
                 );
               })}
               <button
                 type="button"
                 className="btn-action"
-                disabled={isSpinning || !targetsFresh || targets.items.length === 0}
+                disabled={locked || !targetsFresh || targets.items.length === 0}
                 onClick={pickRandom}
               >
-                Al azar
+                {t('upg.random')}
               </button>
             </div>
             <p className="upg-note">{multNotes.join(' ')}</p>
 
             <label className="upg-search">
-              <span className="upg-label">Buscar por nombre</span>
+              <span className="upg-label">{t('upg.searchByName')}</span>
               <input
                 type="search"
                 value={query}
                 maxLength={60}
-                disabled={isSpinning}
+                disabled={locked}
                 placeholder="AK-47, Karambit, Redline…"
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -938,22 +1083,27 @@ export default function UpgradePage() {
             )}
             {targetsError && (
               <p className="upg-note upg-warn" role="alert">
-                No se pudieron cargar los objetivos: {targetsError}{' '}
+                {t('upg.targetsError', { error: targetsError })}{' '}
                 <button
                   type="button"
                   className="btn-action upg-tap"
-                  disabled={isSpinning}
+                  disabled={locked}
                   onClick={() => setRetryTick((n) => n + 1)}
                 >
-                  Reintentar
+                  {t('common.retry')}
                 </button>
               </p>
             )}
             {inputValueCents > 0 && !targetsError && (
               <p className="upg-note">
                 {targetsFresh
-                  ? `Mostrando ${targets.items.length} de ${targets.total} skins que valen entre x${formatMultiplier(UPGRADE_MIN_MULT)} y x${UPGRADE_MAX_LIST_MULT} tu entrada.`
-                  : LOADING_REASON}
+                  ? t('upg.showing', {
+                      n: targets.items.length,
+                      total: targets.total,
+                      min: formatMultiplier(UPGRADE_MIN_MULT, lang),
+                      max: UPGRADE_MAX_LIST_MULT,
+                    })
+                  : t(LOADING_REASON_KEY)}
               </p>
             )}
 
@@ -966,14 +1116,14 @@ export default function UpgradePage() {
               {shownTargets.length === 0 && (
                 <div className="upg-empty">
                   {inputValueCents <= 0
-                    ? 'Elige skins de tu inventario o aporta XP para ver a qué puedes mejorar.'
+                    ? t('upg.hintPickEntry')
                     : targetsError
-                      ? 'Sin lista de objetivos.'
+                      ? t('upg.noTargetList')
                       : targetsFresh
                         ? searchText
-                          ? `Sin resultados para "${searchText}".`
-                          : 'No hay skins en ese rango.'
-                        : 'Cargando…'}
+                          ? t('upg.noResults', { q: searchText })
+                          : t('upg.noSkinsRange')
+                        : t('upg.loading')}
                 </div>
               )}
               {shownTargets.map((target) => {
@@ -985,8 +1135,8 @@ export default function UpgradePage() {
                     data-target-id={target.id}
                     className="upg-card upg-card-target"
                     aria-pressed={targetItem?.id === target.id}
-                    disabled={isSpinning}
-                    title={`${target.name}: ~US$ ${formatUsdCents(target.valueCents)}`}
+                    disabled={locked}
+                    title={`${target.name}: ${target.priceIsFallback ? `${t('upg.approx')} ` : ''}${fmtXp(target.valueCents)} XP`}
                     style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
                     onClick={() => pickTarget(target)}
                   >
@@ -994,8 +1144,11 @@ export default function UpgradePage() {
                     <span className="upg-name">{target.name}</span>
                     <SkinGradeBadge grade={targetGrade} size="xs" variant="text" />
                     <span className="upg-price" style={{ color: 'var(--accent-xp)' }}>
-                      ~US$ {formatUsdCents(target.valueCents)}
-                      {!target.priceIsFallback && <span className="upg-chip">mercado</span>}
+                      {target.priceIsFallback && <Approx />}
+                      {fmtXp(target.valueCents)} XP
+                      {!target.priceIsFallback && (
+                        <span className="upg-chip">{t('upg.market')}</span>
+                      )}
                     </span>
                     {targetItem?.id === target.id && (
                       <span className="upg-check upg-check-target" aria-hidden="true">
@@ -1013,7 +1166,9 @@ export default function UpgradePage() {
                 aria-expanded={targetsExpanded}
                 onClick={() => setTargetsExpanded((v) => !v)}
               >
-                {targetsExpanded ? 'Mostrar menos' : `Mostrar todas (${targets.items.length})`}
+                {targetsExpanded
+                  ? t('upg.showLess')
+                  : t('upg.showAll', { n: targets.items.length })}
               </button>
             )}
           </div>
@@ -1048,7 +1203,7 @@ export default function UpgradePage() {
                   marginBottom: '0.5rem',
                 }}
               >
-                ¡Upgrade Exitoso!
+                {t('upg.victory')}
               </div>
 
               <h2 style={{ fontSize: '1.4rem', margin: '0 0 0.5rem' }}>
@@ -1092,14 +1247,14 @@ export default function UpgradePage() {
                   marginBottom: '1.2rem',
                 }}
               >
-                ~US$ {formatUsdCents(lastResult.targetItem.valueCents)} (
-                {formatXp(lastResult.targetItem.valueCents)} XP)
+                {targetApproxRef.current && <Approx />}
+                {fmtXp(lastResult.targetItem.valueCents)} XP
               </div>
 
               <p
                 style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem' }}
               >
-                ¡Felicidades! Esta skin ya se encuentra agregada a tu inventario.
+                {t('upg.inInventory')}
               </p>
 
               <button
@@ -1112,7 +1267,7 @@ export default function UpgradePage() {
                   fontWeight: 700,
                 }}
               >
-                Continuar
+                {t('upg.continue')}
               </button>
             </div>
           </Modal>
@@ -1143,11 +1298,10 @@ export default function UpgradePage() {
                   gap: '0.4rem',
                 }}
               >
-                <IconShield size={18} /> Verificación de Juego Justo
+                <IconShield size={18} /> {t('upg.fairTitle')}
               </h3>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                El resultado de cada tirada está sellado con una semilla criptográfica antes de
-                girar.
+                {t('upg.fairIntro')}
               </p>
 
               <div
@@ -1159,9 +1313,7 @@ export default function UpgradePage() {
                 }}
               >
                 <div>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    Semilla del Servidor (Hash SHA-256):
-                  </span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.serverSeed')}</span>
                   <div
                     style={{
                       fontFamily: 'var(--font-mono)',
@@ -1171,12 +1323,12 @@ export default function UpgradePage() {
                       borderRadius: '4px',
                     }}
                   >
-                    {activeSeed?.serverSeedHash || 'Cargando...'}
+                    {activeSeed?.serverSeedHash || t('settings.loading')}
                   </div>
                 </div>
 
                 <div>
-                  <span style={{ color: 'var(--text-muted)' }}>Semilla del Cliente:</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.clientSeed')}</span>
                   <div
                     style={{
                       fontFamily: 'var(--font-mono)',
@@ -1190,7 +1342,7 @@ export default function UpgradePage() {
                 </div>
 
                 <div>
-                  <span style={{ color: 'var(--text-muted)' }}>Número de Tirada (Nonce):</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.nonce')}</span>
                   <div
                     style={{
                       fontFamily: 'var(--font-mono)',
@@ -1207,7 +1359,7 @@ export default function UpgradePage() {
               {lastRevealed && (
                 <div style={{ marginTop: '1rem', fontSize: '0.8rem' }}>
                   <span style={{ color: 'var(--text-muted)' }}>
-                    Última semilla revelada (firmó {lastRevealed.finalNonce} tiradas):
+                    {t('upg.lastRevealed', { n: lastRevealed.finalNonce })}
                   </span>
                   <div
                     style={{
@@ -1221,8 +1373,7 @@ export default function UpgradePage() {
                     {lastRevealed.serverSeed}
                   </div>
                   <p style={{ color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-                    Su SHA-256 es {lastRevealed.serverSeedHash.slice(0, 16)}…, el hash que se
-                    publicó antes de esas tiradas.
+                    {t('upg.revealedHash', { hash: lastRevealed.serverSeedHash.slice(0, 16) })}
                   </p>
                 </div>
               )}
@@ -1243,14 +1394,14 @@ export default function UpgradePage() {
                   disabled={rotatingSeed || isSpinning}
                   style={{ padding: '0.4rem 1rem' }}
                 >
-                  {rotatingSeed ? 'Revelando…' : 'Revelar y cambiar semilla'}
+                  {rotatingSeed ? t('upg.revealing') : t('upg.reveal')}
                 </button>
                 <button
                   className="btn-action"
                   onClick={() => setShowFairModal(false)}
                   style={{ padding: '0.4rem 1rem' }}
                 >
-                  Cerrar
+                  {t('upg.close')}
                 </button>
               </div>
             </div>
@@ -1268,7 +1419,7 @@ export default function UpgradePage() {
               gap: '0.4rem',
             }}
           >
-            <IconUpgrade size={17} /> Últimas Tiradas
+            <IconUpgrade size={17} /> {t('upg.history')}
           </h2>
           {loading ? (
             <div
@@ -1279,7 +1430,7 @@ export default function UpgradePage() {
                 fontSize: '0.85rem',
               }}
             >
-              Cargando historial...
+              {t('upg.historyLoading')}
             </div>
           ) : history.length === 0 ? (
             <div
@@ -1293,7 +1444,7 @@ export default function UpgradePage() {
                 fontSize: '0.85rem',
               }}
             >
-              No hay tiradas de upgrade registradas aún.
+              {t('upg.historyEmpty')}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1328,7 +1479,7 @@ export default function UpgradePage() {
                         color: 'var(--text-main)',
                       }}
                     >
-                      {row.outcome === 'won' ? 'Éxito' : 'Fallo'}
+                      {row.outcome === 'won' ? t('upg.won') : t('upg.lostShort')}
                     </span>
                     <span style={{ fontWeight: 600 }}>{row.target_item_name}</span>
                   </div>
@@ -1342,14 +1493,18 @@ export default function UpgradePage() {
                       fontFamily: 'var(--font-mono)',
                     }}
                   >
-                    <span>Probabilidad: {formatPercent((row.win_probability ?? 0) * 100)}%</span>
+                    <span>
+                      {t('upg.probability', {
+                        pct: formatPercent((row.win_probability ?? 0) * 100, lang),
+                      })}
+                    </span>
                     <span
                       style={{
                         color:
                           row.outcome === 'won' ? 'var(--accent-primary)' : 'var(--text-muted)',
                       }}
                     >
-                      ~US$ {formatUsdCents(row.target_value_cents)}
+                      {fmtXp(row.target_value_cents)} XP
                     </span>
                   </div>
                 </div>

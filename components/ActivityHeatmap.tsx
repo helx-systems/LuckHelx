@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { type ActivityHeatmapData, generateActivityHeatmap } from '@/lib/analytics';
+import { useI18n } from './I18nProvider';
 
 interface ActivityHeatmapProps {
   tasks: { completed_at: string | null }[];
@@ -10,17 +11,18 @@ interface ActivityHeatmapProps {
 
 const LEVEL_COLORS = [
   'var(--border)', // Level 0: no tasks
-  'rgba(34, 197, 94, 0.35)', // Level 1: 1 task
-  'rgba(34, 197, 94, 0.60)', // Level 2: 2-3 tasks
-  'rgba(34, 197, 94, 0.85)', // Level 3: 4-5 tasks
-  '#22c55e', // Level 4: 6+ tasks
+  'color-mix(in srgb, var(--accent-primary) 30%, transparent)', // Level 1: 1 task
+  'color-mix(in srgb, var(--accent-primary) 55%, transparent)', // Level 2: 2-3 tasks
+  'color-mix(in srgb, var(--accent-primary) 80%, transparent)', // Level 3: 4-5 tasks
+  'var(--accent-primary)', // Level 4: 6+ tasks
 ];
 
-const DAYS_OF_WEEK = ['L', '', 'M', '', 'V', '', 'D'];
 const CELL_SIZE = 12;
 const CELL_GAP = 3;
 
 export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapProps) {
+  const { t, locale } = useI18n();
+  const daysOfWeek = t('heat.weekdays').split(',');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const data: ActivityHeatmapData = useMemo(() => {
@@ -64,12 +66,13 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
         }}
       >
         <div>
-          <h3 style={{ fontSize: '1rem', margin: 0, fontWeight: 600 }}>Constancia y Hábitos</h3>
+          <h3 style={{ fontSize: '1rem', margin: 0, fontWeight: 600 }}>{t('heat.title')}</h3>
           <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             {data.totalCompletedInRange}{' '}
-            {data.totalCompletedInRange === 1 ? 'tarea completada' : 'tareas completadas'}{' '}
-            {weeks >= 50 ? 'en el último año' : `en las últimas ${weeks} semanas`} ({data.totalActiveDays}{' '}
-            {data.totalActiveDays === 1 ? 'día activo' : 'días activos'})
+            {data.totalCompletedInRange === 1 ? t('heat.tasksOne') : t('heat.tasksOther')}{' '}
+            {weeks >= 50 ? t('heat.rangeYear') : t('heat.rangeWeeks', { weeks })} (
+            {data.totalActiveDays}{' '}
+            {data.totalActiveDays === 1 ? t('heat.daysOne') : t('heat.daysOther')})
           </p>
         </div>
 
@@ -83,7 +86,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
             color: 'var(--text-muted)',
           }}
         >
-          <span>Menos</span>
+          <span>{t('heat.less')}</span>
           {LEVEL_COLORS.map((color, idx) => (
             <span
               key={idx}
@@ -96,7 +99,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
               }}
             />
           ))}
-          <span>Más</span>
+          <span>{t('heat.more')}</span>
         </div>
       </div>
 
@@ -124,14 +127,17 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                 style={{
                   position: 'absolute',
                   left: `${m.weekIndex * (CELL_SIZE + CELL_GAP)}px`,
-                  fontSize: '10px',
+                  fontSize: '11px',
                   lineHeight: '12px',
                   color: 'var(--text-muted)',
                   fontFamily: 'var(--font-mono)',
                   whiteSpace: 'nowrap',
                 }}
               >
-                {m.name}
+                {new Date(Date.UTC(2000, m.month, 1)).toLocaleDateString(locale, {
+                  month: 'short',
+                  timeZone: 'UTC',
+                })}
               </span>
             ))}
           </div>
@@ -149,12 +155,12 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                 marginRight: '3px',
               }}
             >
-              {DAYS_OF_WEEK.map((day, idx) => (
+              {daysOfWeek.map((day, idx) => (
                 <span
                   key={idx}
                   style={{
                     height: `${CELL_SIZE}px`,
-                    fontSize: '9px',
+                    fontSize: '11px',
                     lineHeight: `${CELL_SIZE}px`,
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--text-muted)',
@@ -180,7 +186,10 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                 {col.map((day) => (
                   <div
                     key={day.date}
-                    title={`${day.date}: ${day.count} ${day.count === 1 ? 'tarea completada' : 'tareas completadas'}`}
+                    title={t(day.count === 1 ? 'heat.cellOne' : 'heat.cellOther', {
+                      date: day.date,
+                      count: day.count,
+                    })}
                     style={{
                       width: `${CELL_SIZE}px`,
                       height: `${CELL_SIZE}px`,
