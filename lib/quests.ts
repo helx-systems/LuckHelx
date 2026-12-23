@@ -4,7 +4,7 @@ import type { Db } from './db';
 import { type MessageKey, translate } from './i18n';
 import { getLanguage, incrementXpBalance } from './settings-store';
 import { calculateStreakFromDates } from './streak';
-import { listTasks } from './tasks-store';
+import { listTaskCompletions } from './tasks-store';
 import { XP_SCALE } from './xp';
 
 export interface QuestProgress {
@@ -34,20 +34,16 @@ export function listQuestsWithProgress(
   const weekStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), diff));
   const weekKey = weekStart.toISOString().split('T')[0];
 
-  const tasks = listTasks(db);
+  const tasks = listTaskCompletions(db);
   const streak = calculateStreakFromDates(
     tasks.map((t) => t.completed_at),
     0
   );
 
-  const todayTasks = tasks.filter((t) => {
-    if (t.status !== 'credited' || !t.completed_at) return false;
-    const taskDate = localDayKey(new Date(t.completed_at));
-    return taskDate === dateKey;
-  });
+  const todayTasks = tasks.filter((t) => localDayKey(new Date(t.completed_at)) === dateKey);
 
   const todayCompletedCount = todayTasks.length;
-  const todayXpUnits = todayTasks.reduce((acc, curr) => acc + (curr.xp_value ?? 0), 0);
+  const todayXpUnits = todayTasks.reduce((acc, curr) => acc + curr.xp_awarded, 0);
   const todayNaturalXp = Math.floor(todayXpUnits / XP_SCALE);
 
   const categories = ['trabajo', 'estudio', 'salud', 'personal'];
@@ -55,7 +51,7 @@ export function listQuestsWithProgress(
   const targetCategory = categories[dayNum % categories.length];
   const categoryName = translate(lang, `cat.${targetCategory}` as MessageKey);
   const todayCategoryCount = todayTasks.filter(
-    (t) => (t.category ?? 'general').toLowerCase() === targetCategory
+    (t) => t.category.toLowerCase() === targetCategory
   ).length;
 
   const questDefs = [

@@ -70,7 +70,9 @@ export default function LedgerPage() {
         if (!current()) return;
         setStreak(
           calculateStreakFromDates(
-            (stateData.tasks ?? []).map((t: { completed_at: string | null }) => t.completed_at)
+            (stateData.completions ?? []).map(
+              (t: { completed_at: string | null }) => t.completed_at
+            )
           )
         );
       }

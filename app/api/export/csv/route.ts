@@ -5,7 +5,7 @@ import type { MessageKey, Params } from '@/lib/i18n';
 import { translate } from '@/lib/i18n';
 import { listRedemptions, listSales } from '@/lib/rewards-store';
 import { getLanguage } from '@/lib/settings-store';
-import { listTasks } from '@/lib/tasks-store';
+import { listTaskCompletions } from '@/lib/tasks-store';
 import { formatXp } from '@/lib/xp';
 
 export async function GET() {
@@ -13,15 +13,13 @@ export async function GET() {
   const lang = getLanguage(db);
   const tr = (key: MessageKey, params?: Params) => translate(lang, key, params);
 
-  const credits = listTasks(db)
-    .filter((t) => t.status === 'credited' && t.completed_at)
-    .map((t) => ({
-      kind: tr('csv.credit'),
-      concept: t.title,
-      detail: t.ai_rationale ?? t.xp_reasoning ?? tr('csv.taskDone'),
-      xpChange: t.xp_value ?? 0,
-      at: t.completed_at as string,
-    }));
+  const credits = listTaskCompletions(db).map((t) => ({
+    kind: tr('csv.credit'),
+    concept: t.title,
+    detail: t.rationale ?? tr('csv.taskDone'),
+    xpChange: t.xp_awarded,
+    at: t.completed_at,
+  }));
 
   const debits = listRedemptions(db).map((r) => ({
     kind: tr('csv.debit'),

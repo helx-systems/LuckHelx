@@ -24,6 +24,25 @@ export function listTasks(db: Db): TaskRow[] {
   return db.prepare('SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC').all() as TaskRow[];
 }
 
+export interface TaskCompletion {
+  id: string;
+  task_id: string;
+  title: string;
+  category: string;
+  rationale: string | null;
+  xp_awarded: number;
+  completed_at: string;
+  status: 'credited';
+}
+
+export function listTaskCompletions(db: Db): TaskCompletion[] {
+  return db
+    .prepare(
+      "SELECT *, 'credited' AS status FROM task_completions ORDER BY completed_at DESC, rowid DESC"
+    )
+    .all() as TaskCompletion[];
+}
+
 export function findCachedXp(
   db: Db,
   descriptionNormalized: string
@@ -154,6 +173,19 @@ export function completeTask(db: Db, id: string): TaskRow {
 
     if (result.changes === 0) throw new Error('esta tarea ya fue acreditada');
 
+    db.prepare(
+      `INSERT INTO task_completions
+         (id, task_id, title, category, rationale, xp_awarded, completed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      randomUUID(),
+      taskId,
+      task.title,
+      task.category ?? 'general',
+      task.ai_rationale ?? task.xp_reasoning,
+      task.xp_value ?? 0,
+      now
+    );
     incrementXpBalance(db, task.xp_value ?? 0);
   });
   tx(id);

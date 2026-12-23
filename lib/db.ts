@@ -180,6 +180,19 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
     );
     CREATE INDEX IF NOT EXISTS idx_premier_ratings_recorded_date ON premier_ratings(recorded_date DESC);
 
+    -- Historial de tareas acreditadas. \`tasks\` guarda el estado de hoy (una recurrente
+    -- vuelve a pendiente); esto es el hecho, con nombre y monto copiados y sin FK.
+    CREATE TABLE IF NOT EXISTS task_completions (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      rationale TEXT,
+      xp_awarded INTEGER NOT NULL,
+      completed_at TEXT NOT NULL,
+      UNIQUE (task_id, completed_at)
+    );
+
     -- Sistema de UPGRADE (CS2 style)
     CREATE TABLE IF NOT EXISTS upgrades (
       id TEXT PRIMARY KEY,
@@ -230,6 +243,7 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
   migrateXpToUnits(db);
   migrateTaskColumns(db);
   migrateCaseBattlesRoundsJson(db);
+  backfillTaskCompletions(db);
 
   const existing = db.prepare('SELECT value FROM meta WHERE key = ?').get('xp_balance');
   if (!existing) {
@@ -255,6 +269,18 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
       seedDefaultSkinPrices(db);
     }
   }
+}
+
+// Idempotente y solo con lo demostrable: `completed_at` lo escribe unicamente completeTask y el
+// reset no lo borra, asi que tambien vale en una recurrente que ya volvio a pendiente.
+export function backfillTaskCompletions(db: Db): void {
+  db.exec(`
+    INSERT OR IGNORE INTO task_completions
+      (id, task_id, title, category, rationale, xp_awarded, completed_at)
+    SELECT id || '@' || completed_at, id, title, category,
+           COALESCE(ai_rationale, xp_reasoning), COALESCE(xp_value, 0), completed_at
+    FROM tasks WHERE completed_at IS NOT NULL
+  `);
 }
 
 // Una fila del historial tiene que seguir diciendo lo que pasó ese día aunque hoy

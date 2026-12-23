@@ -102,6 +102,8 @@ export default function Home() {
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
   const { toasts, showToast, dismissToast } = useToast();
+  // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
+  const [completions, setCompletions] = useState<{ completed_at: string; status: string }[]>([]);
   const previousXpBalanceRef = useRef<number | null>(null);
   // Solo la carga mas reciente escribe: una respuesta vieja no pisa saldo ni tareas nuevas.
   const loadReqRef = useRef(0);
@@ -126,8 +128,9 @@ export default function Home() {
       previousXpBalanceRef.current = newXp;
       setXpBalance(newXp);
       setTasks(data.tasks ?? []);
+      setCompletions(data.completions ?? []);
       setStreak(
-        calculateStreakFromDates((data.tasks ?? []).map((task: Task) => task.completed_at))
+        calculateStreakFromDates((data.completions ?? []).map((task: Task) => task.completed_at))
       );
       setRedemptionCount(data.redemptionCount ?? 0);
 
@@ -284,7 +287,7 @@ export default function Home() {
       <main className="container">
         <Header
           xpBalance={xpBalance ?? 0}
-          tasks={tasks}
+          tasks={completions}
           redemptionCount={redemptionCount}
           settingsOpen={showSettings}
           onSettingsOpenChange={setShowSettings}
@@ -432,11 +435,11 @@ export default function Home() {
             <XpProgressBar xp={xpBalance ?? 0} />
           </div>
           <div>
-            <PremierRatingBadge tasks={tasks} xpUnits={xpBalance ?? 0} playSound />
+            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} playSound />
           </div>
         </div>
 
-        <ActivityHeatmap tasks={tasks} />
+        <ActivityHeatmap tasks={completions} />
 
         <DailyQuestsWidget onXpAwarded={loadDashboard} />
 

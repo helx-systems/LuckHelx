@@ -82,8 +82,8 @@ export default function Header({
           if (data && typeof data.xpBalance === 'number' && xpBalance === undefined) {
             setBalance(data.xpBalance);
           }
-          if (data && Array.isArray(data.tasks) && tasks === undefined) {
-            setTasksList(data.tasks);
+          if (data && Array.isArray(data.completions) && tasks === undefined) {
+            setTasksList(data.completions);
           }
           if (data && typeof data.redemptionCount === 'number' && redemptionCount === undefined) {
             setRedeemed(data.redemptionCount);
