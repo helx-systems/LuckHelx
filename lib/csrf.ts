@@ -13,6 +13,13 @@ export interface ApiRequestInfo {
   hasBody: boolean;
 }
 
+// Contra DNS rebinding en las lecturas sensibles: un dominio ajeno que resuelva a 127.0.0.1
+// llega con su propio Host.
+export function isAllowedHost(host: string | null, remoteHost: string | undefined): boolean {
+  const hostname = (host ?? '').toLowerCase().replace(/:\d+$/, '');
+  return LOCAL_HOSTNAMES.has(hostname) || (!!remoteHost && hostname === remoteHost.toLowerCase());
+}
+
 // El origen local se compara contra el Host del pedido, porque el puerto no es fijo
 // (aleatorio en Electron, el de `-p` en `next dev`). Solo vale si el Host es 127.0.0.1 o
 // localhost: con un Host arbitrario, un dominio que resuelva a 127.0.0.1 (DNS rebinding)

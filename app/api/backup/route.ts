@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { exportBackup, isValidBackup, restoreBackup } from '@/lib/backup';
+import { isAllowedHost } from '@/lib/csrf';
 import { getDb } from '@/lib/db';
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!isAllowedHost(request.headers.get('host'), process.env.LUCKHELX_REMOTE_HOST)) {
+    return NextResponse.json({ error: 'host no permitido' }, { status: 403 });
+  }
   const db = getDb();
   const backup = exportBackup(db);
   return new NextResponse(JSON.stringify(backup, null, 2), {

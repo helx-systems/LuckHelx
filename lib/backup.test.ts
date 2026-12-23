@@ -16,6 +16,25 @@ import { insertTask } from './tasks-store';
 import { executeUpgrade, rotateProvablyFairSeed } from './upgrade';
 
 describe('backup', () => {
+  it('restaurar conserva la clave de API que ya tiene la base', () => {
+    const db = createTestDb();
+    setDeepseekKey(db, 'sk-actual');
+    const backup = exportBackup(db);
+    restoreBackup(db, backup);
+    expect(getDeepseekKey(db)).toBe('sk-actual');
+
+    const conClaveVieja = { ...backup, meta: [{ key: 'deepseek_api_key', value: 'sk-vieja' }] };
+    restoreBackup(db, conClaveVieja);
+    expect(getDeepseekKey(db)).toBe('sk-actual');
+  });
+
+  it('un respaldo viejo que trae la clave la restaura en una base sin clave', () => {
+    const db = createTestDb();
+    const backup = exportBackup(db);
+    restoreBackup(db, { ...backup, meta: [{ key: 'deepseek_api_key', value: 'sk-vieja' }] });
+    expect(getDeepseekKey(db)).toBe('sk-vieja');
+  });
+
   it('exports every table', () => {
     const db = createTestDb();
     incrementXpBalance(db, 42);
@@ -35,7 +54,8 @@ describe('backup', () => {
     expect(backup.tasks).toHaveLength(1);
     expect(backup.rewards).toHaveLength(1);
     expect(backup.meta.find((m) => m.key === 'xp_balance')?.value).toBe('42');
-    expect(backup.meta.find((m) => m.key === 'deepseek_api_key')?.value).toBe('sk-test');
+    // La clave es un secreto: no sale en el respaldo.
+    expect(JSON.stringify(backup)).not.toContain('sk-test');
   });
 
   it('round-trips through export -> restore into a fresh db', () => {
@@ -57,7 +77,7 @@ describe('backup', () => {
     restoreBackup(target, backup);
 
     expect(getXpBalance(target)).toBe(75);
-    expect(getDeepseekKey(target)).toBe('sk-round-trip');
+    expect(getDeepseekKey(target)).toBeNull();
     expect(listRewards(target).map((r) => r.name)).toEqual(['coffee']);
   });
 
