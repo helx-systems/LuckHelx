@@ -437,7 +437,10 @@ function migrateTaskColumns(db: Db): void {
 // fallback only exists so `next dev`/`npm test`, run outside Electron, still work.
 function resolveDbPath(): string {
   if (process.env.DB_PATH) return process.env.DB_PATH;
-  const dir = path.join(process.cwd(), '.local');
+  // Relativa al cwd a proposito: con path.join(process.cwd(), ...) el trazado de Next toma la
+  // carpeta como asset y la copia entera (base y respaldos) al standalone y de ahi al .exe.
+  // outputFileTracingExcludes no sirve aqui: en Windows su glob nunca coincide.
+  const dir = '.local';
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, 'data.db');
 }

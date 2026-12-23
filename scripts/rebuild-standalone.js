@@ -1,8 +1,23 @@
+const fs = require('fs');
 const path = require('path');
-const { rebuild } = require('@electron/rebuild');
+
+const PRIVATE_FILE = /^\.local$|^\.env|\.db(-wal|-shm)?$|\.bak/i;
+
+// Todo lo que haya en standalone termina dentro del .exe publicado.
+function assertNoPrivateFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (PRIVATE_FILE.test(entry.name)) {
+      throw new Error(`Empaquetado abortado: archivo privado en el standalone: ${full}`);
+    }
+    if (entry.isDirectory() && entry.name !== 'node_modules') assertNoPrivateFiles(full);
+  }
+}
 
 async function main() {
   const buildPath = path.resolve(__dirname, '..', '.next', 'standalone');
+  assertNoPrivateFiles(buildPath);
+  const { rebuild } = require('@electron/rebuild');
 
   await rebuild({
     buildPath,
