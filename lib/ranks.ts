@@ -3,7 +3,7 @@ import { localDayKey } from './date';
 import type { Db } from './db';
 import { getXpBalance } from './settings-store';
 import { calculateStreakFromDates } from './streak';
-import { listTasks } from './tasks-store';
+import { listTaskCompletions } from './tasks-store';
 import { XP_SCALE } from './xp';
 
 // ==========================================
@@ -467,7 +467,7 @@ export function syncPremierRating(
   db: Db,
   now: Date = new Date()
 ): PremierRatingProgress & { peakRating: number } {
-  const tasks = listTasks(db);
+  const tasks = listTaskCompletions(db);
   const xpBalance = getXpBalance(db);
   const progress = derivePremierStatsFromTasks(tasks, xpBalance, now);
   const dateKey = localDayKey(now);

@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestDb } from './db';
 import { claimQuest, listQuestsWithProgress } from './quests';
 import { getXpBalance } from './settings-store';
 import { completeTask, insertTask } from './tasks-store';
 
 describe('Daily Quests System', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('generates 3 daily quests and 1 weekly quest with progress', () => {
     const db = createTestDb();
     const quests = listQuestsWithProgress(db, '2026-08-28T12:00:00.000Z');
@@ -26,8 +28,8 @@ describe('Daily Quests System', () => {
       xpValue: 3000,
       xpReasoning: 'buen trabajo',
     });
+    vi.useFakeTimers({ now: new Date(today) });
     completeTask(db, t1.id);
-    db.prepare('UPDATE tasks SET completed_at = ? WHERE id = ?').run(today, t1.id);
 
     const quests = listQuestsWithProgress(db, today);
     const taskQuest = quests.find((q) => q.id.startsWith('daily_tasks'));
@@ -51,8 +53,8 @@ describe('Daily Quests System', () => {
         xpValue: 1000,
         xpReasoning: 'ok',
       });
+      vi.useFakeTimers({ now: new Date(today) });
       completeTask(db, t.id);
-      db.prepare('UPDATE tasks SET completed_at = ? WHERE id = ?').run(today, t.id);
     }
 
     const quests = listQuestsWithProgress(db, today);

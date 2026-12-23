@@ -21,6 +21,7 @@ describe('createTestDb', () => {
       'redemptions',
       'rewards',
       'skin_prices',
+      'task_completions',
       'tasks',
       'trade_ups',
       'upgrades',

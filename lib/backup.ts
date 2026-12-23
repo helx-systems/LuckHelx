@@ -1,4 +1,5 @@
-import { type Db, XP_SCALE_KEY } from './db';
+import { backfillTaskCompletions, type Db, XP_SCALE_KEY } from './db';
+import { getDeepseekKey, setDeepseekKey } from './settings-store';
 import { XP_SCALE } from './xp';
 
 export interface BackupData {
@@ -28,13 +29,18 @@ export interface BackupData {
   upgrades?: Record<string, unknown>[];
   provablyFairSeeds?: Record<string, unknown>[];
   premierRatings?: Record<string, unknown>[];
+  taskCompletions?: Record<string, unknown>[];
 }
 
 export function exportBackup(db: Db): BackupData {
   return {
     version: 3,
     exportedAt: new Date().toISOString(),
-    meta: db.prepare('SELECT * FROM meta').all() as { key: string; value: string }[],
+    // La clave de API es un secreto: no viaja en el archivo.
+    meta: db.prepare("SELECT * FROM meta WHERE key <> 'deepseek_api_key'").all() as {
+      key: string;
+      value: string;
+    }[],
     tasks: db.prepare('SELECT * FROM tasks').all() as Record<string, unknown>[],
     rewards: db.prepare('SELECT * FROM rewards').all() as Record<string, unknown>[],
     chestContents: db.prepare('SELECT * FROM chest_contents').all() as Record<string, unknown>[],
@@ -53,6 +59,10 @@ export function exportBackup(db: Db): BackupData {
       unknown
     >[],
     premierRatings: db.prepare('SELECT * FROM premier_ratings').all() as Record<string, unknown>[],
+    taskCompletions: db.prepare('SELECT * FROM task_completions').all() as Record<
+      string,
+      unknown
+    >[],
   };
 }
 
@@ -84,7 +94,8 @@ export function isValidBackup(value: unknown): value is BackupData {
     (v.caseBattles === undefined || isPlainObjectArray(v.caseBattles)) &&
     (v.upgrades === undefined || isPlainObjectArray(v.upgrades)) &&
     (v.provablyFairSeeds === undefined || isPlainObjectArray(v.provablyFairSeeds)) &&
-    (v.premierRatings === undefined || isPlainObjectArray(v.premierRatings))
+    (v.premierRatings === undefined || isPlainObjectArray(v.premierRatings)) &&
+    (v.taskCompletions === undefined || isPlainObjectArray(v.taskCompletions))
   );
 }
 
@@ -243,6 +254,15 @@ function insertRow(db: Db, table: string, row: Record<string, unknown>): void {
       'recorded_date',
       'created_at',
     ],
+    task_completions: [
+      'id',
+      'task_id',
+      'title',
+      'category',
+      'rationale',
+      'xp_awarded',
+      'completed_at',
+    ],
   };
   const allowedColumns = columnsByTable[table];
   if (!allowedColumns) {
@@ -264,6 +284,7 @@ export function restoreBackup(db: Db, backup: BackupData): void {
     insertRow(db, table, inOldXpScale ? scaleRow(table, row) : row);
 
   const tx = db.transaction(() => {
+    const currentKey = getDeepseekKey(db);
     // chest_contents, redemptions, trade_ups, case_battles y upgrades referencian
     // rewards(id): con foreign_keys = ON hay que borrarlas antes que rewards, e
     // insertarlas después. Una tabla nueva con FK a rewards que falte aca hace fallar
@@ -283,6 +304,7 @@ export function restoreBackup(db: Db, backup: BackupData): void {
     db.prepare('DELETE FROM chest_contents').run();
     db.prepare('DELETE FROM rewards').run();
     db.prepare('DELETE FROM tasks').run();
+    db.prepare('DELETE FROM task_completions').run();
     db.prepare('DELETE FROM meta').run();
 
     for (const row of backup.meta) put('meta', row as unknown as Record<string, unknown>);
@@ -299,6 +321,11 @@ export function restoreBackup(db: Db, backup: BackupData): void {
     for (const row of backup.upgrades ?? []) put('upgrades', row);
     for (const row of backup.provablyFairSeeds ?? []) put('provably_fair_seeds', row);
     for (const row of backup.premierRatings ?? []) put('premier_ratings', row);
+    for (const row of backup.taskCompletions ?? []) put('task_completions', row);
+
+    // La clave que ya tenia esta base gana sobre la de un respaldo viejo.
+    if (currentKey !== null) setDeepseekKey(db, currentKey);
+    backfillTaskCompletions(db);
 
     // La marca de escala se repone siempre. Un respaldo viejo no la trae y sus filas ya
     // quedaron escaladas arriba; uno nuevo la trae en su propio meta y esto no cambia
