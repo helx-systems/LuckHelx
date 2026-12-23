@@ -16,6 +16,25 @@ import { insertTask } from './tasks-store';
 import { executeUpgrade, rotateProvablyFairSeed } from './upgrade';
 
 describe('backup', () => {
+  it('restaurar conserva la clave de API que ya tiene la base', () => {
+    const db = createTestDb();
+    setDeepseekKey(db, 'sk-actual');
+    const backup = exportBackup(db);
+    restoreBackup(db, backup);
+    expect(getDeepseekKey(db)).toBe('sk-actual');
+
+    const conClaveVieja = { ...backup, meta: [{ key: 'deepseek_api_key', value: 'sk-vieja' }] };
+    restoreBackup(db, conClaveVieja);
+    expect(getDeepseekKey(db)).toBe('sk-actual');
+  });
+
+  it('un respaldo viejo que trae la clave la restaura en una base sin clave', () => {
+    const db = createTestDb();
+    const backup = exportBackup(db);
+    restoreBackup(db, { ...backup, meta: [{ key: 'deepseek_api_key', value: 'sk-vieja' }] });
+    expect(getDeepseekKey(db)).toBe('sk-vieja');
+  });
+
   it('exports every table', () => {
     const db = createTestDb();
     incrementXpBalance(db, 42);
@@ -35,7 +54,8 @@ describe('backup', () => {
     expect(backup.tasks).toHaveLength(1);
     expect(backup.rewards).toHaveLength(1);
     expect(backup.meta.find((m) => m.key === 'xp_balance')?.value).toBe('42');
-    expect(backup.meta.find((m) => m.key === 'deepseek_api_key')?.value).toBe('sk-test');
+    // La clave es un secreto: no sale en el respaldo.
+    expect(JSON.stringify(backup)).not.toContain('sk-test');
   });
 
   it('round-trips through export -> restore into a fresh db', () => {
@@ -57,7 +77,7 @@ describe('backup', () => {
     restoreBackup(target, backup);
 
     expect(getXpBalance(target)).toBe(75);
-    expect(getDeepseekKey(target)).toBe('sk-round-trip');
+    expect(getDeepseekKey(target)).toBeNull();
     expect(listRewards(target).map((r) => r.name)).toEqual(['coffee']);
   });
 
@@ -355,5 +375,68 @@ describe('backup', () => {
     const kept = createTestDb();
     restoreBackup(kept, { ...backup, rewards: [{ ...legacyRow, requires_key: 0 }] });
     expect(listRewards(kept)[0].requires_key).toBe(0);
+  });
+
+  it('round-trips una batalla de 3 rondas y restaura un respaldo sin rounds_json con NULL', () => {
+    const source = createTestDb();
+    incrementXpBalance(source, 20000);
+    const chest = insertReward(source, { type: 'chest', name: 'caja', xpCost: 200, rarity: null });
+    const itemA = insertReward(source, {
+      type: 'chest_item',
+      name: 'skin-a',
+      xpCost: 50,
+      rarity: 'common',
+    });
+    const itemB = insertReward(source, {
+      type: 'chest_item',
+      name: 'skin-b',
+      xpCost: 500,
+      rarity: 'rare',
+    });
+    addChestContents(source, chest.id, itemA.id);
+    addChestContents(source, chest.id, itemB.id);
+
+    const battle = executeCaseBattle(source, {
+      chestId: chest.id,
+      rounds: 3,
+    });
+    expect(battle.rounds).toHaveLength(3);
+
+    const backup = exportBackup(source);
+    expect(backup.caseBattles).toHaveLength(1);
+    expect(backup.caseBattles![0].rounds_json).toBeTruthy();
+
+    const target = createTestDb();
+    restoreBackup(target, backup);
+
+    const restoredBattles = target.prepare('SELECT * FROM case_battles').all() as Array<{
+      id: string;
+      rounds_json: string | null;
+    }>;
+    expect(restoredBattles).toHaveLength(1);
+    expect(restoredBattles[0].rounds_json).toBe(backup.caseBattles![0].rounds_json);
+    const parsedRounds = JSON.parse(restoredBattles[0].rounds_json as string);
+    expect(parsedRounds).toHaveLength(3);
+
+    // Respaldo sin rounds_json restaura con NULL
+    const legacyBackup = {
+      ...backup,
+      caseBattles: [
+        {
+          ...backup.caseBattles![0],
+        },
+      ],
+    };
+    delete (legacyBackup.caseBattles![0] as Record<string, unknown>).rounds_json;
+
+    const targetLegacy = createTestDb();
+    restoreBackup(targetLegacy, legacyBackup);
+
+    const restoredLegacy = targetLegacy.prepare('SELECT * FROM case_battles').all() as Array<{
+      id: string;
+      rounds_json: string | null;
+    }>;
+    expect(restoredLegacy).toHaveLength(1);
+    expect(restoredLegacy[0].rounds_json).toBeNull();
   });
 });

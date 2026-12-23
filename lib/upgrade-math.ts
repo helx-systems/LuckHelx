@@ -1,3 +1,4 @@
+import type { Lang } from './i18n';
 import { getDeterministicSkinPrice } from './skin-prices';
 
 // Logica pura del Upgrade, segura para el navegador: sin crypto ni base de datos.
@@ -126,19 +127,21 @@ export function nearestTarget(
 }
 
 /** "14,32" o "1.750,00": centavos como dolares con coma decimal y punto de miles. */
-export function formatUsdCents(cents: number): string {
+export function formatUsdCents(cents: number, lang: Lang = 'en'): string {
   const whole = Math.floor(cents / 100)
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${whole},${String(cents % 100).padStart(2, '0')}`;
+    .replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'es' ? '.' : ',');
+  return `${whole}${lang === 'es' ? ',' : '.'}${String(cents % 100).padStart(2, '0')}`;
 }
 
 /** Multiplicador con un decimal y coma: 2 -> "2", 4.1 -> "4,1". */
-export function formatMultiplier(m: number): string {
-  return (Math.round(m * 10) / 10).toString().replace('.', ',');
+export function formatMultiplier(m: number, lang: Lang = 'en'): string {
+  const text = (Math.round(m * 10) / 10).toString();
+  return lang === 'es' ? text.replace('.', ',') : text;
 }
 
 /** Porcentaje con un decimal y coma: 47.62 -> "47,6" (sin el signo %). */
-export function formatPercent(pct: number): string {
-  return pct.toFixed(1).replace('.', ',');
+export function formatPercent(pct: number, lang: Lang = 'en'): string {
+  const text = pct.toFixed(1);
+  return lang === 'es' ? text.replace('.', ',') : text;
 }

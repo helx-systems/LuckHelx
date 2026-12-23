@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { soundFX } from '@/lib/sound';
+import { useI18n } from './I18nProvider';
 import { IconVolumeOff, IconVolumeOn } from './Icons';
 
 export default function SoundToggle() {
+  const { t } = useI18n();
   const [enabled, setEnabled] = useState(true);
 
   useEffect(() => {
@@ -21,8 +23,8 @@ export default function SoundToggle() {
     <button
       className="theme-toggle"
       onClick={toggle}
-      aria-label="Conmutar sonidos"
-      title={enabled ? 'Efectos de sonido activados' : 'Efectos de sonido desactivados'}
+      aria-label={t('sound.toggle')}
+      title={enabled ? t('sound.on') : t('sound.off')}
     >
       {enabled ? <IconVolumeOn size={17} /> : <IconVolumeOff size={17} />}
     </button>

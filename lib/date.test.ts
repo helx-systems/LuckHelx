@@ -5,8 +5,9 @@ import { createTestDb } from './db';
 import { calculateStreakStats } from './streak';
 
 describe('Date Formatting Utilities', () => {
-  it('formats ISO dates to Spanish short date format (DD MMM)', () => {
-    const formatted = formatShortDate('2026-08-28T14:30:00.000Z');
+  it('formats ISO dates in the given locale', () => {
+    expect(formatShortDate('2026-08-28T14:30:00.000Z')).toMatch(/Aug\s+28/);
+    const formatted = formatShortDate('2026-08-28T14:30:00.000Z', 'es');
     expect(formatted).toMatch(/28\s+(ago|agosto)/i);
   });
 });

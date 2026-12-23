@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from './I18nProvider';
 import { IconMoon, IconSun } from './Icons';
 
 export default function ThemeToggle() {
+  const { t } = useI18n();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button className="theme-toggle" onClick={toggle} aria-label="Cambiar tema">
+    <button className="theme-toggle" onClick={toggle} aria-label={t('theme.toggle')}>
       {theme === 'light' ? <IconMoon size={16} /> : <IconSun size={16} />}
     </button>
   );

@@ -1,8 +1,9 @@
 'use client';
 
 import { getCs2Grade } from '@/lib/cs2-grade';
-import { formatXp, XP_SCALE } from '@/lib/xp';
+import { XP_SCALE } from '@/lib/xp';
 import FloatBar from './FloatBar';
+import { useI18n } from './I18nProvider';
 import { IconClose } from './Icons';
 import Modal from './Modal';
 import SkinGradeBadge from './SkinGradeBadge';
@@ -32,8 +33,8 @@ interface SkinDetailModalProps {
   selling: boolean;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es', {
+function formatDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -47,6 +48,7 @@ export default function SkinDetailModal({
   onSell,
   selling,
 }: SkinDetailModalProps) {
+  const { t, locale, fmtXp } = useI18n();
   if (!item) return null;
 
   const grade = getCs2Grade(item);
@@ -87,7 +89,7 @@ export default function SkinDetailModal({
               cursor: 'pointer',
               padding: '0.2rem',
             }}
-            aria-label="Cerrar modal de inspección"
+            aria-label={t('skin.close')}
           >
             <IconClose size={20} />
           </button>
@@ -118,7 +120,7 @@ export default function SkinDetailModal({
               }}
             />
           ) : (
-            <span style={{ color: 'var(--text-muted)' }}>Sin imagen</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('skin.noImage')}</span>
           )}
         </div>
 
@@ -145,7 +147,7 @@ export default function SkinDetailModal({
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Cantidad</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('skin.qty')}</div>
             <div style={{ fontWeight: 700, fontSize: '1rem', marginTop: '0.2rem' }}>
               &times;{item.count}
             </div>
@@ -158,9 +160,9 @@ export default function SkinDetailModal({
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Desgaste Steam</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('skin.wear')}</div>
             <div style={{ fontWeight: 600, marginTop: '0.2rem' }}>
-              {item.priceWear ?? 'Estándar'}
+              {item.priceWear ?? t('skin.wearStd')}
             </div>
           </div>
           <div
@@ -172,7 +174,7 @@ export default function SkinDetailModal({
             }}
           >
             <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-              {item.priceIsFallback ? 'Precio Base (Tier)' : 'Precio Referencia'}
+              {item.priceIsFallback ? t('skin.priceBase') : t('skin.priceRef')}
             </div>
             <div
               style={{
@@ -194,7 +196,7 @@ export default function SkinDetailModal({
                         fontWeight: 'normal',
                       }}
                     >
-                      (base)
+                      {t('skin.base')}
                     </span>
                   ) : item.priceStale ? (
                     <span
@@ -205,20 +207,22 @@ export default function SkinDetailModal({
                         fontWeight: 'normal',
                       }}
                     >
-                      (obsoleto)
+                      {t('skin.stale')}
                     </span>
                   ) : null}
                 </>
               ) : (
-                'Sin cotizar'
+                t('skin.unpriced')
               )}
             </div>
           </div>
         </div>
 
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          <div>Obtenido por primera vez: {formatDate(item.first_at)}</div>
-          {item.count > 1 && <div>Última copia obtenida: {formatDate(item.last_at)}</div>}
+          <div>{t('skin.first', { date: formatDate(item.first_at, locale) })}</div>
+          {item.count > 1 && (
+            <div>{t('skin.last', { date: formatDate(item.last_at, locale) })}</div>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -231,8 +235,11 @@ export default function SkinDetailModal({
               disabled={selling}
             >
               {selling
-                ? 'Vendiendo...'
-                : `Vender 1x por ${formatXp(sellXpValue)} XP ($${item.priceUsd ? item.priceUsd.toFixed(2) : '0.00'})`}
+                ? t('skin.selling')
+                : t('skin.sellOne', {
+                    xp: fmtXp(sellXpValue),
+                    usd: item.priceUsd ? item.priceUsd.toFixed(2) : '0.00',
+                  })}
             </button>
           )}
           <a
@@ -253,7 +260,7 @@ export default function SkinDetailModal({
               border: '1px solid var(--border)',
             }}
           >
-            Ver en Steam Market ↗
+            {t('skin.market')}
           </a>
         </div>
       </div>

@@ -24,13 +24,36 @@ export function listTasks(db: Db): TaskRow[] {
   return db.prepare('SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC').all() as TaskRow[];
 }
 
+export interface TaskCompletion {
+  id: string;
+  task_id: string;
+  title: string;
+  category: string;
+  rationale: string | null;
+  xp_awarded: number;
+  completed_at: string;
+  status: 'credited';
+}
+
+export function listTaskCompletions(db: Db): TaskCompletion[] {
+  return db
+    .prepare(
+      "SELECT *, 'credited' AS status FROM task_completions ORDER BY completed_at DESC, rowid DESC"
+    )
+    .all() as TaskCompletion[];
+}
+
 export function findCachedXp(
   db: Db,
   descriptionNormalized: string
 ): { xp_value: number; xp_reasoning: string } | null {
   const row = db
     .prepare(
-      'SELECT xp_value, xp_reasoning FROM tasks WHERE description_normalized = ? AND xp_value IS NOT NULL LIMIT 1'
+      // El XP elegido a mano (#34) no es una evaluación: no sirve de caché para DeepSeek.
+      `SELECT xp_value, xp_reasoning FROM tasks
+       WHERE description_normalized = ? AND xp_value IS NOT NULL
+         AND xp_reasoning <> 'manual' AND xp_reasoning NOT LIKE 'difficulty:%'
+       LIMIT 1`
     )
     .get(descriptionNormalized) as { xp_value: number; xp_reasoning: string } | undefined;
   return row ?? null;
@@ -150,6 +173,19 @@ export function completeTask(db: Db, id: string): TaskRow {
 
     if (result.changes === 0) throw new Error('esta tarea ya fue acreditada');
 
+    db.prepare(
+      `INSERT INTO task_completions
+         (id, task_id, title, category, rationale, xp_awarded, completed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      randomUUID(),
+      taskId,
+      task.title,
+      task.category ?? 'general',
+      task.ai_rationale ?? task.xp_reasoning,
+      task.xp_value ?? 0,
+      now
+    );
     incrementXpBalance(db, task.xp_value ?? 0);
   });
   tx(id);

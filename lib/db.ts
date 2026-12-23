@@ -162,7 +162,8 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
       bot_item_value REAL NOT NULL,
       winner TEXT NOT NULL CHECK (winner IN ('player', 'bot', 'tie')),
       xp_spent INTEGER NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      rounds_json TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_case_battles_created_at ON case_battles(created_at DESC);
 
@@ -178,6 +179,19 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_premier_ratings_recorded_date ON premier_ratings(recorded_date DESC);
+
+    -- Historial de tareas acreditadas. \`tasks\` guarda el estado de hoy (una recurrente
+    -- vuelve a pendiente); esto es el hecho, con nombre y monto copiados y sin FK.
+    CREATE TABLE IF NOT EXISTS task_completions (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      rationale TEXT,
+      xp_awarded INTEGER NOT NULL,
+      completed_at TEXT NOT NULL,
+      UNIQUE (task_id, completed_at)
+    );
 
     -- Sistema de UPGRADE (CS2 style)
     CREATE TABLE IF NOT EXISTS upgrades (
@@ -228,6 +242,8 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
   migrateItemSalesRedemptionId(db);
   migrateXpToUnits(db);
   migrateTaskColumns(db);
+  migrateCaseBattlesRoundsJson(db);
+  backfillTaskCompletions(db);
 
   const existing = db.prepare('SELECT value FROM meta WHERE key = ?').get('xp_balance');
   if (!existing) {
@@ -253,6 +269,18 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
       seedDefaultSkinPrices(db);
     }
   }
+}
+
+// Idempotente y solo con lo demostrable: `completed_at` lo escribe unicamente completeTask y el
+// reset no lo borra, asi que tambien vale en una recurrente que ya volvio a pendiente.
+export function backfillTaskCompletions(db: Db): void {
+  db.exec(`
+    INSERT OR IGNORE INTO task_completions
+      (id, task_id, title, category, rationale, xp_awarded, completed_at)
+    SELECT id || '@' || completed_at, id, title, category,
+           COALESCE(ai_rationale, xp_reasoning), COALESCE(xp_value, 0), completed_at
+    FROM tasks WHERE completed_at IS NOT NULL
+  `);
 }
 
 // Una fila del historial tiene que seguir diciendo lo que pasó ese día aunque hoy
@@ -354,6 +382,15 @@ function migrateXpToUnits(db: Db): void {
   })();
 }
 
+function migrateCaseBattlesRoundsJson(db: Db): void {
+  const present = (db.prepare("PRAGMA table_info('case_battles')").all() as { name: string }[]).some(
+    (c) => c.name === 'rounds_json'
+  );
+  if (!present) {
+    db.exec('ALTER TABLE case_battles ADD COLUMN rounds_json TEXT');
+  }
+}
+
 // Solo los Case de CS2 llevan llave. Las bases viejas cobraban llave en todo cofre, así que
 // el 1 por defecto conserva lo que ya hacían; el catálogo reclasifica después, en el seed.
 function migrateRewardsRequiresKey(db: Db): void {
@@ -426,7 +463,10 @@ function migrateTaskColumns(db: Db): void {
 // fallback only exists so `next dev`/`npm test`, run outside Electron, still work.
 function resolveDbPath(): string {
   if (process.env.DB_PATH) return process.env.DB_PATH;
-  const dir = path.join(process.cwd(), '.local');
+  // Relativa al cwd a proposito: con path.join(process.cwd(), ...) el trazado de Next toma la
+  // carpeta como asset y la copia entera (base y respaldos) al standalone y de ahi al .exe.
+  // outputFileTracingExcludes no sirve aqui: en Windows su glob nunca coincide.
+  const dir = '.local';
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, 'data.db');
 }

@@ -3,7 +3,7 @@ import { getDb } from '@/lib/db';
 import { syncPremierRating } from '@/lib/ranks';
 import { countRedemptions } from '@/lib/rewards-store';
 import { getXpBalance } from '@/lib/settings-store';
-import { listTasks, resetRecurringTasks } from '@/lib/tasks-store';
+import { listTaskCompletions, listTasks, resetRecurringTasks } from '@/lib/tasks-store';
 
 export async function GET() {
   const db = getDb();
@@ -12,6 +12,7 @@ export async function GET() {
   return NextResponse.json({
     xpBalance: getXpBalance(db),
     tasks: listTasks(db),
+    completions: listTaskCompletions(db),
     redemptionCount: countRedemptions(db),
     premierRating,
   });

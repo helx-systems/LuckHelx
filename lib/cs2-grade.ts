@@ -27,7 +27,6 @@ export type Cs2GradeName =
 export interface Cs2GradeInfo {
   id: Cs2GradeId;
   name: Cs2GradeName;
-  nameEs: string;
   hex: string;
   cssVar: string;
   rank: number;
@@ -39,7 +38,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   consumer: {
     id: 'consumer',
     name: 'Consumer Grade',
-    nameEs: 'Grado Consumidor',
     hex: '#b0c3d9',
     cssVar: '--grade-consumer',
     rank: 0,
@@ -49,7 +47,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   industrial: {
     id: 'industrial',
     name: 'Industrial Grade',
-    nameEs: 'Grado Industrial',
     hex: '#5e98d9',
     cssVar: '--grade-industrial',
     rank: 1,
@@ -59,7 +56,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   milspec: {
     id: 'milspec',
     name: 'Mil-Spec Grade',
-    nameEs: 'Grado Militar',
     hex: '#4b69ff',
     cssVar: '--grade-milspec',
     rank: 2,
@@ -69,7 +65,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   restricted: {
     id: 'restricted',
     name: 'Restricted',
-    nameEs: 'Restringido',
     hex: '#8847ff',
     cssVar: '--grade-restricted',
     rank: 3,
@@ -79,7 +74,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   classified: {
     id: 'classified',
     name: 'Classified',
-    nameEs: 'Clasificado',
     hex: '#d32ce6',
     cssVar: '--grade-classified',
     rank: 4,
@@ -89,7 +83,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   covert: {
     id: 'covert',
     name: 'Covert',
-    nameEs: 'Secreto',
     hex: '#eb4b4b',
     cssVar: '--grade-covert',
     rank: 5,
@@ -99,7 +92,6 @@ export const CS2_GRADES: Record<Cs2GradeId, Cs2GradeInfo> = {
   extraordinary: {
     id: 'extraordinary',
     name: 'Extraordinary',
-    nameEs: 'Extraordinario (Cuchillo / Guante)',
     hex: '#ffd700',
     cssVar: '--grade-special',
     rank: 6,

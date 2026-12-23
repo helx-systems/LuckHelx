@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ConfirmModal from '@/components/ConfirmModal';
 import Header from '@/components/Header';
+import { useI18n } from '@/components/I18nProvider';
 import {
   IconChest,
   IconDashboard,
@@ -14,10 +16,13 @@ import MobileNav from '@/components/MobileNav';
 import SkinDetailModal, { type SkinDetailItem } from '@/components/SkinDetailModal';
 import SkinGradeBadge, { SkinCardSkeleton } from '@/components/SkinGradeBadge';
 import TradeUpModal from '@/components/TradeUpModal';
-import { formatFloat } from '@/lib/cs2-wear';
+import { GRID_PAGE_SIZE } from '@/lib/chest-grid';
 import { getCs2Grade } from '@/lib/cs2-grade';
+import { formatFloat } from '@/lib/cs2-wear';
+import type { MessageKey } from '@/lib/i18n';
+import { formatItemPrice, usdToUnits } from '@/lib/inventory-price';
 import { soundFX } from '@/lib/sound';
-import { formatXp, XP_SCALE } from '@/lib/xp';
+import { XP_SCALE } from '@/lib/xp';
 
 interface InventoryItem {
   id: string;
@@ -38,23 +43,26 @@ interface InventoryItem {
 
 import { filterAndSortInventory } from '@/lib/inventory-filter';
 
-const RARITY_OPTIONS = [
-  { id: 'all', label: 'Todas' },
-  { id: 'legendary', label: 'Legendaria' },
-  { id: 'epic', label: 'Épica' },
-  { id: 'rare', label: 'Rara' },
-  { id: 'common', label: 'Común' },
+const RARITY_OPTIONS: { id: string; label: MessageKey }[] = [
+  { id: 'all', label: 'inv.filterAll' },
+  { id: 'legendary', label: 'inv.filterLegendary' },
+  { id: 'epic', label: 'inv.filterEpic' },
+  { id: 'rare', label: 'inv.filterRare' },
+  { id: 'common', label: 'inv.filterCommon' },
 ];
 
-const SORT_OPTIONS = [
-  { id: 'price-desc', label: 'Mayor valor ($)' },
-  { id: 'price-asc', label: 'Menor valor ($)' },
-  { id: 'newest', label: 'Más recientes' },
-  { id: 'oldest', label: 'Más antiguos' },
-  { id: 'name', label: 'Nombre A-Z' },
+const SORT_OPTIONS: { id: string; label: MessageKey }[] = [
+  { id: 'price-desc', label: 'inv.sortPriceDesc' },
+  { id: 'price-asc', label: 'inv.sortPriceAsc' },
+  { id: 'newest', label: 'inv.sortNewest' },
+  { id: 'oldest', label: 'inv.sortOldest' },
+  { id: 'name', label: 'inv.sortName' },
 ];
+
+const SELL_CONFIRM_MIN_UNITS = 1000; // 10 XP
 
 export default function InventoryPage() {
+  const { t, lang, fmtXp } = useI18n();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalUsd, setTotalUsd] = useState(0);
@@ -62,6 +70,14 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [pricing, setPricing] = useState(false);
   const [selling, setSelling] = useState<string | null>(null);
+  const [confirmingSale, setConfirmingSale] = useState<InventoryItem | null>(null);
+  const [visibleCount, setVisibleCount] = useState(GRID_PAGE_SIZE);
+  // "Ver más" lleva el foco a la primera tarjeta nueva (mismo criterio que el estado de cuenta).
+  const [revealFrom, setRevealFrom] = useState<number | null>(null);
+  const firstRevealedRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (revealFrom !== null) firstRevealedRef.current?.focus();
+  }, [revealFrom]);
   const [sellRate, setSellRate] = useState(1.0);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -87,11 +103,11 @@ export default function InventoryPage() {
       setPendingPrices(data.pendingPrices ?? 0);
       if (data.dropStats) setDropStats(data.dropStats);
     } catch {
-      setError('No se pudo cargar tu inventario. Reintentá más tarde.');
+      setError(t('inv.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -105,6 +121,16 @@ export default function InventoryPage() {
       })
       .catch(() => {});
   }, []);
+
+  const sellUnitsOf = (item: InventoryItem) =>
+    Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
+
+  // Vender no se deshace: lo que vale 10 XP o más pide confirmación, lo barato sale de un clic.
+  function requestSell(item: InventoryItem) {
+    if (selling) return;
+    if (sellUnitsOf(item) >= SELL_CONFIRM_MIN_UNITS) setConfirmingSale(item);
+    else sell(item);
+  }
 
   async function sell(item: InventoryItem) {
     if (selling) return;
@@ -120,22 +146,19 @@ export default function InventoryPage() {
       const data = await res.json().catch(() => null);
       if (!res.ok || data?.error) {
         soundFX.playError();
-        setError(data?.error ?? 'No se pudo vender.');
+        setError(data?.error ?? t('inv.sellFail'));
         return;
       }
       soundFX.playSale();
       if (inspectingItem?.id === item.id) {
         setInspectingItem(null);
       }
-      const credited =
-        data?.xpCredited ?? Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
-      setSuccessMessage(
-        `¡Venta completada! +${formatXp(credited)} XP ($${(credited / 100).toFixed(2)} USD) acreditados a tu saldo.`
-      );
+      const credited = data?.xpCredited ?? sellUnitsOf(item);
+      setSuccessMessage(t('inv.sold', { xp: fmtXp(credited) }));
       await load();
     } catch {
       soundFX.playError();
-      setError('No se pudo vender.');
+      setError(t('inv.sellFail'));
     } finally {
       setSelling(null);
     }
@@ -150,9 +173,7 @@ export default function InventoryPage() {
       if (!res.ok) throw new Error('price request failed');
       await load();
     } catch {
-      setError(
-        'No se pudieron actualizar los precios. Steam limita las consultas, probá de nuevo en un rato.'
-      );
+      setError(t('inv.priceFail'));
     } finally {
       setPricing(false);
     }
@@ -165,6 +186,11 @@ export default function InventoryPage() {
       sortBy: (sortBy === 'newest' ? 'recent' : sortBy === 'name' ? 'name-asc' : sortBy) as any,
     });
   }, [items, search, rarityFilter, sortBy]);
+
+  useEffect(() => {
+    setVisibleCount(GRID_PAGE_SIZE);
+    setRevealFrom(null);
+  }, [search, rarityFilter, sortBy]);
 
   const legendaryCount = useMemo(() => {
     return items.filter((i) => i.rarity === 'legendary').reduce((acc, curr) => acc + curr.count, 0);
@@ -211,16 +237,16 @@ export default function InventoryPage() {
             <IconDashboard size={16} /> Dashboard
           </a>
           <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> Recompensas
+            <IconGift size={16} /> {t('nav.rewards')}
           </a>
-          <button className="nav-link nav-page active" aria-label="Inventario">
-            <IconChest size={16} /> Inventario
+          <button className="nav-link nav-page active" aria-label={t('nav.inventory')}>
+            <IconChest size={16} /> {t('nav.inventory')}
           </button>
           <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
             <IconUpgrade size={16} /> Upgrade
           </a>
           <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconLedger size={16} /> Estado de cuenta
+            <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
 
@@ -235,9 +261,9 @@ export default function InventoryPage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>Inventario</h1>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('inv.title')}</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
-              Todo lo que salió de tus cofres de CS2.
+              {t('inv.intro')}
             </p>
           </div>
           <button
@@ -253,7 +279,7 @@ export default function InventoryPage() {
               fontWeight: 700,
             }}
           >
-            <IconSparkles size={16} /> Contrato Trade-Up
+            <IconSparkles size={16} /> {t('inv.tradeUp')}
           </button>
         </div>
 
@@ -263,18 +289,26 @@ export default function InventoryPage() {
           style={{ flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}
         >
           <span>
-            {items.length} distintos &middot; {totalItems} total
-            {legendaryCount > 0 && ` · ${legendaryCount} legendarios`}
+            {t('inv.distinct', { distinct: items.length, total: totalItems })}
+            {legendaryCount > 0 && ` · ${t('inv.legendaryCount', { n: legendaryCount })}`}
           </span>
           {totalUsd > 0 && (
             <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
-              ${totalUsd.toFixed(2)} USD ref
+              {items.some((i) => i.priceIsFallback) ? '~' : ''}
+              {t('inv.xpRef', { xp: fmtXp(usdToUnits(totalUsd)) })}
             </span>
           )}
 
           {dropStats && dropStats.totalOpened > 0 && (
             <span
-              title={`Aperturas: ${dropStats.totalOpened} cajas | Raras+: ${dropStats.luckScorePercent}% (Base ~20%) | Comunes: ${dropStats.rarityCounts.common}, Raras: ${dropStats.rarityCounts.rare}, Épicas: ${dropStats.rarityCounts.epic}, Legendarias: ${dropStats.rarityCounts.legendary}`}
+              title={t('inv.luckTitle', {
+                opened: dropStats.totalOpened,
+                luck: dropStats.luckScorePercent,
+                common: dropStats.rarityCounts.common,
+                rare: dropStats.rarityCounts.rare,
+                epic: dropStats.rarityCounts.epic,
+                legendary: dropStats.rarityCounts.legendary,
+              })}
               style={{
                 fontSize: '0.78rem',
                 padding: '0.15rem 0.5rem',
@@ -283,25 +317,25 @@ export default function InventoryPage() {
                   dropStats.luckRating === 'lucky'
                     ? 'rgba(34, 197, 94, 0.15)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'rgba(239, 68, 68, 0.15)'
+                      ? 'color-mix(in srgb, var(--error) 12%, transparent)'
                       : 'var(--bg-card)',
                 color:
                   dropStats.luckRating === 'lucky'
                     ? 'var(--accent-primary)'
                     : dropStats.luckRating === 'unlucky'
-                      ? 'var(--error, #ef4444)'
+                      ? 'color-mix(in srgb, var(--error) 70%, var(--text-main))'
                       : 'var(--text-muted)',
                 border: '1px solid var(--border)',
                 cursor: 'default',
                 fontWeight: 600,
               }}
             >
-              Suerte:{' '}
+              {t('inv.luck')}{' '}
               {dropStats.luckRating === 'lucky'
-                ? 'Alta'
+                ? t('inv.luckHigh')
                 : dropStats.luckRating === 'unlucky'
-                  ? 'Baja'
-                  : 'Promedio'}{' '}
+                  ? t('inv.luckLow')
+                  : t('inv.luckAvg')}{' '}
               ({dropStats.luckScorePercent}%)
             </span>
           )}
@@ -334,7 +368,7 @@ export default function InventoryPage() {
                     fontWeight: rarityFilter === opt.id ? 700 : 400,
                   }}
                 >
-                  {opt.label}
+                  {t(opt.label)}
                 </button>
               ))}
             </div>
@@ -342,7 +376,7 @@ export default function InventoryPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Ordenar inventario"
+              aria-label={t('inv.sortAria')}
               style={{
                 fontSize: '0.8rem',
                 padding: '0.25rem 0.5rem',
@@ -354,15 +388,15 @@ export default function InventoryPage() {
             >
               {SORT_OPTIONS.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.label}
+                  {t(s.label)}
                 </option>
               ))}
             </select>
 
             <input
               type="text"
-              placeholder="Buscar skin..."
-              aria-label="Buscar skin"
+              placeholder={t('inv.search')}
+              aria-label={t('inv.searchAria')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ maxWidth: '160px', padding: '0.3rem 0.6rem', fontSize: '0.82rem' }}
@@ -380,10 +414,10 @@ export default function InventoryPage() {
             }}
           >
             <button className="btn-action" onClick={refreshPrices} disabled={pricing}>
-              {pricing ? 'Consultando a Steam...' : 'Actualizar precios'}
+              {pricing ? t('inv.refreshing') : t('inv.refresh')}
             </button>
             <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-              {pendingPrices > 0 ? `${pendingPrices} sin cotizar` : 'Precios al día'}
+              {pendingPrices > 0 ? t('inv.pending', { n: pendingPrices }) : t('inv.pricesFresh')}
             </span>
           </div>
         )}
@@ -394,19 +428,19 @@ export default function InventoryPage() {
           </div>
         ) : filteredItems.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', padding: '2rem 0', textAlign: 'center' }}>
-            {search || rarityFilter !== 'all'
-              ? 'No se encontraron objetos con los filtros actuales.'
-              : 'Todavía no abriste ningún cofre. Lo que saques va a aparecer acá.'}
+            {search || rarityFilter !== 'all' ? t('inv.noMatch') : t('inv.empty')}
           </p>
         ) : (
           <div className="inventory-grid">
-            {filteredItems.map((item) => {
+            {filteredItems.slice(0, visibleCount).map((item, i) => {
               const grade = getCs2Grade(item);
 
               return (
                 <article
                   key={item.id}
                   className="inventory-card"
+                  ref={i === revealFrom ? firstRevealedRef : undefined}
+                  tabIndex={i === revealFrom ? -1 : undefined}
                   style={{
                     ['--cell-rarity' as string]: grade.hex,
                     cursor: 'pointer',
@@ -432,11 +466,12 @@ export default function InventoryPage() {
                       border: 0,
                       padding: 0,
                       color: 'inherit',
-                      font: 'inherit',
+                      fontFamily: 'inherit',
+                      lineHeight: 'inherit',
                       fontSize: '0.86rem',
                       cursor: 'pointer',
                     }}
-                    title="Ver detalle"
+                    title={t('inv.viewDetail')}
                   >
                     {item.name}
                   </button>
@@ -458,7 +493,7 @@ export default function InventoryPage() {
                           color: 'var(--text-muted)',
                           fontWeight: 600,
                         }}
-                        title={`Float de desgaste: ${formatFloat(item.floatValue, 4)}`}
+                        title={t('inv.floatTitle', { float: formatFloat(item.floatValue, 4) })}
                       >
                         {formatFloat(item.floatValue, 4)}
                       </span>
@@ -470,14 +505,15 @@ export default function InventoryPage() {
                         className="inventory-price"
                         title={
                           item.priceIsFallback
-                            ? 'Precio base de referencia (por categoría de rareza)'
+                            ? t('inv.priceFallback')
                             : item.priceWear
-                              ? `Precio de referencia Steam (${item.priceWear})`
-                              : 'Precio de referencia Steam'
+                              ? t('inv.priceSteamWear', { wear: item.priceWear })
+                              : t('inv.priceSteam')
                         }
                       >
-                        ${item.priceUsd.toFixed(2)}
-                        {item.count > 1 && <em> c/u</em>}
+                        {formatItemPrice(item.priceUsd, !!item.priceIsFallback, lang)}
+                        {item.priceIsFallback && <em> {t('inv.estimated')}</em>}
+                        {item.count > 1 && <em> {t('inv.each')}</em>}
                       </span>
                       <button
                         type="button"
@@ -485,13 +521,13 @@ export default function InventoryPage() {
                         style={{ marginTop: '0.35rem', width: '100%' }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          sell(item);
+                          requestSell(item);
                         }}
                         disabled={selling !== null}
                       >
                         {selling === item.id
-                          ? 'Vendiendo...'
-                          : `Vender por ${formatXp(Math.max(1, Math.round(item.priceUsd * XP_SCALE * sellRate)))} XP`}
+                          ? t('inv.selling')
+                          : t('inv.sellFor', { xp: fmtXp(sellUnitsOf(item)) })}
                       </button>
                     </>
                   )}
@@ -500,14 +536,47 @@ export default function InventoryPage() {
             })}
           </div>
         )}
+        {!loading && filteredItems.length > visibleCount && (
+          <button
+            type="button"
+            className="btn-action"
+            style={{ display: 'block', margin: '1rem auto 0' }}
+            onClick={() => {
+              setRevealFrom(visibleCount);
+              setVisibleCount((n) => n + GRID_PAGE_SIZE);
+            }}
+          >
+            {t('inv.showMore', { n: filteredItems.length - visibleCount })}
+          </button>
+        )}
       </main>
 
       <SkinDetailModal
         item={inspectingItem}
         sellRate={sellRate}
         onClose={() => setInspectingItem(null)}
-        onSell={sell}
+        onSell={requestSell}
         selling={selling !== null}
+      />
+
+      <ConfirmModal
+        isOpen={confirmingSale !== null}
+        title={t('inv.confirmTitle')}
+        message={
+          confirmingSale
+            ? t('inv.confirmMsg', {
+                name: confirmingSale.name,
+                xp: fmtXp(sellUnitsOf(confirmingSale)),
+              })
+            : ''
+        }
+        confirmText={t('inv.sell')}
+        onConfirm={() => {
+          const item = confirmingSale;
+          setConfirmingSale(null);
+          if (item) sell(item);
+        }}
+        onCancel={() => setConfirmingSale(null)}
       />
 
       <TradeUpModal

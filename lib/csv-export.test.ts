@@ -22,7 +22,7 @@ describe('CSV Export', () => {
       },
     ];
 
-    const csv = generateLedgerCsv(transactions);
+    const csv = generateLedgerCsv(transactions, 'es');
     const lines = csv.split('\n');
 
     expect(lines[0]).toBe('Fecha,Tipo,Concepto,Detalle,XP,Saldo');
@@ -33,8 +33,9 @@ describe('CSV Export', () => {
   });
 
   it('handles empty transaction list gracefully', () => {
-    const csv = generateLedgerCsv([]);
+    const csv = generateLedgerCsv([], 'es');
     expect(csv).toBe('Fecha,Tipo,Concepto,Detalle,XP,Saldo');
+    expect(generateLedgerCsv([])).toBe('Date,Type,Concept,Detail,XP,Balance');
   });
 
   it('neutralizes CSV formula injection characters (=, +, -, @)', () => {

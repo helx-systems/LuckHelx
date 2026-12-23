@@ -20,21 +20,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'cuerpo de solicitud invalido' }, { status: 400 });
   }
 
-  const { chestId, botId, operationId, idempotencyKey } = body as {
+  const { chestId, botId, operationId, idempotencyKey, rounds } = body as {
     chestId?: unknown;
     botId?: unknown;
     operationId?: unknown;
     idempotencyKey?: unknown;
+    rounds?: unknown;
   };
 
   if (typeof chestId !== 'string' || !chestId.trim()) {
     return NextResponse.json({ error: 'chestId invalido' }, { status: 400 });
   }
 
+  if (rounds !== undefined) {
+    if (typeof rounds !== 'number' || !Number.isInteger(rounds) || rounds < 1 || rounds > 5) {
+      return NextResponse.json(
+        { error: 'cantidad de rondas invalida (debe ser un entero entre 1 y 5)' },
+        { status: 400 }
+      );
+    }
+  }
+
   const safeBotId = typeof botId === 'string' && botId.trim().length > 0 ? botId.trim() : undefined;
-  const rawOpId = operationId || idempotencyKey;
-  const safeOpId =
-    typeof rawOpId === 'string' && rawOpId.trim().length > 0 ? rawOpId.trim() : undefined;
+  // Cada campo se limpia antes de elegir: un operationId en blanco no puede tapar un
+  // idempotencyKey válido y dejar la batalla sin protección contra reintentos.
+  const cleanId = (v: unknown) =>
+    typeof v === 'string' && v.trim().length > 0 ? v.trim() : undefined;
+  const safeOpId = cleanId(operationId) ?? cleanId(idempotencyKey);
 
   const db = getDb();
 
@@ -43,6 +55,7 @@ export async function POST(request: Request) {
       chestId: chestId.trim(),
       botId: safeBotId,
       operationId: safeOpId,
+      rounds: rounds as number | undefined,
     });
     return NextResponse.json(result);
   } catch (err) {

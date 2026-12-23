@@ -1,12 +1,14 @@
 'use client';
 
 import { useMemo } from 'react';
+import type { MessageKey } from '@/lib/i18n';
 import {
   calculatePremierRating,
   derivePremierStatsFromTasks,
   getPremierPerks,
   type PremierRatingProgress,
 } from '@/lib/ranks';
+import { useI18n } from './I18nProvider';
 import { IconMedal } from './Icons';
 
 export interface PremierAvatarProps {
@@ -30,6 +32,7 @@ export default function PremierAvatar({
   showBadge = true,
   className = '',
 }: PremierAvatarProps) {
+  const { t } = useI18n();
   const currentProgress = useMemo<PremierRatingProgress>(() => {
     if (customProgress) return customProgress;
 
@@ -57,9 +60,11 @@ export default function PremierAvatar({
   const borderWidth = Math.max(2, Math.round(size * 0.06));
   const medalSize = Math.max(12, Math.round(size * 0.35));
 
-  const tooltip = `Premier Rating: ${formattedRating} pts (${tier.name}) • Bono XP: +${perks.xpBonusPercent}%${
-    perks.hasShowcaseMedal ? ' • Medalla de Vitrina activa' : ''
-  }`;
+  const tooltip = `${t('premier.avatarTip', {
+    rating: formattedRating,
+    name: t(`premier.${tier.id}` as MessageKey),
+    bonus: perks.xpBonusPercent,
+  })}${perks.hasShowcaseMedal ? ` • ${t('premier.showcase')}` : ''}`;
 
   return (
     <div

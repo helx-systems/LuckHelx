@@ -13,6 +13,11 @@ export interface SkinGradeBadgeProps {
   showDot?: boolean;
 }
 
+// Texto de rareza: el matiz del grado mezclado con el texto del tema. Con el hex puro daba
+// 1,17 a 3,99:1 sobre el papel claro; con 40% da >= 4,96:1 en ambos temas (ver calculo en el commit).
+// Texto con el color de rareza puro no llega a 4,5:1 en tema claro (Consumer ~1,2:1).
+export const gradeTextColor = (hex: string) => `color-mix(in oklab, ${hex} 40%, var(--text-main))`;
+
 const SIZE_STYLES: Record<
   SkinBadgeSize,
   { fontSize: string; padding: string; dotSize: string; gap: string }
@@ -36,7 +41,7 @@ export default function SkinGradeBadge({
     return (
       <span
         style={{
-          color: grade.hex,
+          color: gradeTextColor(grade.hex),
           fontWeight: 700,
           fontFamily: 'var(--font-mono, monospace)',
           fontSize: sizeConfig.fontSize,
@@ -59,7 +64,7 @@ export default function SkinGradeBadge({
             }}
           />
         )}
-        {grade.nameEs}
+        {grade.name}
       </span>
     );
   }
@@ -77,9 +82,9 @@ export default function SkinGradeBadge({
         fontFamily: 'var(--font-mono, monospace)',
         letterSpacing: '0.02em',
         textTransform: 'uppercase',
-        backgroundColor: `color-mix(in srgb, ${grade.hex} 18%, rgba(15, 23, 42, 0.7))`,
+        backgroundColor: `color-mix(in srgb, ${grade.hex} 18%, var(--bg-card))`,
         border: `1px solid color-mix(in srgb, ${grade.hex} 45%, transparent)`,
-        color: grade.id === 'extraordinary' ? '#ffd700' : grade.hex,
+        color: gradeTextColor(grade.hex),
         boxShadow: grade.id === 'extraordinary' ? '0 0 10px rgba(255, 215, 0, 0.25)' : 'none',
         whiteSpace: 'nowrap',
         lineHeight: 1.2,
@@ -99,7 +104,7 @@ export default function SkinGradeBadge({
         />
       )}
       {grade.id === 'extraordinary' ? '★ ' : ''}
-      {grade.nameEs}
+      {grade.name}
     </span>
   );
 }

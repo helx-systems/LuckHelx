@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { isLang } from '@/lib/i18n';
 import {
   getDeepseekKey,
+  getLanguage,
   getOpeningSound,
   getSaleEconomy,
   setDeepseekKey,
+  setLanguage,
   setOpeningSound,
   setSaleEconomy,
 } from '@/lib/settings-store';
@@ -15,6 +18,7 @@ export async function GET() {
     hasDeepseekKey: getDeepseekKey(db) !== null,
     openingSound: getOpeningSound(db),
     saleEconomy: getSaleEconomy(db),
+    language: getLanguage(db),
   });
 }
 
@@ -32,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'cuerpo de solicitud invalido' }, { status: 400 });
   }
 
-  const { deepseekKey, openingSound, saleEconomy } = body as Record<string, unknown>;
+  const { deepseekKey, openingSound, saleEconomy, language } = body as Record<string, unknown>;
   const db = getDb();
 
   // Cada ajuste es opcional: mandar el sonido no obliga a reenviar la clave de API, que el
@@ -63,6 +67,13 @@ export async function POST(request: Request) {
     }
     const { spinDurationMs } = openingSound as Record<string, unknown>;
     writes.push(() => setOpeningSound(db, { spinDurationMs: Number(spinDurationMs) }));
+  }
+
+  if (language !== undefined) {
+    if (!isLang(language)) {
+      return NextResponse.json({ error: 'invalid language' }, { status: 400 });
+    }
+    writes.push(() => setLanguage(db, language));
   }
 
   if (deepseekKey !== undefined) {

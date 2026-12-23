@@ -16,6 +16,7 @@ import {
 } from '@/lib/chest-reel';
 import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import type { Rarity } from '@/lib/rewards';
+import { useI18n } from './I18nProvider';
 
 const SPIN_DURATION_DEFAULT_MS = 6500;
 
@@ -34,6 +35,7 @@ export default function ChestReel({
   skip: boolean;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [reel, setReel] = useState<ReelResult | null>(null);
   const [cellWidth, setCellWidth] = useState(CELL_WIDTH);
@@ -116,8 +118,8 @@ export default function ChestReel({
                   ) : (
                     <span className="reel-item-blank" />
                   )}
-                  <span title={isLegendary ? 'Objeto especial' : item.name}>
-                    {isLegendary ? 'Objeto especial' : item.name}
+                  <span title={isLegendary ? t('reel.special') : item.name}>
+                    {isLegendary ? t('reel.special') : item.name}
                   </span>
                 </div>
               );

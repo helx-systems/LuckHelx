@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeDailySpin, getDailySpinStatus } from './daily-spin';
 import { createTestDb } from './db';
-import { getXpBalance } from './settings-store';
+import { getXpBalance, setLanguage } from './settings-store';
 
 describe('Daily Free Spin Engine', () => {
   it('allows spinning if not spun today and awards XP', () => {
@@ -19,6 +19,14 @@ describe('Daily Free Spin Engine', () => {
     expect(statusAfter.canSpin).toBe(false);
 
     // Second spin on same day must fail
-    expect(() => executeDailySpin(db, today)).toThrow(/ya utilizaste tu giro diario/);
+    expect(() => executeDailySpin(db, today)).toThrow(/already used today.s free daily spin/);
+  });
+
+  it('words the second-spin error in the stored language', () => {
+    const db = createTestDb();
+    const today = '2026-08-28T12:00:00.000Z';
+    executeDailySpin(db, today);
+    setLanguage(db, 'es');
+    expect(() => executeDailySpin(db, today)).toThrow(/Ya utilizaste tu giro diario gratuito/);
   });
 });

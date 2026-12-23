@@ -7,6 +7,8 @@ export interface HeatmapDay {
 }
 
 export interface HeatmapMonthLabel {
+  /** 0 a 11; la UI nombra el mes en el idioma activo. */
+  month: number;
   name: string;
   weekIndex: number;
 }
@@ -102,12 +104,12 @@ export function generateActivityHeatmap(
     if (dayOne) {
       const m1 = new Date(dayOne.date + 'T00:00:00Z').getUTCMonth();
       if (m1 !== lastMonth) {
-        months.push({ name: MONTH_NAMES_ES[m1], weekIndex: w });
+        months.push({ name: MONTH_NAMES_ES[m1], month: m1, weekIndex: w });
         lastMonth = m1;
       }
     } else if (w === 0) {
       const mStart = new Date(weekDays[0].date + 'T00:00:00Z').getUTCMonth();
-      months.push({ name: MONTH_NAMES_ES[mStart], weekIndex: 0 });
+      months.push({ name: MONTH_NAMES_ES[mStart], month: mStart, weekIndex: 0 });
       lastMonth = mStart;
     }
   }

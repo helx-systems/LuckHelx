@@ -7,6 +7,8 @@ import { soundFX } from './sound';
 
 export const REEL_PREPARE_CAP_MS = 2000;
 export const REEL_UNLOCK_LEAD_MS = 1000;
+// Pausa entre que el giro frena y suena el revelado. Medida en la apertura de cajas.
+export const REEL_REVEAL_DELAY_MS = 120;
 
 export interface ReelSequenceOptions {
   /** Indica si la tira ya fue construida con el DOM montado y viewport medido */
@@ -42,14 +44,17 @@ export interface ReelSequenceState {
 /**
  * Prepara las imágenes y clips de audio con un techo máximo de tiempo.
  */
-export async function prepareReelMedia(
-  urls: string[],
-  capMs = REEL_PREPARE_CAP_MS
-): Promise<void> {
-  await Promise.race([
-    Promise.all([preloadImages(urls), soundFX.prepareCaseClips(capMs)]),
-    new Promise((resolve) => setTimeout(resolve, capMs)),
-  ]);
+export async function prepareReelMedia(urls: string[], capMs = REEL_PREPARE_CAP_MS): Promise<void> {
+  // Imágenes y clips son opcionales: si algo falla (un AudioContext que no se puede crear),
+  // el giro sigue con lo que haya y la receta sintetizada. El canje ya ocurrió en el servidor.
+  try {
+    await Promise.race([
+      Promise.all([preloadImages(urls), soundFX.prepareCaseClips(capMs)]),
+      new Promise((resolve) => setTimeout(resolve, capMs)),
+    ]);
+  } catch (error) {
+    console.warn('preparación del giro incompleta, se sigue sin ella', error);
+  }
 }
 
 /**
@@ -87,7 +92,14 @@ export function useChestReelSequence({
   };
 
   useEffect(() => {
-    if (!ready) return;
+    // Volver a false deja el hook listo para una secuencia nueva: sin esto, el siguiente
+    // true arrancaba con landed ya en true.
+    if (!ready) {
+      setPreparing(true);
+      setSpinning(false);
+      setLanded(false);
+      return;
+    }
 
     let cancelled = false;
 
@@ -140,7 +152,7 @@ export function useChestReelSequence({
         } else {
           callbacksRef.current.onDone();
         }
-      }, spinDurationMs + 120);
+      }, spinDurationMs + REEL_REVEAL_DELAY_MS);
 
       timersRef.current.push(landTimer);
     };

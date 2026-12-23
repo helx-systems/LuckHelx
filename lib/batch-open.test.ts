@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { executeBatchOpen } from './batch-open';
 import { createTestDb } from './db';
 import { addChestContents, insertReward, listRedemptions } from './rewards-store';
-import { getXpBalance, incrementXpBalance } from './settings-store';
+import { getXpBalance, incrementXpBalance, setLanguage } from './settings-store';
 
 describe('Batch Chest Opening Engine', () => {
   it('rejects batch open if count is not between 1 and 10 or user lacks XP', () => {
@@ -27,7 +27,7 @@ describe('Batch Chest Opening Engine', () => {
     expect(() => executeBatchOpen(db, { chestId: chest.id, count: 20 })).toThrow(
       /cantidad de apertura invalida/
     );
-    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 5 })).toThrow(/XP insuficiente/);
+    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 5 })).toThrow(/Insufficient XP/);
   });
 
   it('successfully opens 5 chests in a single atomic transaction and awards 5 items', () => {
@@ -116,7 +116,11 @@ describe('Batch Chest Opening Engine', () => {
     addChestContents(db, chest.id, item1.id);
 
     incrementXpBalance(db, 39);
-    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 1 })).toThrow(/0,39 XP\)/);
+    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 1 })).toThrow(/0\.39 XP\)/);
+    setLanguage(db, 'es');
+    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 1 })).toThrow(
+      /XP insuficiente: .* \(tienes 0,39 XP\)/
+    );
   });
 
   it('una caja con requires_key = 0 no cobra llave; con requires_key = 1 si', () => {
@@ -137,6 +141,6 @@ describe('Batch Chest Opening Engine', () => {
 
     incrementXpBalance(db, 600);
     db.prepare('UPDATE rewards SET requires_key = 1 WHERE id = ?').run(chest.id);
-    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 2 })).toThrow(/XP insuficiente/);
+    expect(() => executeBatchOpen(db, { chestId: chest.id, count: 2 })).toThrow(/Insufficient XP/);
   });
 });

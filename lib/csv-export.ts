@@ -1,3 +1,5 @@
+import { DEFAULT_LANG, type Lang, translate } from './i18n';
+
 export interface CsvTransactionRow {
   date: string;
   type: string;
@@ -30,8 +32,10 @@ function escapeCsvField(val: string): string {
   return safeVal;
 }
 
-export function generateLedgerCsv(rows: CsvTransactionRow[]): string {
-  const header = ['Fecha', 'Tipo', 'Concepto', 'Detalle', 'XP', 'Saldo'];
+export function generateLedgerCsv(rows: CsvTransactionRow[], lang: Lang = DEFAULT_LANG): string {
+  const header = (
+    ['csv.date', 'csv.type', 'csv.concept', 'csv.detail', 'csv.xp', 'csv.balance'] as const
+  ).map((key) => translate(lang, key));
   const lines = [header.join(',')];
 
   for (const r of rows) {

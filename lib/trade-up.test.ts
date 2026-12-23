@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { describe, expect, it } from 'vitest';
 import { createTestDb } from './db';
 import { addChestContents, insertReward } from './rewards-store';
+import { setLanguage } from './settings-store';
 import { calculateTradeUpProbabilities, executeTradeUp } from './trade-up';
 
 describe('trade-up contracts', () => {
@@ -149,7 +150,30 @@ describe('trade-up contracts', () => {
         inputRarity: 'common',
         itemIds: Array(10).fill(common.id),
       })
-    ).toThrow(/no tienes suficientes copias/);
+    ).toThrow(/do not have enough copies/);
+
+    setLanguage(db, 'es');
+    expect(() =>
+      executeTradeUp(db, { inputRarity: 'common', itemIds: Array(10).fill(common.id) })
+    ).toThrow(/No tienes suficientes copias/);
+  });
+
+  it('names the fallback collection and the mixed-grade error in the stored language', () => {
+    const db = createTestDb();
+    const mk = (name: string, rarity: string, rarityColor: string) =>
+      insertReward(db, { type: 'chest_item', name, xpCost: 50, rarity, rarityColor });
+    const a = mk('Milspec Item', 'common', '#4b69ff');
+    const b = mk('Restricted Item', 'rare', '#8847ff');
+    const items = Array(10).fill(a.id);
+
+    const en = calculateTradeUpProbabilities(db, items);
+    expect(en.collections.map((c) => c.chestName)).toEqual(['General Collection']);
+    setLanguage(db, 'es');
+    const es = calculateTradeUpProbabilities(db, items);
+    expect(es.collections.map((c) => c.chestName)).toEqual(['Colección General']);
+    expect(() =>
+      calculateTradeUpProbabilities(db, [...Array(5).fill(a.id), ...Array(5).fill(b.id)])
+    ).toThrow(/Todas las skins deben ser del mismo grado/);
   });
 
   describe('calculo de probabilidades y coleccion de CS2', () => {
@@ -404,7 +428,7 @@ describe('trade-up contracts', () => {
       ];
 
       expect(() => calculateTradeUpProbabilities(db, itemIds)).toThrow(
-        /todas las skins deben ser del mismo grado/
+        /All skins must be the same grade/
       );
     });
 
@@ -430,7 +454,7 @@ describe('trade-up contracts', () => {
         executeTradeUp(db, {
           itemIds: Array(10).fill(covert.id),
         })
-      ).toThrow(/no puede usarse en contratos de intercambio/);
+      ).toThrow(/cannot be used in trade-up contracts/);
     });
 
     it('rechaza en executeTradeUp mezclas heterogeneas sin inputGrade explicito', () => {
@@ -468,7 +492,7 @@ describe('trade-up contracts', () => {
         executeTradeUp(db, {
           itemIds,
         })
-      ).toThrow(/todos los objetos deben ser del mismo grado/);
+      ).toThrow(/All items must be the same grade/);
     });
 
     it('consumes specific redemptions in item_sales and calculates Valve float', () => {

@@ -2,7 +2,9 @@ import { createHash, createHmac, randomBytes, randomUUID } from 'crypto';
 import type { Db } from './db';
 import { rollFloatForSkin } from './cs2-float';
 import { getRewardById } from './rewards-store';
-import { getXpBalance, incrementXpBalance } from './settings-store';
+import { translate } from './i18n';
+import { getLanguage, getXpBalance, incrementXpBalance } from './settings-store';
+import { formatXp } from './xp';
 import {
   calculateUpgradeOdds,
   nearestTarget,
@@ -406,8 +408,12 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
     if (xpSpentCents > 0) {
       const balance = getXpBalance(db);
       if (balance < xpSpentCents) {
+        const lang = getLanguage(db);
         throw new Error(
-          `Saldo de XP insuficiente (tienes ${balance} cents, requeridos ${xpSpentCents})`
+          translate(lang, 'err.insufficientXp', {
+            need: formatXp(xpSpentCents, lang),
+            have: formatXp(balance, lang),
+          })
         );
       }
       incrementXpBalance(db, -xpSpentCents);
@@ -443,7 +449,7 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
         .get(itemId, itemId) as { available: number };
 
       if (!stock || stock.available <= 0) {
-        throw new Error(`Stock insuficiente para el ítem: ${itemRow.name}`);
+        throw new Error(translate(getLanguage(db), 'err.upgrade.stock', { name: itemRow.name }));
       }
 
       // Tasar ítem de entrada
@@ -483,15 +489,17 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
 
     const totalInCents = itemsValueCents + xpSpentCents;
     if (totalInCents <= 0) {
-      throw new Error('Debes seleccionar al menos un ítem o aportar saldo de XP');
+      throw new Error(translate(getLanguage(db), 'err.upgrade.nothingSelected'));
     }
 
     // Rango del objetivo: lanzar aca revierte la transaccion (sin quema, sin XP, sin nonce)
     if (targetValueCents <= totalInCents) {
-      throw new Error('El objetivo debe valer mas que lo que apuestas');
+      throw new Error(translate(getLanguage(db), 'err.upgrade.targetTooLow'));
     }
     if (targetValueCents > totalInCents * UPGRADE_MAX_SERVER_MULT) {
-      throw new Error(`El objetivo no puede valer mas de ${UPGRADE_MAX_SERVER_MULT}x lo apostado`);
+      throw new Error(
+        translate(getLanguage(db), 'err.upgrade.targetTooHigh', { max: UPGRADE_MAX_SERVER_MULT })
+      );
     }
 
     // 4. Calcular probabilidades

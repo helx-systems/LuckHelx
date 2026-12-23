@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
 import { localDayIndex, localDayKey } from './date';
 import type { Db } from './db';
-import { incrementXpBalance } from './settings-store';
+import { type MessageKey, translate } from './i18n';
+import { getLanguage, incrementXpBalance } from './settings-store';
 import { calculateStreakFromDates } from './streak';
-import { listTasks } from './tasks-store';
+import { listTaskCompletions } from './tasks-store';
 import { XP_SCALE } from './xp';
 
 export interface QuestProgress {
@@ -22,6 +23,7 @@ export function listQuestsWithProgress(
   db: Db,
   dateIso: string = new Date().toISOString()
 ): QuestProgress[] {
+  const lang = getLanguage(db);
   const dateObj = new Date(dateIso);
   const dateKey = localDayKey(dateObj);
 
@@ -32,35 +34,32 @@ export function listQuestsWithProgress(
   const weekStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), diff));
   const weekKey = weekStart.toISOString().split('T')[0];
 
-  const tasks = listTasks(db);
+  const tasks = listTaskCompletions(db);
   const streak = calculateStreakFromDates(
     tasks.map((t) => t.completed_at),
     0
   );
 
-  const todayTasks = tasks.filter((t) => {
-    if (t.status !== 'credited' || !t.completed_at) return false;
-    const taskDate = localDayKey(new Date(t.completed_at));
-    return taskDate === dateKey;
-  });
+  const todayTasks = tasks.filter((t) => localDayKey(new Date(t.completed_at)) === dateKey);
 
   const todayCompletedCount = todayTasks.length;
-  const todayXpUnits = todayTasks.reduce((acc, curr) => acc + (curr.xp_value ?? 0), 0);
+  const todayXpUnits = todayTasks.reduce((acc, curr) => acc + curr.xp_awarded, 0);
   const todayNaturalXp = Math.floor(todayXpUnits / XP_SCALE);
 
   const categories = ['trabajo', 'estudio', 'salud', 'personal'];
   const dayNum = today.getUTCDate();
   const targetCategory = categories[dayNum % categories.length];
+  const categoryName = translate(lang, `cat.${targetCategory}` as MessageKey);
   const todayCategoryCount = todayTasks.filter(
-    (t) => (t.category ?? 'general').toLowerCase() === targetCategory
+    (t) => t.category.toLowerCase() === targetCategory
   ).length;
 
   const questDefs = [
     {
       id: `daily_tasks_${dateKey}`,
       type: 'daily' as const,
-      title: 'Trilogía del Día',
-      description: 'Completa al menos 3 tareas hoy',
+      title: translate(lang, 'quests.daily1.title'),
+      description: translate(lang, 'quests.daily1.desc'),
       target: 3,
       current: todayCompletedCount,
       bonusXpUnits: 25 * XP_SCALE,
@@ -68,8 +67,8 @@ export function listQuestsWithProgress(
     {
       id: `daily_cat_${targetCategory}_${dateKey}`,
       type: 'daily' as const,
-      title: `Especialista en ${targetCategory.charAt(0).toUpperCase() + targetCategory.slice(1)}`,
-      description: `Completa 1 tarea de categoría "${targetCategory}" hoy`,
+      title: translate(lang, 'quests.cat.title', { category: categoryName }),
+      description: translate(lang, 'quests.cat.desc', { category: categoryName }),
       target: 1,
       current: todayCategoryCount,
       bonusXpUnits: 35 * XP_SCALE,
@@ -77,8 +76,8 @@ export function listQuestsWithProgress(
     {
       id: `daily_xp_${dateKey}`,
       type: 'daily' as const,
-      title: 'Impulso de Experiencia',
-      description: 'Gana 50 XP en tareas hoy',
+      title: translate(lang, 'quests.xp.title'),
+      description: translate(lang, 'quests.xp.desc'),
       target: 50,
       current: todayNaturalXp,
       bonusXpUnits: 40 * XP_SCALE,
@@ -86,8 +85,8 @@ export function listQuestsWithProgress(
     {
       id: `weekly_streak_${weekKey}`,
       type: 'weekly' as const,
-      title: 'Hábito Semanal de Acero',
-      description: 'Mantén una racha de al menos 5 días esta semana',
+      title: translate(lang, 'quests.weekly.title'),
+      description: translate(lang, 'quests.weekly.desc'),
       target: 5,
       current: streak,
       bonusXpUnits: 150 * XP_SCALE,

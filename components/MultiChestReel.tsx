@@ -15,6 +15,7 @@ import {
   WINNER_INDEX,
 } from '@/lib/chest-reel';
 import { useChestReelSequence } from '@/lib/chest-reel-sequence';
+import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 
 const MULTI_CELL_WIDTH = 150;
@@ -45,6 +46,7 @@ export default function MultiChestReel({
   /** Saltear (botón o Escape). */
   onSkip: () => void;
 }) {
+  const { t } = useI18n();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [strips, setStrips] = useState<ReelResult[] | null>(null);
   const [cellWidth, setCellWidth] = useState(MULTI_CELL_WIDTH);
@@ -64,7 +66,9 @@ export default function MultiChestReel({
     () =>
       strips
         ? Array.from(
-            new Set(strips.flatMap((s) => s.items.map((i) => i.image)).filter((u): u is string => !!u))
+            new Set(
+              strips.flatMap((s) => s.items.map((i) => i.image)).filter((u): u is string => !!u)
+            )
           )
         : [],
     [strips]
@@ -137,8 +141,8 @@ export default function MultiChestReel({
                           ) : (
                             <span className="reel-item-blank" />
                           )}
-                          <span title={isLegendary ? 'Objeto especial' : item.name}>
-                            {isLegendary ? 'Objeto especial' : item.name}
+                          <span title={isLegendary ? t('reel.special') : item.name}>
+                            {isLegendary ? t('reel.special') : item.name}
                           </span>
                         </div>
                       );
@@ -150,9 +154,9 @@ export default function MultiChestReel({
           ))}
         </div>
         <div className="multi-reel-footer">
-          <span className="reel-stage-hint">Escape para saltar</span>
+          <span className="reel-stage-hint">{t('reel.skipHint')}</span>
           <button className="btn" onClick={onSkip}>
-            Saltar
+            {t('reel.skip')}
           </button>
         </div>
       </div>

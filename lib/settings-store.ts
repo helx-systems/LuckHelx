@@ -1,4 +1,5 @@
 import type { Db } from './db';
+import { isLang, type Lang, toLang } from './i18n';
 import { toXpUnits } from './xp';
 
 function getMeta(db: Db, key: string): string | null {
@@ -146,6 +147,19 @@ export function setSaleEconomy(db: Db, input: SaleEconomy): void {
 
   setMeta(db, 'sell_rate', String(input.sellRate));
   setMeta(db, 'key_cost_xp', String(Math.round(input.keyCostXpUnits)));
+}
+
+/**
+ * Idioma de la interfaz, guardado junto al resto de los ajustes. Ausente o con un valor
+ * que no es un idioma conocido (base editada a mano) cae al default, no revienta.
+ */
+export function getLanguage(db: Db): Lang {
+  return toLang(getMeta(db, 'language'));
+}
+
+export function setLanguage(db: Db, lang: unknown): void {
+  if (!isLang(lang)) throw new Error('invalid language');
+  setMeta(db, 'language', lang);
 }
 
 // Tope en 1: pagar mas del valor de mercado seria una impresora aun mas directa.

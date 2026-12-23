@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { QuestProgress } from '@/lib/quests';
 import { soundFX } from '@/lib/sound';
-import { formatXp } from '@/lib/xp';
+import { useI18n } from './I18nProvider';
 
 interface DailyQuestsWidgetProps {
   onXpAwarded: () => void;
 }
 
 export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProps) {
+  const { t, fmtXp } = useI18n();
   const [quests, setQuests] = useState<QuestProgress[]>([]);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
@@ -25,11 +26,11 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
       setLoadError(null);
     } catch {
       // Sin misiones inventadas: se muestra el error en lugar de la lista, con opcion de reintentar.
-      setLoadError('No se pudieron cargar las misiones.');
+      setLoadError(t('quests.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadQuests();
@@ -52,10 +53,10 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
         await loadQuests();
         onXpAwarded();
       } else {
-        setClaimError(data?.error ?? 'No se pudo reclamar la recompensa de la misión.');
+        setClaimError(data?.error ?? t('quests.claimFail'));
       }
     } catch {
-      setClaimError('Error de red al intentar reclamar la misión.');
+      setClaimError(t('quests.claimNetwork'));
     } finally {
       setClaimingId(null);
     }
@@ -91,7 +92,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
             loadQuests();
           }}
         >
-          Reintentar
+          {t('common.retry')}
         </button>
       </div>
     );
@@ -139,9 +140,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <h3 style={{ fontSize: '1.05rem', margin: 0, fontWeight: 700 }}>
-              Misiones Diarias & Semanales
-            </h3>
+            <h3 style={{ fontSize: '1.05rem', margin: 0, fontWeight: 700 }}>{t('quests.title')}</h3>
             {completedUnclaimed > 0 && (
               <span
                 style={{
@@ -154,12 +153,12 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                   fontFamily: 'var(--font-mono)',
                 }}
               >
-                {completedUnclaimed} por reclamar
+                {t('quests.toClaim', { n: completedUnclaimed })}
               </span>
             )}
           </div>
           <p style={{ margin: '0.15rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Completa objetivos para ganar bonus directo de XP.
+            {t('quests.intro')}
           </p>
         </div>
       </div>
@@ -207,7 +206,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                       fontWeight: 700,
                     }}
                   >
-                    {q.type === 'weekly' ? 'Semanal' : 'Diaria'}
+                    {q.type === 'weekly' ? t('recur.weekly') : t('recur.daily')}
                   </span>
                   <span
                     style={{
@@ -217,7 +216,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                       fontFamily: 'var(--font-mono)',
                     }}
                   >
-                    +{formatXp(q.bonusXp)} XP
+                    +{fmtXp(q.bonusXp)} XP
                   </span>
                 </div>
                 <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.2rem' }}>
@@ -239,7 +238,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     fontFamily: 'var(--font-mono)',
                   }}
                 >
-                  <span>Progreso</span>
+                  <span>{t('quests.progress')}</span>
                   <span>
                     {q.progress} / {q.target}
                   </span>
@@ -264,7 +263,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     disabled
                     style={{ width: '100%', padding: '0.3rem', fontSize: '0.78rem', opacity: 0.5 }}
                   >
-                    Reclamado
+                    {t('quests.claimed')}
                   </button>
                 ) : q.completed ? (
                   <button
@@ -280,16 +279,19 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                       fontWeight: 700,
                     }}
                   >
-                    {claimingId === q.id ? 'Reclamando...' : '¡Reclamar Bonus!'}
+                    {claimingId === q.id ? t('quests.claiming') : t('quests.claim')}
                   </button>
                 ) : (
-                  <button
-                    className="btn-action"
-                    disabled
-                    style={{ width: '100%', padding: '0.3rem', fontSize: '0.78rem', opacity: 0.6 }}
+                  <span
+                    style={{
+                      display: 'block',
+                      textAlign: 'center',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-muted)',
+                    }}
                   >
-                    En progreso ({progressPercent}%)
-                  </button>
+                    {t('quests.inProgress', { n: progressPercent })}
+                  </span>
                 )}
               </div>
             </div>

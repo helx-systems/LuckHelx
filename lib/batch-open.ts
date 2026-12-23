@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto';
-import type { Db } from './db';
 import { rollFloatForSkin } from './cs2-float';
+import type { Db } from './db';
+import { translate } from './i18n';
 import { pickChestItem } from './rewards';
 import { getChestPool, getRewardById } from './rewards-store';
 import {
   effectiveKeyCostUnits,
+  getLanguage,
   getSaleEconomy,
   getXpBalance,
   incrementXpBalance,
@@ -69,7 +71,10 @@ export function executeBatchOpen(
     const currentBalance = getXpBalance(db);
     if (currentBalance < totalCost) {
       throw new Error(
-        `XP insuficiente: requieres ${formatXp(totalCost)} XP (tienes ${formatXp(currentBalance)} XP)`
+        translate(getLanguage(db), 'err.insufficientXp', {
+          need: formatXp(totalCost, getLanguage(db)),
+          have: formatXp(currentBalance, getLanguage(db)),
+        })
       );
     }
 

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { type AchievementCategory, evaluateAchievements } from '@/lib/achievements';
+import type { MessageKey } from '@/lib/i18n';
+import { useI18n } from './I18nProvider';
 import {
   IconCheck,
   IconChest,
@@ -40,12 +42,12 @@ interface AchievementsModalProps {
   currentStreak?: number;
 }
 
-const CATEGORY_TABS: { id: 'all' | AchievementCategory; label: string }[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'tasks', label: 'Tareas' },
-  { id: 'streaks', label: 'Rachas' },
-  { id: 'economy', label: 'Economía' },
-  { id: 'cs2', label: 'CS2' },
+const CATEGORY_TABS: { id: 'all' | AchievementCategory; label: MessageKey }[] = [
+  { id: 'all', label: 'ach.tab.all' },
+  { id: 'tasks', label: 'ach.tab.tasks' },
+  { id: 'streaks', label: 'ach.tab.streaks' },
+  { id: 'economy', label: 'ach.tab.economy' },
+  { id: 'cs2', label: 'ach.tab.cs2' },
 ];
 
 export default function AchievementsModal({
@@ -56,6 +58,7 @@ export default function AchievementsModal({
   totalRewardsRedeemed,
   currentStreak = 1,
 }: AchievementsModalProps) {
+  const { t } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<'all' | AchievementCategory>('all');
 
   if (!isOpen) return null;
@@ -87,9 +90,9 @@ export default function AchievementsModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <IconTrophy size={24} color="var(--accent-xp)" />
             <div>
-              <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Logros y Medallas</h2>
+              <h2 style={{ fontSize: '1.4rem', margin: 0 }}>{t('ach.title')}</h2>
               <p style={{ color: 'var(--text-muted)', margin: '0.15rem 0 0', fontSize: '0.85rem' }}>
-                Desbloqueados: {unlockedCount} / {allAchievements.length}
+                {t('ach.unlocked', { n: unlockedCount, total: allAchievements.length })}
               </p>
             </div>
           </div>
@@ -103,7 +106,7 @@ export default function AchievementsModal({
               cursor: 'pointer',
               padding: '0.2rem',
             }}
-            aria-label="Cerrar modal de logros"
+            aria-label={t('ach.close')}
           >
             <IconClose size={20} />
           </button>
@@ -128,7 +131,7 @@ export default function AchievementsModal({
                 fontWeight: selectedCategory === tab.id ? 700 : 500,
               }}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </div>
@@ -183,7 +186,9 @@ export default function AchievementsModal({
                     marginBottom: '0.2rem',
                   }}
                 >
-                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{ach.name}</span>
+                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                    {t(`ach.${ach.id}.name` as MessageKey)}
+                  </span>
                   {ach.unlocked ? (
                     <span
                       style={{
@@ -196,7 +201,7 @@ export default function AchievementsModal({
                         fontFamily: 'var(--font-mono)',
                       }}
                     >
-                      <IconCheck size={12} /> COMPLETADO
+                      <IconCheck size={12} /> {t('ach.done')}
                     </span>
                   ) : (
                     <span
@@ -213,7 +218,7 @@ export default function AchievementsModal({
                 <p
                   style={{ color: 'var(--text-muted)', margin: '0 0 0.4rem', fontSize: '0.82rem' }}
                 >
-                  {ach.description}
+                  {t(`ach.${ach.id}.desc` as MessageKey)}
                 </p>
                 <div className="xp-progress-bar" style={{ height: '4px' }}>
                   <div

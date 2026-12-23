@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTestDb } from './db';
 import { insertReward, listInventory } from './rewards-store';
-import { getXpBalance, incrementXpBalance } from './settings-store';
+import { getXpBalance, incrementXpBalance, setLanguage } from './settings-store';
 import { setSkinPrice } from './skin-prices';
 import {
   calculateUpgradeOdds,
@@ -163,7 +163,15 @@ describe('Atomic Upgrade Execution (SQLite & Ledgers)', () => {
         targetItemId: targetSkin.id,
         xpSpentCents: 9999999, // Exceeds balance
       })
-    ).toThrow(/Saldo de XP insuficiente/);
+    ).toThrow(/Insufficient XP/);
+  });
+
+  it('words the insufficient-XP error in the stored language, with its own number format', () => {
+    const { db, targetSkin } = setupUpgradeEnv();
+    const run = () => executeUpgrade(db, { targetItemId: targetSkin.id, xpSpentCents: 9999999 });
+    expect(run).toThrow(/you need 99,999\.99 XP/);
+    setLanguage(db, 'es');
+    expect(run).toThrow(/requieres 99\.999,99 XP/);
   });
 
   it('rejects upgrade when input skin is not in inventory', () => {
@@ -310,7 +318,7 @@ describe('Atomic Upgrade Execution (SQLite & Ledgers)', () => {
         inputItemIds: [inputSkin.id, inputSkin.id],
         xpSpentCents: 500,
       })
-    ).toThrow(/Stock insuficiente/);
+    ).toThrow(/Insufficient stock/);
     expect(getXpBalance(db)).toBe(before.xp);
     expect(listInventory(db)).toEqual(before.inv);
     expect(getActiveProvablyFairSeed(db).currentNonce).toBe(before.nonce);

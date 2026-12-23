@@ -9,17 +9,18 @@ import {
   type PomodoroMode,
 } from '@/lib/pomodoro';
 import { soundFX } from '@/lib/sound';
-import { formatXp } from '@/lib/xp';
+import { useI18n } from './I18nProvider';
 import { IconCheck, IconClock } from './Icons';
 import Modal from './Modal';
 
 export default function PomodoroWidget() {
+  const { t, fmtXp } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<PomodoroMode>('work');
   const [timeLeft, setTimeLeft] = useState(POMODORO_CONFIG.workDuration);
   const [isRunning, setIsRunning] = useState(false);
   const [completedCycles, setCompletedCycles] = useState(0);
-  const [taskTitle, setTaskTitle] = useState('Sesión de concentración');
+  const [taskTitle, setTaskTitle] = useState(t('pomo.defaultTitle'));
   const [savingTask, setSavingTask] = useState(false);
   const [showCompletePrompt, setShowCompletePrompt] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -107,14 +108,14 @@ export default function PomodoroWidget() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            title: taskTitle.trim() || 'Sesión de concentración Pomodoro (25m)',
+            title: taskTitle.trim() || t('pomo.loggedTitle'),
             category: 'trabajo',
           }),
         });
         const data = await res.json();
         createdTaskId = data.task?.id || data.id;
         if (!res.ok || !createdTaskId) {
-          setSaveError(data.error ?? 'no se pudo registrar la tarea');
+          setSaveError(data.error ?? t('pomo.logFail'));
           return;
         }
         createdTaskIdRef.current = createdTaskId;
@@ -127,7 +128,7 @@ export default function PomodoroWidget() {
       });
       if (!compRes.ok) {
         const compData = await compRes.json().catch(() => ({}));
-        setSaveError(compData.error ?? 'la tarea se creo pero no se pudo acreditar');
+        setSaveError(compData.error ?? t('pomo.creditFail'));
         return;
       }
       createdTaskIdRef.current = null;
@@ -135,7 +136,7 @@ export default function PomodoroWidget() {
       setShowCompletePrompt(false);
       if (typeof window !== 'undefined') window.location.reload();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'no se pudo conectar con la app');
+      setSaveError(err instanceof Error ? err.message : t('pomo.connectFail'));
     } finally {
       setSavingTask(false);
     }
@@ -164,8 +165,8 @@ export default function PomodoroWidget() {
           fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         }}
-        title="Temporizador Pomodoro"
-        aria-label={`Temporizador Pomodoro, ${formatTimer(timeLeft)}`}
+        title={t('pomo.title')}
+        aria-label={t('pomo.timerAria', { time: formatTimer(timeLeft) })}
         aria-expanded={isOpen}
       >
         <IconClock size={14} color={isRunning ? 'var(--accent-primary)' : 'currentColor'} />
@@ -206,10 +207,10 @@ export default function PomodoroWidget() {
               }}
             >
               {mode === 'work'
-                ? 'Modo Enfoque'
+                ? t('pomo.modeWork')
                 : mode === 'short_break'
-                  ? 'Descanso Corto'
-                  : 'Descanso Largo'}
+                  ? t('pomo.modeShort')
+                  : t('pomo.modeLong')}
             </span>
             <span
               style={{
@@ -242,7 +243,7 @@ export default function PomodoroWidget() {
               style={{ flex: 1, padding: '0.4rem', fontSize: '0.85rem' }}
               onClick={togglePlay}
             >
-              {isRunning ? 'Pausar' : 'Iniciar'}
+              {isRunning ? t('pomo.pause') : t('pomo.start')}
             </button>
             <button
               type="button"
@@ -250,7 +251,7 @@ export default function PomodoroWidget() {
               style={{ padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
               onClick={resetTimer}
             >
-              Reiniciar
+              {t('pomo.reset')}
             </button>
           </div>
         </div>
@@ -283,21 +284,20 @@ export default function PomodoroWidget() {
                 gap: '0.45rem',
               }}
             >
-              <IconCheck size={20} color="var(--accent-primary)" /> Sesión de Enfoque Completada
+              <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-              Completaste 25 minutos de concentración. Puedes registrar esta actividad como tarea
-              acreditada con bonus de XP.
+              {t('pomo.doneBody')}
             </p>
 
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label htmlFor="pomodoro-task-title">Título de la actividad realizada:</label>
+              <label htmlFor="pomodoro-task-title">{t('pomo.activityLabel')}</label>
               <input
                 id="pomodoro-task-title"
                 type="text"
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder="Ej. Estudio de arquitectura"
+                placeholder={t('pomo.activityPlaceholder')}
               />
             </div>
 
@@ -318,12 +318,12 @@ export default function PomodoroWidget() {
                 onClick={() => setShowCompletePrompt(false)}
                 disabled={savingTask}
               >
-                Omitir
+                {t('pomo.skip')}
               </button>
               <button type="button" className="btn" onClick={handleLogTask} disabled={savingTask}>
                 {savingTask
-                  ? 'Registrando...'
-                  : `Acreditar tarea (+${formatXp(calculateFocusXp(25))} XP)`}
+                  ? t('pomo.logging')
+                  : t('pomo.credit', { xp: fmtXp(calculateFocusXp(25)) })}
               </button>
             </div>
           </div>
