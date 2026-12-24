@@ -87,7 +87,7 @@ export function seedMarketPrices(db, marketItems) {
   return { names: names.length, written };
 }
 
-if (process.argv[1]?.endsWith('seed-market-prices.js')) {
+export async function fetchMarket() {
   const res = await fetch(SKINPORT_URL, {
     headers: { 'Accept-Encoding': 'br' },
     signal: AbortSignal.timeout(30000),
@@ -97,6 +97,11 @@ if (process.argv[1]?.endsWith('seed-market-prices.js')) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error('skinport devolvio una lista vacia');
   }
+  return items;
+}
+
+if (process.argv[1]?.endsWith('seed-market-prices.js')) {
+  const items = await fetchMarket();
   console.log(`Sembrando precios de mercado (${items.length} articulos de Skinport) en: ${dbPath}`);
   const { names, written } = seedMarketPrices(new Database(dbPath), items);
   console.log(`Listo: ${written} de ${names} skins del catalogo con precio de mercado nuevo.`);
