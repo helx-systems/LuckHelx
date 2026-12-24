@@ -26,6 +26,7 @@ import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import XpProgressBar from '@/components/XpProgressBar';
 import type { MessageKey } from '@/lib/i18n';
+import { derivePremierStatsFromTasks } from '@/lib/ranks';
 import { soundFX } from '@/lib/sound';
 import { calculateStreakFromDates } from '@/lib/streak';
 import {
@@ -105,6 +106,7 @@ export default function Home() {
   // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
   const [completions, setCompletions] = useState<{ completed_at: string; status: string }[]>([]);
   const previousXpBalanceRef = useRef<number | null>(null);
+  const previousTierRef = useRef<number | null>(null);
   // Solo la carga mas reciente escribe: una respuesta vieja no pisa saldo ni tareas nuevas.
   const loadReqRef = useRef(0);
 
@@ -116,12 +118,17 @@ export default function Home() {
       const data = await res.json();
       if (!current()) return;
       const newXp = data.xpBalance ?? 0;
+      const newTier = derivePremierStatsFromTasks(data.completions ?? [], newXp).tier.tier;
+      // El ascenso de rango suena al ascender; si coincide con un nivel, manda el rango.
+      const rankedUp = previousTierRef.current !== null && newTier > previousTierRef.current;
+      previousTierRef.current = newTier;
+      if (rankedUp) soundFX.playRankUp();
 
       if (
         previousXpBalanceRef.current !== null &&
         levelFromUnits(newXp) > levelFromUnits(previousXpBalanceRef.current)
       ) {
-        soundFX.playLevelUp();
+        if (!rankedUp) soundFX.playLevelUp();
         showToast(t('dash.levelUp', { level: levelFromUnits(newXp) }), 'success');
       }
 
@@ -180,7 +187,7 @@ export default function Home() {
     } else if (xpMode !== 'auto') {
       chosenXp = { difficulty: xpMode };
     }
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setCreating(true);
     try {
       const res = await fetch('/api/tasks/create', {
@@ -214,7 +221,7 @@ export default function Home() {
   }
 
   async function completeTask(taskId: string) {
-    soundFX.playTaskComplete();
+    soundFX.playTaskComplete(tasks.find((task) => task.id === taskId)?.xp_value ?? 0);
     setCompletingId(taskId);
     try {
       const res = await fetch('/api/tasks/complete', {
@@ -239,7 +246,7 @@ export default function Home() {
   }
 
   async function deleteTask(taskId: string) {
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setDeletingTask(null);
     try {
       const res = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
@@ -299,16 +306,16 @@ export default function Home() {
           <button className="nav-link nav-page active">
             <IconDashboard size={16} /> Dashboard
           </button>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconUpgrade size={16} /> Upgrade
           </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
@@ -330,7 +337,7 @@ export default function Home() {
               className="nav-link"
               style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('nav');
                 setShowSettings(true);
               }}
             >
@@ -370,7 +377,7 @@ export default function Home() {
                 className="nav-link"
                 style={{ padding: 0, textDecoration: 'underline' }}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('nav');
                   setShowSettings(true);
                 }}
               >
@@ -403,7 +410,7 @@ export default function Home() {
             <button
               className="btn-action"
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('nav');
                 setShowDailySpin(true);
               }}
               style={{
@@ -436,7 +443,7 @@ export default function Home() {
             <XpProgressBar xp={xpBalance ?? 0} />
           </div>
           <div>
-            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} playSound />
+            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} />
           </div>
         </div>
 
@@ -458,7 +465,7 @@ export default function Home() {
                 className="filter-chip"
                 aria-pressed={selectedCategory === cat.id}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('select');
                   setSelectedCategory(cat.id);
                 }}
               >
@@ -616,7 +623,7 @@ export default function Home() {
                           alignItems: 'center',
                         }}
                         onClick={() => {
-                          soundFX.playClick();
+                          soundFX.ui('select');
                           setDeletingTask(task);
                         }}
                         aria-label={t('dash.deleteTaskAria', { title: task.title })}

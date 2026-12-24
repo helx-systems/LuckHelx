@@ -16,7 +16,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
       <a
         href="/"
         className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
-        onClick={() => soundFX.playClick()}
+        onClick={() => soundFX.ui('nav')}
       >
         <span className="nav-icon">
           <IconDashboard size={19} />
@@ -27,7 +27,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
       <a
         href="/rewards"
         className={`mobile-nav-item ${activeTab === 'rewards' ? 'active' : ''}`}
-        onClick={() => soundFX.playClick()}
+        onClick={() => soundFX.ui('nav')}
       >
         <span className="nav-icon">
           <IconGift size={19} />
@@ -38,7 +38,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
       <a
         href="/inventory"
         className={`mobile-nav-item ${activeTab === 'inventory' ? 'active' : ''}`}
-        onClick={() => soundFX.playClick()}
+        onClick={() => soundFX.ui('nav')}
       >
         <span className="nav-icon">
           <IconChest size={19} />
@@ -49,7 +49,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
       <a
         href="/upgrade"
         className={`mobile-nav-item ${activeTab === 'upgrade' ? 'active' : ''}`}
-        onClick={() => soundFX.playClick()}
+        onClick={() => soundFX.ui('nav')}
       >
         <span className="nav-icon">
           <IconUpgrade size={19} />
@@ -60,7 +60,7 @@ export default function MobileNav({ activeTab }: MobileNavProps) {
       <a
         href="/ledger"
         className={`mobile-nav-item ${activeTab === 'ledger' ? 'active' : ''}`}
-        onClick={() => soundFX.playClick()}
+        onClick={() => soundFX.ui('nav')}
       >
         <span className="nav-icon">
           <IconLedger size={19} />

@@ -97,11 +97,11 @@ export default function Header({
   }, [xpBalance, tasks, redemptionCount]);
 
   const openWithClick = (open: (v: boolean) => void) => () => {
-    soundFX.playClick();
+    soundFX.ui('nav');
     open(true);
   };
   const closeWithClick = (close: (v: boolean) => void) => () => {
-    soundFX.playClick();
+    soundFX.ui('nav');
     close(false);
   };
 

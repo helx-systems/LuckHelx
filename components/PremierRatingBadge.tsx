@@ -7,7 +7,6 @@ import {
   derivePremierStatsFromTasks,
   type PremierRatingProgress,
 } from '@/lib/ranks';
-import { soundFX } from '@/lib/sound';
 import { useI18n } from './I18nProvider';
 import { IconLightning, IconTrendingDown } from './Icons';
 
@@ -31,7 +30,6 @@ export interface PremierRatingBadgeProps {
   /**
    * Si es true, reproduce sonido de promoción cuando se activa.
    */
-  playSound?: boolean;
   className?: string;
 }
 
@@ -43,7 +41,6 @@ export default function PremierRatingBadge({
   dailyQuestsCompleted = 0,
   compact = false,
   onClick,
-  playSound = false,
   className = '',
 }: PremierRatingBadgeProps) {
   const { t, locale } = useI18n();
@@ -83,9 +80,6 @@ export default function PremierRatingBadge({
   } = currentProgress;
 
   const handleClick = () => {
-    if (playSound) {
-      soundFX.playRankPromotionSound();
-    }
     if (onClick) {
       onClick();
     }

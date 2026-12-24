@@ -81,12 +81,12 @@ export default function PomodoroWidget() {
   }
 
   function togglePlay() {
-    soundFX.playClick();
+    soundFX.ui('toggle');
     setIsRunning(!isRunning);
   }
 
   function resetTimer() {
-    soundFX.playClick();
+    soundFX.ui('select');
     setIsRunning(false);
     const duration =
       mode === 'work'
@@ -100,7 +100,7 @@ export default function PomodoroWidget() {
   async function handleLogTask() {
     setSavingTask(true);
     setSaveError(null);
-    soundFX.playClick();
+    soundFX.ui('confirm');
     try {
       let createdTaskId = createdTaskIdRef.current;
       if (!createdTaskId) {
@@ -148,7 +148,7 @@ export default function PomodoroWidget() {
       <button
         type="button"
         onClick={() => {
-          soundFX.playClick();
+          soundFX.ui('nav');
           setIsOpen(!isOpen);
         }}
         style={{

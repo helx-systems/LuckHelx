@@ -417,7 +417,7 @@ export default function UpgradePage() {
 
   const toggleInputItem = (item: InventoryItem) => {
     if (locked) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     // Cada toque suma una copia; al llegar a todas, la siguiente las quita.
     setSelectedQty((prev) => {
       const qty = prev[item.id] ?? 0;
@@ -427,33 +427,33 @@ export default function UpgradePage() {
 
   const selectAll = () => {
     if (locked) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedQty(Object.fromEntries(inventoryItems.map((i) => [i.id, i.count])));
   };
 
   const selectNone = () => {
     if (locked) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedQty({});
   };
 
   const pickTarget = (item: UpgradeTargetCatalogItem) => {
     if (locked) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     setNotice(null);
     choose({ item, mult: null });
   };
 
   const pickMultiplier = (m: number, near: UpgradeTargetCatalogItem | null) => {
     if (locked || !near) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     setNotice(null);
     choose({ item: near, mult: m });
   };
 
   const pickRandom = () => {
     if (locked || targets.items.length === 0) return;
-    soundFX.playClick();
+    soundFX.ui('select');
     setNotice(null);
     // El azar solo decide que objetivo mostrar; la tirada la resuelve el servidor.
     choose({ item: targets.items[Math.floor(Math.random() * targets.items.length)], mult: null });
@@ -487,7 +487,7 @@ export default function UpgradePage() {
       return;
     }
 
-    soundFX.playClick();
+    soundFX.ui('confirm');
     // Resumen de la entrada antes de que onSpinEnd la vacie: lo necesita el panel de fracaso
     targetApproxRef.current = targetItem.priceIsFallback;
     entrySummaryRef.current = summarizeUpgradeEntry(
@@ -576,7 +576,7 @@ export default function UpgradePage() {
   };
 
   const restart = () => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setFailure(null);
     resetAfterSpin();
   };
@@ -596,19 +596,19 @@ export default function UpgradePage() {
 
       <main className="container">
         <Header xpBalance={xpBalance}>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconDashboard size={16} /> Dashboard
           </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </a>
           <button className="nav-link nav-page active" aria-label={t('nav.upgrade')}>
             <IconUpgrade size={16} /> Upgrade
           </button>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
@@ -636,7 +636,7 @@ export default function UpgradePage() {
             <button
               className="btn-action upg-tap"
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('nav');
                 setShowFairModal(true);
               }}
               style={{
@@ -732,7 +732,7 @@ export default function UpgradePage() {
                 disabled={locked}
                 aria-pressed={sectorMode === 'under'}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('toggle');
                   setSectorMode('under');
                 }}
                 style={{
@@ -750,7 +750,7 @@ export default function UpgradePage() {
                 disabled={locked}
                 aria-pressed={sectorMode === 'over'}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('toggle');
                   setSectorMode('over');
                 }}
                 style={{
@@ -896,7 +896,7 @@ export default function UpgradePage() {
                     className="btn-action upg-quick-btn"
                     disabled={locked || xpBalance < 100}
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('select');
                       setXpInputCents((prev) => Math.min(prev + 100, xpBalance));
                     }}
                   >
@@ -907,7 +907,7 @@ export default function UpgradePage() {
                     className="btn-action upg-quick-btn"
                     disabled={locked || xpBalance < 250}
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('select');
                       setXpInputCents((prev) => Math.min(prev + 250, xpBalance));
                     }}
                   >
@@ -918,7 +918,7 @@ export default function UpgradePage() {
                     className="btn-action upg-quick-btn"
                     disabled={locked || xpBalance < 500}
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('select');
                       setXpInputCents((prev) => Math.min(prev + 500, xpBalance));
                     }}
                   >
@@ -929,7 +929,7 @@ export default function UpgradePage() {
                     className="btn-action upg-quick-btn"
                     disabled={locked || xpBalance <= 0 || xpInputCents === xpBalance}
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('select');
                       setXpInputCents(xpBalance);
                     }}
                   >
@@ -941,7 +941,7 @@ export default function UpgradePage() {
                       className="btn-action upg-quick-btn"
                       disabled={locked}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setXpInputCents(0);
                       }}
                       title={t('upg.removeXp')}

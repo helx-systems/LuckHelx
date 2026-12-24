@@ -89,6 +89,7 @@ export default function RewardsPage() {
     chestId: string;
     chestName: string;
     chestImage?: string | null;
+    worth: { valueUnits?: number; costUnits: number };
     item: {
       id: string;
       name: string;
@@ -115,6 +116,7 @@ export default function RewardsPage() {
     chestName: string;
     pool: ReelChestItem[];
     result: { chestName: string; items: BatchWonItem[]; totalXpSpent: number };
+    worth: { valueUnits?: number; costUnits: number };
   } | null>(null);
   const [batchOpeningId, setBatchOpeningId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'shop' | 'chests' | 'catalog'>('shop');
@@ -259,7 +261,7 @@ export default function RewardsPage() {
   const editTriggerRef = React.useRef<HTMLElement | null>(null);
 
   function startEditReward(r: Reward) {
-    soundFX.playClick();
+    soundFX.ui('select');
     editTriggerRef.current = document.activeElement as HTMLElement | null;
     setEditingReward(r);
     setName(r.name);
@@ -269,7 +271,7 @@ export default function RewardsPage() {
   }
 
   function cancelEdit() {
-    soundFX.playClick();
+    soundFX.ui('select');
     setEditingReward(null);
     setName('');
     setXpCost('10');
@@ -294,7 +296,7 @@ export default function RewardsPage() {
       return;
     }
 
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setSubmitting(true);
 
     try {
@@ -344,7 +346,7 @@ export default function RewardsPage() {
   }
 
   async function executeDeleteReward(rewardId: string) {
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setDeletingReward(null);
     try {
       const res = await fetch(`/api/rewards/${rewardId}`, { method: 'DELETE' });
@@ -365,7 +367,7 @@ export default function RewardsPage() {
 
   async function executeRedeem(reward: Reward) {
     if (redeemingId) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setConfirmRedeemReward(null);
     // Se bloquea al despachar el POST, no al recibir la respuesta. El botón solo miraba
     // el estado de apertura, que se seteaba despues de la respuesta, asi que dos clicks
@@ -401,6 +403,7 @@ export default function RewardsPage() {
           chestId: reward.id,
           chestName: data.chestName ?? reward.name,
           chestImage: reward.image,
+          worth: { valueUnits: data.valueUnits, costUnits: reward.xp_cost + (data.keyCost ?? 0) },
           item: {
             id: data.redeemed.id,
             name: data.redeemed.name,
@@ -427,7 +430,7 @@ export default function RewardsPage() {
 
   async function executeBatchRedeem(reward: Reward, count: number) {
     if (batchOpeningId) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setBatchOpeningId(reward.id);
     try {
       const res = await fetch('/api/rewards/batch-redeem', {
@@ -445,6 +448,7 @@ export default function RewardsPage() {
         items: data.items as BatchWonItem[],
         totalXpSpent: data.totalXpSpent,
       };
+      const worth = { valueUnits: data.valueUnits, costUnits: data.totalXpSpent };
       const pool = getPoolForChest(reward.id);
       const animate =
         !fastOpen &&
@@ -452,9 +456,9 @@ export default function RewardsPage() {
         result.items.every((it) => pool.some((p) => p.id === it.id));
       if (animate) {
         // El canje ya se cobró: el revelado por rareza lo toca el carrete al frenar.
-        setBatchSpin({ chestName: result.chestName, pool, result });
+        setBatchSpin({ chestName: result.chestName, pool, result, worth });
       } else {
-        soundFX.playLevelUp();
+        soundFX.playReveal({ rarity: bestOf(result.items), ...worth });
         setBatchResult(result);
       }
       await loadRewards();
@@ -477,6 +481,8 @@ export default function RewardsPage() {
     loadRewards();
   }
 
+  const bestOf = (items: BatchWonItem[]) => highestRarity(items.map((it) => it.rarity ?? 'common'));
+
   const batchLandedRef = React.useRef(false);
 
   function celebrateBatch() {
@@ -492,7 +498,7 @@ export default function RewardsPage() {
     if (!batchSpin) return;
     if (skipped && !batchLandedRef.current) {
       celebrateBatch();
-      soundFX.playReveal(highestRarity(batchSpin.result.items.map((it) => it.rarity ?? 'common')));
+      soundFX.playReveal({ rarity: bestOf(batchSpin.result.items), ...batchSpin.worth });
     }
     batchLandedRef.current = false;
     setBatchResult(batchSpin.result);
@@ -605,7 +611,7 @@ export default function RewardsPage() {
         xpBalance={xpBalance}
         itemCount={oddsByChest.counts.get(r.id) ?? 0}
         onOpen={() => {
-          soundFX.playClick();
+          soundFX.ui('nav');
           openerRef.current = document.activeElement as HTMLElement | null;
           setDetailChestId(r.id);
         }}
@@ -646,7 +652,7 @@ export default function RewardsPage() {
         confirmText={t('rw.confirmSpend')}
         onConfirm={() => confirmRedeemReward && executeRedeem(confirmRedeemReward)}
         onCancel={() => {
-          soundFX.playClick();
+          soundFX.ui('select');
           setConfirmRedeemReward(null);
         }}
       />
@@ -680,19 +686,19 @@ export default function RewardsPage() {
         )}
 
         <Header xpBalance={xpBalance} right={<StreakBadge streak={streak} />}>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconDashboard size={16} /> Dashboard
           </a>
           <button className="nav-link nav-page active" aria-label={t('nav.rewards')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </button>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconUpgrade size={16} /> Upgrade
           </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
@@ -742,6 +748,7 @@ export default function RewardsPage() {
                   chestImage={opening.chestImage}
                   spinDurationMs={spinDurationMs}
                   skip={skipSpin}
+                  worth={opening.worth}
                   onDone={finishOpening}
                 />
               ) : (
@@ -750,7 +757,7 @@ export default function RewardsPage() {
                 <PoolMissingNotice
                   onMount={() => {
                     // Sin carrete no hay ChestReel que toque el revelado al frenar.
-                    soundFX.playRarityDrop(opening.item.rarity as Rarity);
+                    soundFX.playReveal({ rarity: opening.item.rarity as Rarity, ...opening.worth });
                     finishOpening();
                   }}
                 />
@@ -918,7 +925,7 @@ export default function RewardsPage() {
                 aria-selected={activeTab === 'shop'}
                 className={`tab-btn ${activeTab === 'shop' ? 'active' : ''}`}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('nav');
                   setActiveTab('shop');
                 }}
               >
@@ -930,7 +937,7 @@ export default function RewardsPage() {
                 aria-selected={activeTab === 'chests'}
                 className={`tab-btn ${activeTab === 'chests' ? 'active' : ''}`}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('nav');
                   setActiveTab('chests');
                 }}
               >
@@ -942,7 +949,7 @@ export default function RewardsPage() {
                 aria-selected={activeTab === 'catalog'}
                 className={`tab-btn ${activeTab === 'catalog' ? 'active' : ''}`}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('nav');
                   setActiveTab('catalog');
                 }}
               >
@@ -1024,7 +1031,7 @@ export default function RewardsPage() {
                             <button
                               className="btn-action"
                               onClick={() => {
-                                soundFX.playClick();
+                                soundFX.ui('select');
                                 openerRef.current = document.activeElement as HTMLElement | null;
                                 setConfirmRedeemReward(r);
                               }}
@@ -1053,7 +1060,7 @@ export default function RewardsPage() {
                                 alignItems: 'center',
                               }}
                               onClick={() => {
-                                soundFX.playClick();
+                                soundFX.ui('select');
                                 setDeletingReward(r);
                               }}
                               aria-label={t('rw.deleteAria')}
@@ -1086,7 +1093,7 @@ export default function RewardsPage() {
                     type="button"
                     className="btn-action chest-tool-btn"
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('nav');
                       setShowCollections(true);
                     }}
                   >
@@ -1096,7 +1103,7 @@ export default function RewardsPage() {
                     type="button"
                     className="btn-action chest-tool-btn chest-tool-btn-xp"
                     onClick={() => {
-                      soundFX.playClick();
+                      soundFX.ui('nav');
                       if (chestRewards.length > 0) {
                         setBattleChest(chestRewards[0]);
                       }
@@ -1130,7 +1137,7 @@ export default function RewardsPage() {
                               type="button"
                               className="btn-action chest-tool-btn"
                               onClick={() => {
-                                soundFX.playClick();
+                                soundFX.ui('nav');
                                 setChestSection(s.id);
                                 allChestsRef.current?.scrollIntoView({ block: 'start' });
                               }}
@@ -1340,7 +1347,7 @@ export default function RewardsPage() {
                                 alignItems: 'center',
                               }}
                               onClick={() => {
-                                soundFX.playClick();
+                                soundFX.ui('select');
                                 setDeletingReward(r);
                               }}
                               aria-label={t('rw.deletePrize')}
@@ -1397,6 +1404,7 @@ export default function RewardsPage() {
           chestName={batchSpin.chestName}
           pool={batchSpin.pool}
           winnerIds={batchSpin.result.items.map((it) => it.id)}
+          worth={batchSpin.worth}
           spinDurationMs={spinDurationMs}
           onLanded={celebrateBatch}
           onDone={() => finishBatchSpin(false)}
@@ -1425,7 +1433,7 @@ export default function RewardsPage() {
           // no son <dialog> y quedarían debajo de él, con la página inerte (un 5x fallido no
           // mostraba nada).
           onRedeem={() => {
-            soundFX.playClick();
+            soundFX.ui('select');
             setDetailChestId(null);
             setConfirmRedeemReward(detailChest);
           }}
@@ -1434,7 +1442,7 @@ export default function RewardsPage() {
             executeBatchRedeem(detailChest, 5);
           }}
           onBattle={() => {
-            soundFX.playClick();
+            soundFX.ui('select');
             setDetailChestId(null);
             setBattleChest(detailChest);
           }}
@@ -1443,7 +1451,7 @@ export default function RewardsPage() {
             startEditReward(detailChest);
           }}
           onDelete={() => {
-            soundFX.playClick();
+            soundFX.ui('select');
             setDetailChestId(null);
             setDeletingReward(detailChest);
           }}

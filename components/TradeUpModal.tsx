@@ -77,7 +77,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Reiniciar selecciones al cambiar de grado
   const handleGradeChange = (gradeId: Cs2GradeId) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedGrade(gradeId);
     setSelectedIds([]);
     setPreview(null);
@@ -90,21 +90,21 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
     const currentCount = selectedCounts[item.id] ?? 0;
     if (currentCount >= item.count) return;
 
-    soundFX.playClick();
+    soundFX.playForgeStep(selectedIds.length);
     setSelectedIds((prev) => [...prev, item.id]);
     setError(null);
   };
 
   // Quitar una skin del contrato por su índice en el slot
   const handleRemoveSlot = (index: number) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedIds((prev) => prev.filter((_, i) => i !== index));
     setPreview(null);
   };
 
   // Quitar todas las instancias de un item
   const handleRemoveItem = (id: string) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedIds((prev) => {
       const idx = prev.lastIndexOf(id);
       if (idx === -1) return prev;
@@ -161,7 +161,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
   const handleSignContract = async () => {
     // Sin vista previa no se vio el cargo.
     if (selectedIds.length !== 10 || !preview || submitting) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setSubmitting(true);
     setError(null);
 
@@ -194,7 +194,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         setTimeout(() => setShowConfetti(false), 4500);
       }
 
-      soundFX.playCaseUnlock();
+      soundFX.playForge();
       setTimeout(() => {
         const soundRarity =
           data.wonItem.rarity === 'common' ||
@@ -203,8 +203,12 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
           data.wonItem.rarity === 'legendary'
             ? data.wonItem.rarity
             : 'rare';
-        soundFX.playReveal(soundRarity);
-      }, 300);
+        soundFX.playReveal({
+          rarity: soundRarity,
+          valueUnits: data.wonValueUnits,
+          costUnits: data.inputValueUnits,
+        });
+      }, 750);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('tu.errProcess'));
       setStep('select');
@@ -217,7 +221,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Cerrar y refrescar
   const handleFinish = () => {
-    soundFX.playClick();
+    soundFX.ui('confirm');
     resetState();
     onSuccess();
     onClose();
@@ -614,7 +618,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       className="nav-link"
                       style={{ fontSize: 'var(--text-xs)', padding: 0 }}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedIds([]);
                         setPreview(null);
                       }}

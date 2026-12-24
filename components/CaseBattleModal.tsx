@@ -31,14 +31,12 @@ import {
   SPIN_EASING,
   WINNER_INDEX,
 } from '@/lib/chest-reel';
-import {
-  prepareReelMedia,
-  REEL_PREPARE_CAP_MS,
-  REEL_UNLOCK_LEAD_MS,
-} from '@/lib/chest-reel-sequence';
+import { prepareReelMedia, REEL_PREPARE_CAP_MS } from '@/lib/chest-reel-sequence';
 import { getCs2Color } from '@/lib/cs2-grade';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
+import { battleEnd } from '@/lib/sound-value';
+import { VOICES } from '@/lib/sound-voices';
 import { XP_SCALE } from '@/lib/xp';
 import { useI18n } from './I18nProvider';
 import Modal from './Modal';
@@ -180,7 +178,7 @@ export default function CaseBattleModal({
     if (!canAfford || loading || phase === 'spinning') return;
     setError('');
     setLoading(true);
-    soundFX.playClick();
+    soundFX.ui('confirm');
     titleRef.current?.focus();
     const gen = ++presentationRef.current;
     const stale = () => !aliveRef.current || endedRef.current || gen !== presentationRef.current;
@@ -276,8 +274,6 @@ export default function CaseBattleModal({
       await prepareReelMedia(urls, REEL_PREPARE_CAP_MS);
       if (stale()) return;
 
-      let unlockPlayed = false;
-
       const runRound = (roundIdx: number) => {
         if (stale()) return;
         setCurrentRoundIndex(roundIdx);
@@ -301,8 +297,11 @@ export default function CaseBattleModal({
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             if (stale()) return;
-            if (roundIdx === 0 && !unlockPlayed) soundFX.playCaseUnlock();
-            cancelTicksRef.current = soundFX.scheduleReelTicks(reelTickTimes(dur, curPReel));
+            soundFX.playBattleRound(roundIdx);
+            cancelTicksRef.current = soundFX.scheduleReelTicks(
+              reelTickTimes(dur, curPReel),
+              'battle'
+            );
             setResetting(false);
             setPlayerOffset(curPReel.targetOffset);
             setBotOffset(curBReel.targetOffset);
@@ -317,12 +316,13 @@ export default function CaseBattleModal({
           cancelTicksRef.current?.();
           cancelTicksRef.current = null;
 
-          // Al frenar el carrete: sube el marcador y suena playReveal
+          // Al frenar el carrete: sube el marcador y suena el cierre de ronda
           const rarities: string[] = [];
           if (curRound.playerItem.rarity) rarities.push(curRound.playerItem.rarity);
           if (curRound.botItem.rarity) rarities.push(curRound.botItem.rarity);
           if (rarities.length > 0) {
-            soundFX.playReveal(highestRarity(rarities));
+            const lead = curRound.playerItem.valueUsd - curRound.botItem.valueUsd;
+            soundFX.playBattleRoundEnd(highestRarity(rarities), lead > 0 ? -1 : lead < 0 ? 1 : 0);
           }
 
           const roundsSoFar = result.rounds.slice(0, roundIdx + 1);
@@ -338,6 +338,7 @@ export default function CaseBattleModal({
           setBotRunningTotal(bTotalCents / 100);
 
           if (roundIdx < result.rounds.length - 1) {
+            timersRef.current.push(setTimeout(() => soundFX.playBattleGap(), 650));
             timersRef.current.push(
               setTimeout(() => {
                 runRound(roundIdx + 1);
@@ -350,14 +351,10 @@ export default function CaseBattleModal({
         };
       };
 
-      // Desbloqueo solo en la ronda 1
-      stopUnlockRef.current = soundFX.playCaseUnlockClip();
-      unlockPlayed = stopUnlockRef.current !== null;
-      if (unlockPlayed) {
-        timersRef.current.push(setTimeout(() => runRound(0), REEL_UNLOCK_LEAD_MS));
-      } else {
-        runRound(0);
-      }
+      // Armado solo antes de la ronda 1
+      stopUnlockRef.current = soundFX.arm('battle');
+      const lead = soundFX.isEnabled() ? VOICES.battle.leadMs : 0;
+      timersRef.current.push(setTimeout(() => runRound(0), lead));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('battle.errUnexpected'));
       setLoading(false);
@@ -373,9 +370,7 @@ export default function CaseBattleModal({
     // tapaban, y la derrota sonaba disonante contra él. stopAll y el cleanup limpian timersRef.
     timersRef.current.push(
       setTimeout(() => {
-        if (result.winner === 'player') soundFX.playBattleVictory();
-        else if (result.winner === 'bot') soundFX.playBattleDefeat();
-        else soundFX.playClick();
+        soundFX.playBattleEnd(battleEnd(result));
       }, JINGLE_DELAY_MS)
     );
   }
@@ -850,7 +845,7 @@ export default function CaseBattleModal({
                       type="button"
                       disabled={loading}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedRounds(r);
                       }}
                       aria-pressed={selectedRounds === r}
@@ -886,7 +881,7 @@ export default function CaseBattleModal({
                       // cambiarlo ahora haría que el veredicto nombrara a otro.
                       disabled={loading}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedBot(bot);
                       }}
                       aria-pressed={selectedBot.id === bot.id}

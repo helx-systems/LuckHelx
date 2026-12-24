@@ -112,16 +112,16 @@ export default function LedgerPage() {
         )}
 
         <Header>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconDashboard size={16} /> Dashboard
           </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconUpgrade size={16} /> Upgrade
           </a>
           <button className="nav-link nav-page active" aria-label={t('nav.ledgerLong')}>
@@ -160,7 +160,7 @@ export default function LedgerPage() {
                 padding: '0.375rem 0.75rem',
                 fontSize: 'var(--text-sm)',
               }}
-              onClick={() => soundFX.playClick()}
+              onClick={() => soundFX.ui('confirm')}
             >
               <IconDownload size={14} /> {t('ledger.exportCsv')}
             </a>

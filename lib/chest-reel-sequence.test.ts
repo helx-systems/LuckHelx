@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  prepareReelMedia,
-  REEL_PREPARE_CAP_MS,
-  REEL_UNLOCK_LEAD_MS,
-} from './chest-reel-sequence';
+import { prepareReelMedia, REEL_PREPARE_CAP_MS } from './chest-reel-sequence';
 
 describe('chest-reel-sequence', () => {
   it('exports canonical timing constants', () => {
     expect(REEL_PREPARE_CAP_MS).toBe(2000);
-    expect(REEL_UNLOCK_LEAD_MS).toBe(1000);
   });
 
   it('prepares media without throwing even with empty urls', async () => {

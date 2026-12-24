@@ -14,6 +14,7 @@ import {
   wheelTargetAngle,
 } from '@/lib/daily-spin-wheel';
 import type { Rarity } from '@/lib/rewards';
+import { soundFX } from '@/lib/sound';
 import { inSector, RING, RING_BARS } from '@/lib/wheel-ring';
 import { useI18n } from './I18nProvider';
 import { IconClose, IconDice } from './Icons';
@@ -86,6 +87,10 @@ export default function DailySpinModal({
     imageUrls: [],
     spinDurationMs: SPIN_DURATION_MS,
     winnerRarity: pending ? getDailyReward(pending.rewardType).rarity : 'common',
+    voice: 'daily',
+    onReveal: () => {
+      if (pending) soundFX.playDailyReveal(getDailyReward(pending.rewardType).rarity);
+    },
     getTickTimes: () =>
       reelTickTimes(SPIN_DURATION_MS, {
         pitchPx: PEG_PITCH_DEG,
