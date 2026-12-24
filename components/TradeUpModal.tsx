@@ -90,7 +90,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
     const currentCount = selectedCounts[item.id] ?? 0;
     if (currentCount >= item.count) return;
 
-    soundFX.playClick();
+    soundFX.playForgeStep(selectedIds.length);
     setSelectedIds((prev) => [...prev, item.id]);
     setError(null);
   };
@@ -191,7 +191,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         setTimeout(() => setShowConfetti(false), 4500);
       }
 
-      soundFX.playCaseUnlock();
+      soundFX.playForge();
       setTimeout(() => {
         const soundRarity =
           data.wonItem.rarity === 'common' ||
@@ -200,8 +200,12 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
           data.wonItem.rarity === 'legendary'
             ? data.wonItem.rarity
             : 'rare';
-        soundFX.playReveal(soundRarity);
-      }, 300);
+        soundFX.playReveal({
+          rarity: soundRarity,
+          valueUnits: data.wonValueUnits,
+          costUnits: data.inputValueUnits,
+        });
+      }, 750);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('tu.errProcess'));
       setStep('select');

@@ -26,6 +26,7 @@ import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import XpProgressBar from '@/components/XpProgressBar';
 import type { MessageKey } from '@/lib/i18n';
+import { derivePremierStatsFromTasks } from '@/lib/ranks';
 import { soundFX } from '@/lib/sound';
 import { calculateStreakFromDates } from '@/lib/streak';
 import {
@@ -105,6 +106,7 @@ export default function Home() {
   // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
   const [completions, setCompletions] = useState<{ completed_at: string; status: string }[]>([]);
   const previousXpBalanceRef = useRef<number | null>(null);
+  const previousTierRef = useRef<number | null>(null);
   // Solo la carga mas reciente escribe: una respuesta vieja no pisa saldo ni tareas nuevas.
   const loadReqRef = useRef(0);
 
@@ -116,12 +118,17 @@ export default function Home() {
       const data = await res.json();
       if (!current()) return;
       const newXp = data.xpBalance ?? 0;
+      const newTier = derivePremierStatsFromTasks(data.completions ?? [], newXp).tier.tier;
+      // El ascenso de rango suena al ascender; si coincide con un nivel, manda el rango.
+      const rankedUp = previousTierRef.current !== null && newTier > previousTierRef.current;
+      previousTierRef.current = newTier;
+      if (rankedUp) soundFX.playRankUp();
 
       if (
         previousXpBalanceRef.current !== null &&
         levelFromUnits(newXp) > levelFromUnits(previousXpBalanceRef.current)
       ) {
-        soundFX.playLevelUp();
+        if (!rankedUp) soundFX.playLevelUp();
         showToast(t('dash.levelUp', { level: levelFromUnits(newXp) }), 'success');
       }
 
@@ -214,7 +221,7 @@ export default function Home() {
   }
 
   async function completeTask(taskId: string) {
-    soundFX.playTaskComplete();
+    soundFX.playTaskComplete(tasks.find((task) => task.id === taskId)?.xp_value ?? 0);
     setCompletingId(taskId);
     try {
       const res = await fetch('/api/tasks/complete', {
@@ -435,7 +442,7 @@ export default function Home() {
             <XpProgressBar xp={xpBalance ?? 0} />
           </div>
           <div>
-            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} playSound />
+            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} />
           </div>
         </div>
 

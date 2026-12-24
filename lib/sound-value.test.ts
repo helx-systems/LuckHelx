@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { revealLevel, valueTier } from './sound-value';
+import { battleEnd, revealLevel, valueTier } from './sound-value';
 
 describe('valueTier', () => {
   it('corta en 0,10 / 1 / 10 / 100 XP', () => {
@@ -24,5 +24,15 @@ describe('revealLevel', () => {
 
   it('sin valor conocido manda la rareza', () => {
     expect(revealLevel({ rarity: 'epic', costUnits: 500 })).toBe('epic');
+  });
+});
+
+describe('battleEnd', () => {
+  const base = { playerTotalUsd: 1.5, botTotalUsd: 0.5, xpSpent: 200 };
+  it('solo celebra si los dos lotes cubren la entrada', () => {
+    expect(battleEnd({ ...base, winner: 'player' })).toBe('win');
+    expect(battleEnd({ ...base, winner: 'player', xpSpent: 201 })).toBe('quietWin');
+    expect(battleEnd({ ...base, winner: 'bot' })).toBe('loss');
+    expect(battleEnd({ ...base, winner: 'tie' })).toBe('tie');
   });
 });

@@ -149,11 +149,11 @@ export default function InventoryPage() {
         setError(data?.error ?? t('inv.sellFail'));
         return;
       }
-      soundFX.playSale();
       if (inspectingItem?.id === item.id) {
         setInspectingItem(null);
       }
       const credited = data?.xpCredited ?? sellUnitsOf(item);
+      soundFX.playSale(credited);
       setSuccessMessage(t('inv.sold', { xp: fmtXp(credited) }));
       await load();
     } catch {

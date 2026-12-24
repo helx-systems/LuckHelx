@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
+import type { Cs2GradeId } from '@/lib/cs2-grade';
 import { getDb } from '@/lib/db';
+import { prizeValueUnits } from '@/lib/prize-value';
+import { getRewardById } from '@/lib/rewards-store';
 import {
   calculateTradeUpProbabilities,
   executeTradeUp,
   type TradeUpInputRarity,
   VALID_TRADE_UP_RARITIES,
 } from '@/lib/trade-up';
-import type { Cs2GradeId } from '@/lib/cs2-grade';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -68,12 +70,19 @@ export async function POST(request: Request) {
   try {
     const result = executeTradeUp(db, {
       inputGrade: typeof inputGrade === 'string' ? (inputGrade as Cs2GradeId) : undefined,
-      inputRarity: typeof inputRarity === 'string' ? (inputRarity as TradeUpInputRarity) : undefined,
+      inputRarity:
+        typeof inputRarity === 'string' ? (inputRarity as TradeUpInputRarity) : undefined,
       itemIds,
       operationId: safeOpId,
     });
 
-    return NextResponse.json(result);
+    // Lo entregado contra lo recibido: decide si el resultado se celebra.
+    const inputValueUnits = (itemIds as string[]).reduce((sum, id) => {
+      const item = getRewardById(db, id);
+      return item ? sum + prizeValueUnits(db, item.name, item.rarity) : sum;
+    }, 0);
+    const wonValueUnits = prizeValueUnits(db, result.wonItem.name, result.wonItem.rarity);
+    return NextResponse.json({ ...result, inputValueUnits, wonValueUnits });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : 'error al ejecutar el contrato de intercambio';

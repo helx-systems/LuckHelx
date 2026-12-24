@@ -31,3 +31,17 @@ export function revealLevel({ rarity, valueUnits, costUnits }: Prize): RevealLev
   if (costUnits !== undefined && valueUnits < costUnits) return 'quiet';
   return LEVEL_BY_TIER[Math.max(valueTier(valueUnits), RARITY_TIER[rarity])];
 }
+
+/** Cierre de una batalla: ganarla con menos valor del que costó no lleva fanfarria. */
+export function battleEnd(result: {
+  winner: 'player' | 'bot' | 'tie';
+  playerTotalUsd: number;
+  botTotalUsd: number;
+  xpSpent: number;
+}): 'win' | 'quietWin' | 'loss' | 'tie' {
+  if (result.winner === 'bot') return 'loss';
+  if (result.winner === 'tie') return 'tie';
+  // El ganador se lleva los dos lotes; 100 unidades = US$1.
+  const wonUnits = Math.round((result.playerTotalUsd + result.botTotalUsd) * 100);
+  return wonUnits >= result.xpSpent ? 'win' : 'quietWin';
+}
