@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOTS, executeCaseBattle, getBattleItemValue, listCaseBattles } from './case-battle';
+import { executeCaseBattle, getBattleItemValue, listCaseBattles } from './case-battle';
+import { BOTS } from './case-battle-bots';
 import { createTestDb } from './db';
 import { addChestContents, insertReward, listChestOpens, listInventory } from './rewards-store';
 import { getXpBalance, incrementXpBalance } from './settings-store';
