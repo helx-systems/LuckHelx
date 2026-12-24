@@ -1411,6 +1411,12 @@ dialog.modal-backdrop::backdrop {
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.8));
   animation: reelCasePulse 1.2s ease-in-out infinite;
 }
+/* steamThumb() art is a 4:3 picture padded to a square: cover crops only the padding. Stays after
+   the chest image rules it overrides. */
+img[src$='/256fx256f'] {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
 .reel-prepare-fallback {
   width: 150px;
   height: 110px;

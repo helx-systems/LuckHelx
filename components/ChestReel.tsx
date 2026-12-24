@@ -16,6 +16,7 @@ import {
 } from '@/lib/chest-reel';
 import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import type { Rarity } from '@/lib/rewards';
+import { steamThumb } from '@/lib/steam-image';
 import { useI18n } from './I18nProvider';
 
 const SPIN_DURATION_DEFAULT_MS = 6500;
@@ -85,7 +86,7 @@ export default function ChestReel({
       {preparing || !reel ? (
         <div className="reel-prepare">
           {chestImage ? (
-            <img src={chestImage} alt="" />
+            <img src={steamThumb(chestImage)} alt="" />
           ) : (
             <span className="reel-prepare-fallback" />
           )}
