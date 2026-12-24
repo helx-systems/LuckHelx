@@ -1,5 +1,4 @@
 import type { Db } from './db';
-import { listRewards } from './rewards-store';
 
 export interface ChestCollectionInfo {
   chestId: string;
@@ -12,8 +11,12 @@ export interface ChestCollectionInfo {
 }
 
 export function getChestCollections(db: Db): ChestCollectionInfo[] {
-  const allRewards = listRewards(db);
-  const chests = allRewards.filter((r) => r.type === 'chest');
+  // Sin listRewards: calcula el precio de cada caja y el album no lo muestra.
+  const chests = db
+    .prepare(
+      "SELECT id, name, image FROM rewards WHERE type = 'chest' ORDER BY created_at ASC, rowid ASC"
+    )
+    .all() as { id: string; name: string; image: string | null }[];
 
   const unlockedRows = db
     .prepare('SELECT DISTINCT won_item_id FROM redemptions WHERE won_item_id IS NOT NULL')
