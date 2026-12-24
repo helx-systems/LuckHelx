@@ -333,8 +333,8 @@ const ARM: Record<'chest' | 'upgrade' | 'daily', Recipe> = {
 const DROP: Record<RevealLevel, Recipe> = {
   // Perdio plata: un toque seco y bajo, informa sin festejar.
   quiet(ctx, bus, t) {
-    noise(ctx, bus, { t, dur: 0.02, type: 'lowpass', f: 700, Q: 0.7, peak: 0.17 });
-    bell(ctx, bus, { t, f: D4, ratio: 2, index: 0.3, peak: 0.34, d: 0.25, wet: 0.05 });
+    noise(ctx, bus, { t, dur: 0.02, type: 'lowpass', f: 700, Q: 0.7, peak: 0.085 });
+    bell(ctx, bus, { t, f: D4, ratio: 2, index: 0.3, peak: 0.17, d: 0.25, wet: 0.05 });
   },
   common(ctx, bus, t) {
     noise(ctx, bus, { t, dur: 0.008, f: 2500, Q: 1.2, peak: 0.12 });
@@ -346,10 +346,10 @@ const DROP: Record<RevealLevel, Recipe> = {
     tone(ctx, bus, { t, f: E5 / 2, peak: 0.1, a: 0.01, d: 0.5, wet: 0.2 });
   },
   epic(ctx, bus, t) {
-    sub(ctx, bus, t, 70, 42, 0.5, 0.45);
-    noise(ctx, bus, { t, dur: 0.12, type: 'lowpass', f: 900, Q: 0.7, peak: 0.157, wet: 0.2 });
-    pad(ctx, bus, { t, notes: [A4, 554.37, E5, Fs5], peak: 0.039, d: 1.1, wet: 0.35 });
-    bell(ctx, bus, { t: t + 0.05, f: A5, index: 1.4, peak: 0.134, d: 1.2, wet: 0.4 });
+    sub(ctx, bus, t, 70, 42, 0.42, 0.45);
+    noise(ctx, bus, { t, dur: 0.12, type: 'lowpass', f: 900, Q: 0.7, peak: 0.133, wet: 0.2 });
+    pad(ctx, bus, { t, notes: [A4, 554.37, E5, Fs5], peak: 0.033, d: 1.1, wet: 0.35 });
+    bell(ctx, bus, { t: t + 0.05, f: A5, index: 1.4, peak: 0.114, d: 1.2, wet: 0.4 });
   },
   // Subida, impacto, acorde brillante, arpegio de campanas y chispas.
   legendary(ctx, bus, t) {
@@ -696,7 +696,7 @@ class SoundFX {
       type: 'sawtooth',
       lp: 2000,
       lpEnd: 200,
-      peak: 0.78,
+      peak: 0.5,
       a: 0.004,
       d: 0.45,
     });
@@ -954,7 +954,7 @@ class SoundFX {
     noise(ctx, bus, { t, dur: 0.01, f: 4200 * p, Q: 1.4, peak: 0.3 });
     tone(ctx, bus, { t, f: 1800 * p, fEnd: 1100, peak: 0.12, a: 0.001, d: 0.03 });
     if (role === 'confirm') {
-      tone(ctx, bus, { t, f: 190 * p, fEnd: 110, peak: 0.24, a: 0.001, d: 0.07 });
+      tone(ctx, bus, { t, f: 190 * p, fEnd: 110, peak: 0.17, a: 0.001, d: 0.07 });
       tone(ctx, bus, { t: t + 0.02, f: D5, peak: 0.07, a: 0.003, d: 0.11, wet: 0.15 });
     }
   }
