@@ -66,7 +66,9 @@ export function fillFromSkinport(cache, crates, market, fetchedAt) {
     // Una cotizacion de Steam no se pisa; una de Skinport se puede refrescar.
     if (!name || (cached && cached.usd !== null && cached.source !== 'skinport')) continue;
     const item = market.get(name);
-    const usd = item?.median_price ?? item?.suggested_price;
+    // Con menos de 3 a la venta la mediana es lo que pide un vendedor: hubo cajas a 361x Steam.
+    const median = item?.quantity >= 3 ? item.median_price : null;
+    const usd = median ?? item?.suggested_price ?? item?.median_price;
     if (!(Number.isFinite(usd) && usd > 0)) continue;
     cache[name] = { usd, fetchedAt, source: 'skinport' };
     filled++;

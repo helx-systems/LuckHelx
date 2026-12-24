@@ -9,11 +9,14 @@ const crates = ['steam', 'empty', 'absent', 'previous', 'unlisted'].map((name) =
   name,
   market_hash_name: name,
 }));
-const market = new Map<string, { median_price: number | null; suggested_price: number }>([
-  ['steam', { median_price: 99, suggested_price: 99 }],
-  ['empty', { median_price: 5, suggested_price: 4 }],
-  ['absent', { median_price: null, suggested_price: 7 }],
-  ['previous', { median_price: 8, suggested_price: 8 }],
+const market = new Map<
+  string,
+  { median_price: number | null; suggested_price: number; quantity: number }
+>([
+  ['steam', { median_price: 99, suggested_price: 99, quantity: 9 }],
+  ['empty', { median_price: 5, suggested_price: 4, quantity: 3 }],
+  ['absent', { median_price: 137, suggested_price: 7, quantity: 2 }],
+  ['previous', { median_price: null, suggested_price: 8, quantity: 0 }],
 ]);
 
 afterEach(() => {
