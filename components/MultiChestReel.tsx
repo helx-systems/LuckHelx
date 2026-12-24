@@ -15,6 +15,7 @@ import {
   WINNER_INDEX,
 } from '@/lib/chest-reel';
 import { useChestReelSequence } from '@/lib/chest-reel-sequence';
+import type { Prize } from '@/lib/sound-value';
 import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 
@@ -30,6 +31,7 @@ export default function MultiChestReel({
   chestName,
   pool,
   winnerIds,
+  worth,
   spinDurationMs = SPIN_DURATION_DEFAULT_MS,
   onLanded,
   onDone,
@@ -38,6 +40,8 @@ export default function MultiChestReel({
   chestName: string;
   pool: ReelChestItem[];
   winnerIds: string[];
+  /** Valor de los premios y costo de la tanda, para la jerarquía del sonido. */
+  worth?: Pick<Prize, 'valueUnits' | 'costUnits'>;
   spinDurationMs?: number;
   /** Al frenar los carretes (suena el revelado). */
   onLanded: () => void;
@@ -85,6 +89,8 @@ export default function MultiChestReel({
     imageUrls,
     spinDurationMs,
     winnerRarity: bestRarity,
+    winnerWorth: worth,
+    voice: 'multi',
     getTickTimes: () => (strips && strips[0] ? reelTickTimes(spinDurationMs, strips[0]) : []),
     holdMs: HOLD_MS,
     onLanded,

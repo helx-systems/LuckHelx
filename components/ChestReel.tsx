@@ -16,6 +16,7 @@ import {
 } from '@/lib/chest-reel';
 import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import type { Rarity } from '@/lib/rewards';
+import type { Prize } from '@/lib/sound-value';
 import { useI18n } from './I18nProvider';
 
 const SPIN_DURATION_DEFAULT_MS = 6500;
@@ -26,6 +27,7 @@ export default function ChestReel({
   chestImage,
   spinDurationMs = SPIN_DURATION_DEFAULT_MS,
   skip,
+  worth,
   onDone,
 }: {
   pool: ReelChestItem[];
@@ -33,6 +35,8 @@ export default function ChestReel({
   chestImage?: string | null;
   spinDurationMs?: number;
   skip: boolean;
+  /** Valor del premio y costo de la apertura, para la jerarquía del sonido. */
+  worth?: Pick<Prize, 'valueUnits' | 'costUnits'>;
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -67,6 +71,7 @@ export default function ChestReel({
     spinDurationMs,
     skip,
     winnerRarity,
+    winnerWorth: worth,
     getTickTimes: () => (reel ? reelTickTimes(spinDurationMs, reel) : []),
     onDone,
   });

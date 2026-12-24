@@ -89,6 +89,7 @@ export default function RewardsPage() {
     chestId: string;
     chestName: string;
     chestImage?: string | null;
+    worth: { valueUnits?: number; costUnits: number };
     item: {
       id: string;
       name: string;
@@ -115,6 +116,7 @@ export default function RewardsPage() {
     chestName: string;
     pool: ReelChestItem[];
     result: { chestName: string; items: BatchWonItem[]; totalXpSpent: number };
+    worth: { valueUnits?: number; costUnits: number };
   } | null>(null);
   const [batchOpeningId, setBatchOpeningId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'shop' | 'chests' | 'catalog'>('shop');
@@ -401,6 +403,7 @@ export default function RewardsPage() {
           chestId: reward.id,
           chestName: data.chestName ?? reward.name,
           chestImage: reward.image,
+          worth: { valueUnits: data.valueUnits, costUnits: reward.xp_cost + (data.keyCost ?? 0) },
           item: {
             id: data.redeemed.id,
             name: data.redeemed.name,
@@ -445,6 +448,7 @@ export default function RewardsPage() {
         items: data.items as BatchWonItem[],
         totalXpSpent: data.totalXpSpent,
       };
+      const worth = { valueUnits: data.valueUnits, costUnits: data.totalXpSpent };
       const pool = getPoolForChest(reward.id);
       const animate =
         !fastOpen &&
@@ -452,9 +456,9 @@ export default function RewardsPage() {
         result.items.every((it) => pool.some((p) => p.id === it.id));
       if (animate) {
         // El canje ya se cobró: el revelado por rareza lo toca el carrete al frenar.
-        setBatchSpin({ chestName: result.chestName, pool, result });
+        setBatchSpin({ chestName: result.chestName, pool, result, worth });
       } else {
-        soundFX.playLevelUp();
+        soundFX.playReveal({ rarity: bestOf(result.items), ...worth });
         setBatchResult(result);
       }
       await loadRewards();
@@ -477,6 +481,8 @@ export default function RewardsPage() {
     loadRewards();
   }
 
+  const bestOf = (items: BatchWonItem[]) => highestRarity(items.map((it) => it.rarity ?? 'common'));
+
   const batchLandedRef = React.useRef(false);
 
   function celebrateBatch() {
@@ -492,7 +498,7 @@ export default function RewardsPage() {
     if (!batchSpin) return;
     if (skipped && !batchLandedRef.current) {
       celebrateBatch();
-      soundFX.playReveal(highestRarity(batchSpin.result.items.map((it) => it.rarity ?? 'common')));
+      soundFX.playReveal({ rarity: bestOf(batchSpin.result.items), ...batchSpin.worth });
     }
     batchLandedRef.current = false;
     setBatchResult(batchSpin.result);
@@ -740,6 +746,7 @@ export default function RewardsPage() {
                   chestImage={opening.chestImage}
                   spinDurationMs={spinDurationMs}
                   skip={skipSpin}
+                  worth={opening.worth}
                   onDone={finishOpening}
                 />
               ) : (
@@ -748,7 +755,7 @@ export default function RewardsPage() {
                 <PoolMissingNotice
                   onMount={() => {
                     // Sin carrete no hay ChestReel que toque el revelado al frenar.
-                    soundFX.playRarityDrop(opening.item.rarity as Rarity);
+                    soundFX.playReveal({ rarity: opening.item.rarity as Rarity, ...opening.worth });
                     finishOpening();
                   }}
                 />
@@ -1391,6 +1398,7 @@ export default function RewardsPage() {
           chestName={batchSpin.chestName}
           pool={batchSpin.pool}
           winnerIds={batchSpin.result.items.map((it) => it.id)}
+          worth={batchSpin.worth}
           spinDurationMs={spinDurationMs}
           onLanded={celebrateBatch}
           onDone={() => finishBatchSpin(false)}
