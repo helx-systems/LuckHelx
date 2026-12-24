@@ -66,7 +66,7 @@ export const VOICES: Record<VoiceName, Voice> = {
   multi: {
     layers: CHEST_LAYERS,
     pitch: [0.8, 1.05],
-    lanes: [solo, side(-0.5), side(-0.25), side(0.25), side(0.5)],
+    lanes: [{ ...solo, gain: 0.85 }, side(-0.5), side(-0.25), side(0.25), side(0.5)],
     leadMs: 500,
     tailWet: 0.3,
   },
@@ -84,8 +84,8 @@ export const VOICES: Record<VoiceName, Voice> = {
   // Pawl metalico: mas agudo y corto, sin golpe grave.
   upgrade: {
     layers: [
-      { kind: 'noise', f: 4800, q: 2.5, dur: 0.004, peak: 0.5 },
-      { kind: 'tone', wave: 'sine', f: 2100, fEnd: 1300, a: 0.0005, dur: 0.022, peak: 0.2 },
+      { kind: 'noise', f: 4800, q: 2.5, dur: 0.004, peak: 0.44 },
+      { kind: 'tone', wave: 'sine', f: 2100, fEnd: 1300, a: 0.0005, dur: 0.022, peak: 0.17 },
       { kind: 'tone', wave: 'sine', f: 5650, fEnd: 5650, a: 0.0005, dur: 0.016, peak: 0.07 },
     ],
     pitch: [0.6, 1.1],
@@ -111,6 +111,8 @@ export const VOICES: Record<VoiceName, Voice> = {
 /** Techo de voces sonando a la vez: lo que sobre no se agenda. */
 export const MAX_VOICES = 12;
 const TAIL_TICKS = 4;
+// Medido: deja el pico de los ticks en -14 dBFS o menos con el volumen por defecto.
+const TICK_LEVEL = 0.48;
 export const TICK_VARIANTS = 3;
 const VARIANT_F = [1, 0.96, 1.045];
 const VARIANT_PEAK = [1, 0.9, 1.08];
@@ -155,7 +157,7 @@ export function renderTick(voice: Voice, variant: number, sampleRate: number): F
   for (const layer of voice.layers) {
     const a = layer.kind === 'noise' ? 0.0008 : layer.a;
     const total = length(layer);
-    const peak = layer.peak * VARIANT_PEAK[variant];
+    const peak = layer.peak * TICK_LEVEL * VARIANT_PEAK[variant];
     let filter = (x: number) => x;
     if (layer.kind === 'noise')
       filter = biquad('bandpass', layer.f * VARIANT_F[variant], layer.q, sampleRate);

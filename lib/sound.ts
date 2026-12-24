@@ -333,8 +333,8 @@ const ARM: Record<'chest' | 'upgrade' | 'daily', Recipe> = {
 const DROP: Record<RevealLevel, Recipe> = {
   // Perdio plata: un toque seco y bajo, informa sin festejar.
   quiet(ctx, bus, t) {
-    noise(ctx, bus, { t, dur: 0.02, type: 'lowpass', f: 700, Q: 0.7, peak: 0.1 });
-    bell(ctx, bus, { t, f: D4, ratio: 2, index: 0.3, peak: 0.2, d: 0.25, wet: 0.05 });
+    noise(ctx, bus, { t, dur: 0.02, type: 'lowpass', f: 700, Q: 0.7, peak: 0.17 });
+    bell(ctx, bus, { t, f: D4, ratio: 2, index: 0.3, peak: 0.34, d: 0.25, wet: 0.05 });
   },
   common(ctx, bus, t) {
     noise(ctx, bus, { t, dur: 0.008, f: 2500, Q: 1.2, peak: 0.12 });
@@ -347,23 +347,23 @@ const DROP: Record<RevealLevel, Recipe> = {
   },
   epic(ctx, bus, t) {
     sub(ctx, bus, t, 70, 42, 0.5, 0.45);
-    noise(ctx, bus, { t, dur: 0.12, type: 'lowpass', f: 900, Q: 0.7, peak: 0.14, wet: 0.2 });
-    pad(ctx, bus, { t, notes: [A4, 554.37, E5, Fs5], peak: 0.035, d: 1.1, wet: 0.35 });
-    bell(ctx, bus, { t: t + 0.05, f: A5, index: 1.4, peak: 0.12, d: 1.2, wet: 0.4 });
+    noise(ctx, bus, { t, dur: 0.12, type: 'lowpass', f: 900, Q: 0.7, peak: 0.157, wet: 0.2 });
+    pad(ctx, bus, { t, notes: [A4, 554.37, E5, Fs5], peak: 0.039, d: 1.1, wet: 0.35 });
+    bell(ctx, bus, { t: t + 0.05, f: A5, index: 1.4, peak: 0.134, d: 1.2, wet: 0.4 });
   },
   // Subida, impacto, acorde brillante, arpegio de campanas y chispas.
   legendary(ctx, bus, t) {
-    noise(ctx, bus, { t, dur: 0.33, f: 400, fEnd: 4000, Q: 2, peak: 0.085, a: 0.3, wet: 0.3 });
+    noise(ctx, bus, { t, dur: 0.33, f: 400, fEnd: 4000, Q: 2, peak: 0.143, a: 0.3, wet: 0.3 });
     const hit = t + 0.35;
-    sub(ctx, bus, hit, 60, 35, 0.3, 0.7);
-    noise(ctx, bus, { t: hit, dur: 0.2, type: 'lowpass', f: 1200, Q: 0.7, peak: 0.1, wet: 0.3 });
-    pad(ctx, bus, { t: hit, notes: [D5, Fs5, A5, E6], peak: 0.018, d: 1.8, open: 5000, wet: 0.5 });
+    sub(ctx, bus, hit, 60, 35, 0.45, 0.7);
+    noise(ctx, bus, { t: hit, dur: 0.2, type: 'lowpass', f: 1200, Q: 0.7, peak: 0.169, wet: 0.3 });
+    pad(ctx, bus, { t: hit, notes: [D5, Fs5, A5, E6], peak: 0.03, d: 1.8, open: 5000, wet: 0.5 });
     [D6, Fs6, A6, D7].forEach((f, i) => {
       bell(ctx, bus, {
         t: hit + 0.05 + i * 0.07,
         f,
         index: 1.2,
-        peak: 0.04,
+        peak: 0.068,
         d: 1.2,
         wet: 0.5,
         pan: i % 2 ? 0.35 : -0.35,
@@ -666,16 +666,24 @@ class SoundFX {
     if (won) {
       const notes = [A5, D6, A6, D7, E7, Fs7].slice(0, 3 + RARITY_STEP[rarity]);
       notes.forEach((f, i) => {
-        bell(ctx, bus, { t: t + i * 0.06, f, ratio: 2, index: 0.9, peak: 0.15, d: 0.8, wet: 0.35 });
+        bell(ctx, bus, {
+          t: t + i * 0.06,
+          f,
+          ratio: 2,
+          index: 0.9,
+          peak: 0.084,
+          d: 0.8,
+          wet: 0.35,
+        });
       });
-      sub(ctx, bus, t, 90, 40, 0.3, 0.5);
+      sub(ctx, bus, t, 90, 40, 0.17, 0.5);
       noise(ctx, bus, {
         t,
         dur: 0.2,
         type: 'highpass',
         f: 2000,
         fEnd: 9000,
-        peak: 0.05,
+        peak: 0.028,
         a: 0.05,
         wet: 0.3,
       });
@@ -688,7 +696,7 @@ class SoundFX {
       type: 'sawtooth',
       lp: 2000,
       lpEnd: 200,
-      peak: 0.3,
+      peak: 0.78,
       a: 0.004,
       d: 0.45,
     });
@@ -728,7 +736,7 @@ class SoundFX {
   public playBattleRound(round: number): void {
     this.play((ctx, bus, t) => {
       const f = [D5, E5, Fs5, A5, B5][Math.min(round, 4)];
-      bell(ctx, bus, { t, f, ratio: 2, index: 0.5, peak: 0.12, d: 0.3 });
+      bell(ctx, bus, { t, f, ratio: 2, index: 0.5, peak: 0.192, d: 0.3 });
     });
   }
 
@@ -810,18 +818,26 @@ class SoundFX {
   /** Diez entran, uno sale: convergen 300 ms y cae el golpe de yunque. */
   public playForge(): void {
     this.play((ctx, bus, t) => {
-      noise(ctx, bus, { t, dur: 0.05, f: 300, fEnd: 3000, Q: 2, peak: 0.12, a: 0.28 });
-      tone(ctx, bus, { t, f: 110, fEnd: A4, peak: 0.1, a: 0.28, d: 0.04 });
+      noise(ctx, bus, { t, dur: 0.05, f: 300, fEnd: 3000, Q: 2, peak: 0.05, a: 0.28 });
+      tone(ctx, bus, { t, f: 110, fEnd: A4, peak: 0.041, a: 0.28, d: 0.04 });
       const hit = t + 0.3;
       for (const [r, peak, d] of [
-        [1, 0.2, 0.9],
-        [2.76, 0.11, 0.5],
-        [5.4, 0.07, 0.3],
+        [1, 0.084, 0.9],
+        [2.76, 0.046, 0.5],
+        [5.4, 0.03, 0.3],
       ]) {
         tone(ctx, bus, { t: hit, f: D4 * r, peak, a: 0.001, d, wet: 0.3 });
       }
-      sub(ctx, bus, hit, 70, 40, 0.35, 0.45);
-      noise(ctx, bus, { t: hit, dur: 0.1, type: 'lowpass', f: 1200, Q: 0.7, peak: 0.14, wet: 0.2 });
+      sub(ctx, bus, hit, 70, 40, 0.14, 0.45);
+      noise(ctx, bus, {
+        t: hit,
+        dur: 0.1,
+        type: 'lowpass',
+        f: 1200,
+        Q: 0.7,
+        peak: 0.058,
+        wet: 0.2,
+      });
     });
   }
 
