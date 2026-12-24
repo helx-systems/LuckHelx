@@ -9,7 +9,7 @@ import type { UpdateResponse } from '@/lib/update-check';
 import AchievementsModal from './AchievementsModal';
 import HelpModal from './HelpModal';
 import { useI18n } from './I18nProvider';
-import { IconHelp, IconLightning, IconLogo, IconTrophy } from './Icons';
+import { IconHelp, IconLightning, IconLogo, IconSettings, IconTrophy } from './Icons';
 import PomodoroWidget from './PomodoroWidget';
 import PremierAvatar from './PremierAvatar';
 import PremierRatingBadge from './PremierRatingBadge';
@@ -184,7 +184,7 @@ export default function Header({
             <IconHelp size={16} /> {t('nav.help')}
           </button>
           <button className="nav-link" onClick={openWithClick(setSettingsOpen)}>
-            <IconLightning size={16} /> {t('nav.settings')}
+            <IconSettings size={16} /> {t('nav.settings')}
           </button>
         </nav>
       </header>

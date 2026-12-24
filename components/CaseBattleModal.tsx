@@ -475,8 +475,8 @@ export default function CaseBattleModal({
             onClick={() => (phase === 'spinning' ? handleSkip() : onClose())}
             className="btn"
             style={{
-              padding: '0.4rem',
-              borderRadius: '4px',
+              padding: '0.375rem',
+              borderRadius: 'var(--radius)',
               border: 'none',
               background: 'transparent',
               color: 'var(--text-muted)',
@@ -542,7 +542,7 @@ export default function CaseBattleModal({
                   <span className="battle-combatant-name">{t('battle.you')}</span>
                 </div>
                 {phase === 'finished' && battleResult && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                     <span className="battle-combatant-value">
                       {usdAsXp(battleResult.playerTotalUsd)} XP
                     </span>
@@ -634,7 +634,7 @@ export default function CaseBattleModal({
                   </span>
                 </div>
                 {phase === 'finished' && battleResult && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                     <span className="battle-combatant-value">
                       {usdAsXp(battleResult.botTotalUsd)} XP
                     </span>
@@ -773,10 +773,10 @@ export default function CaseBattleModal({
                           display: 'flex',
                           flexWrap: 'wrap',
                           alignItems: 'center',
-                          gap: '0.3rem',
+                          gap: '0.25rem',
                         }}
                       >
-                        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                           {t('battle.roundYou', { n: rnd.round })}
                         </span>
                         <SkinGradeBadge item={rnd.playerItem} size="xs" />
@@ -805,10 +805,10 @@ export default function CaseBattleModal({
                           display: 'flex',
                           flexWrap: 'wrap',
                           alignItems: 'center',
-                          gap: '0.3rem',
+                          gap: '0.25rem',
                         }}
                       >
-                        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                           {t('battle.roundBot', { n: rnd.round, name: selectedBot.name })}
                         </span>
                         <SkinGradeBadge item={rnd.botItem} size="xs" />
@@ -834,10 +834,10 @@ export default function CaseBattleModal({
                 <h4
                   style={{
                     display: 'block',
-                    fontSize: '0.85rem',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: 600,
                     color: 'var(--text-muted)',
-                    marginBottom: '0.4rem',
+                    marginBottom: '0.375rem',
                   }}
                 >
                   {t('battle.roundsLabel')}
@@ -868,10 +868,10 @@ export default function CaseBattleModal({
                   aria-level={4}
                   style={{
                     display: 'block',
-                    fontSize: '0.85rem',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: 600,
                     color: 'var(--text-muted)',
-                    marginBottom: '0.4rem',
+                    marginBottom: '0.375rem',
                   }}
                 >
                   {t('battle.pickOpponent')}
@@ -939,7 +939,7 @@ export default function CaseBattleModal({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.4rem',
+                  gap: '0.375rem',
                 }}
               >
                 <IconFastForward size={16} /> {t('battle.skip')}
@@ -959,7 +959,7 @@ export default function CaseBattleModal({
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.4rem',
+                    gap: '0.375rem',
                   }}
                 >
                   <IconSwords size={16} /> {t('battle.rematch')}

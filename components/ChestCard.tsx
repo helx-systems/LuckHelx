@@ -126,10 +126,10 @@ export function ChestCardSkeleton({ count = 8 }: { count?: number }) {
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              padding: '1.1rem 0.9rem',
-              gap: '0.6rem',
+              padding: '1rem 1rem',
+              gap: '0.5rem',
               border: '1px solid var(--border)',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-lg)',
               background: 'var(--bg-card)',
             }}
           >
@@ -138,7 +138,7 @@ export function ChestCardSkeleton({ count = 8 }: { count?: number }) {
                 width: '100%',
                 height: '110px',
                 background: 'color-mix(in srgb, var(--border) 45%, transparent)',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius)',
                 animation: 'pulse 1.8s ease-in-out infinite',
               }}
             />
@@ -147,7 +147,7 @@ export function ChestCardSkeleton({ count = 8 }: { count?: number }) {
                 width: '70%',
                 height: '1.1rem',
                 background: 'color-mix(in srgb, var(--border) 60%, transparent)',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius)',
                 animation: 'pulse 1.8s ease-in-out infinite',
               }}
             />
@@ -156,7 +156,7 @@ export function ChestCardSkeleton({ count = 8 }: { count?: number }) {
                 width: '40%',
                 height: '0.95rem',
                 background: 'color-mix(in srgb, var(--border) 40%, transparent)',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius)',
                 animation: 'pulse 1.8s ease-in-out infinite',
               }}
             />

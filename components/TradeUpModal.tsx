@@ -265,7 +265,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         {/* Encabezado del modal */}
         <div
           style={{
-            padding: '1.2rem 1.5rem',
+            padding: '1.25rem 1.5rem',
             borderBottom: '1px solid var(--border)',
             display: 'flex',
             justifyContent: 'space-between',
@@ -274,7 +274,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span
                 style={{
                   display: 'inline-block',
@@ -284,11 +284,17 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   background: currentGradeInfo.hex,
                 }}
               />
-              <h2 id="trade-up-title" style={{ fontSize: '1.3rem', margin: 0 }}>
+              <h2 id="trade-up-title" style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
                 {t('tu.title')}
               </h2>
             </div>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            <p
+              style={{
+                margin: '0.25rem 0 0',
+                fontSize: 'var(--text-sm)',
+                color: 'var(--text-muted)',
+              }}
+            >
               {t('tu.subtitle', {
                 from: currentGradeInfo.name,
                 to: targetGradeInfo?.name ?? t('tu.higherGrade'),
@@ -304,7 +310,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 border: 'none',
                 color: 'var(--text-muted)',
                 cursor: 'pointer',
-                padding: '0.4rem',
+                padding: '0.375rem',
                 minWidth: '44px',
                 minHeight: '44px',
                 display: 'flex',
@@ -321,12 +327,12 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         {/* Cuerpo del modal según el paso */}
         <div
           style={{
-            padding: '1.2rem 1.5rem',
+            padding: '1.25rem 1.5rem',
             overflowY: 'auto',
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            gap: '1.2rem',
+            gap: '1.25rem',
           }}
         >
           {error && (
@@ -335,9 +341,9 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 padding: '0.75rem 1rem',
                 background: 'color-mix(in srgb, var(--error) 15%, transparent)',
                 border: '1px solid var(--error)',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius)',
                 color: 'var(--error)',
-                fontSize: '0.88rem',
+                fontSize: 'var(--text-sm)',
               }}
               role="alert"
             >
@@ -353,15 +359,15 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 alignItems: 'center',
                 textAlign: 'center',
                 padding: '2rem 1rem',
-                gap: '1.2rem',
+                gap: '1.25rem',
               }}
             >
               <span
                 style={{
-                  fontSize: '0.82rem',
+                  fontSize: 'var(--text-sm)',
                   fontFamily: 'var(--font-mono)',
                   color: gradeTextColor(getCs2Grade(wonItem).hex),
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 {t('tu.signed')}
@@ -371,7 +377,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 style={{
                   width: '240px',
                   height: '180px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-lg)',
                   background: 'var(--bg)',
                   border: `3px solid ${getCs2Grade(wonItem).hex}`,
                   boxShadow: `0 0 28px color-mix(in srgb, ${getCs2Grade(wonItem).hex} 40%, transparent)`,
@@ -394,14 +400,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
               </div>
 
               <div>
-                <h3 style={{ fontSize: '1.4rem', margin: '0 0 0.5rem' }}>{wonItem.name}</h3>
+                <h3 style={{ fontSize: 'var(--text-lg)', margin: '0 0 0.5rem' }}>{wonItem.name}</h3>
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   <SkinGradeBadge grade={getCs2Grade(wonItem)} size="md" showDot />
                 </div>
                 {wonItem.floatValue !== undefined && wonItem.floatValue !== null && (
                   <div
                     style={{
-                      marginTop: '0.85rem',
+                      marginTop: '0.75rem',
                       width: '100%',
                       maxWidth: '300px',
                       marginInline: 'auto',
@@ -418,9 +424,9 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 onClick={handleFinish}
                 style={{
                   marginTop: '1rem',
-                  padding: '0.65rem 2rem',
-                  fontSize: '1rem',
-                  fontWeight: 700,
+                  padding: '0.75rem 2rem',
+                  fontSize: 'var(--text-md)',
+                  fontWeight: 600,
                   background: 'var(--accent-primary)',
                   color: 'var(--bg)',
                 }}
@@ -435,7 +441,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '1.2rem',
+                gap: '1.25rem',
                 padding: '0.5rem 0',
               }}
             >
@@ -444,41 +450,43 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   padding: '1rem',
                   background: 'color-mix(in srgb, var(--accent-xp) 12%, transparent)',
                   border: '1px solid var(--accent-xp)',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-lg)',
                 }}
               >
-                <h4 style={{ margin: '0 0 0.4rem', color: 'var(--accent-xp)' }}>
+                <h4 style={{ margin: '0 0 0.375rem', color: 'var(--accent-xp)' }}>
                   {t('tu.confirmTitle')}
                 </h4>
-                <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                   {t('tu.confirmBody')} <strong>{targetGradeInfo?.name}</strong>.
                 </p>
                 {preview && preview.feeUnits > 0 && (
-                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.9rem' }}>
+                  <p style={{ margin: '0.375rem 0 0', fontSize: 'var(--text-sm)' }}>
                     {t('tu.fee', { xp: fmtXp(preview.feeUnits) })}
                   </p>
                 )}
               </div>
 
               {preview && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{t('tu.odds')}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                    {t('tu.odds')}
+                  </span>
                   <div
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                      gap: '0.6rem',
+                      gap: '0.5rem',
                     }}
                   >
                     {preview.collections.map((col) => (
                       <div
                         key={col.chestId}
                         style={{
-                          padding: '0.6rem 0.8rem',
+                          padding: '0.5rem 0.75rem',
                           background: 'var(--bg-card)',
                           border: '1px solid var(--border)',
-                          borderRadius: '4px',
-                          fontSize: '0.82rem',
+                          borderRadius: 'var(--radius)',
+                          fontSize: 'var(--text-sm)',
                         }}
                       >
                         <div style={{ fontWeight: 600 }}>{col.chestName}</div>
@@ -519,7 +527,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   style={{
                     background: 'var(--accent-primary)',
                     color: 'var(--bg)',
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   {submitting ? t('tu.signing') : t('tu.sign')}
@@ -535,15 +543,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 <span
                   style={{
                     display: 'block',
-                    fontSize: '0.78rem',
-                    fontFamily: 'var(--font-mono)',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--text-muted)',
                     marginBottom: '0.5rem',
                   }}
                 >
                   {t('tu.pickGrade')}
                 </span>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
                   {TRADE_UP_INPUT_GRADES.map((gradeId) => {
                     const info = CS2_GRADES[gradeId];
                     const countInInv = inventory
@@ -559,14 +566,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '0.4rem',
-                          padding: '0.35rem 0.75rem',
-                          fontSize: '0.82rem',
-                          borderRadius: '4px',
+                          gap: '0.375rem',
+                          padding: '0.375rem 0.75rem',
+                          fontSize: 'var(--text-sm)',
+                          borderRadius: 'var(--radius)',
                           border: `1px solid ${isSelected ? info.hex : 'var(--border)'}`,
                           background: isSelected ? info.hex : 'transparent',
                           color: isSelected ? '#000' : 'var(--text)',
-                          fontWeight: isSelected ? 700 : 400,
+                          fontWeight: isSelected ? 600 : 400,
                           cursor: 'pointer',
                         }}
                       >
@@ -579,7 +586,9 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                           }}
                         />
                         <span>{info.name}</span>
-                        <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>({countInInv})</span>
+                        <span style={{ fontSize: 'var(--text-xs)', opacity: 0.8 }}>
+                          ({countInInv})
+                        </span>
                       </button>
                     );
                   })}
@@ -596,14 +605,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     marginBottom: '0.5rem',
                   }}
                 >
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
                     {t('tu.inContract', { n: selectedIds.length })}
                   </span>
                   {selectedIds.length > 0 && (
                     <button
                       type="button"
                       className="nav-link"
-                      style={{ fontSize: '0.78rem', padding: 0 }}
+                      style={{ fontSize: 'var(--text-xs)', padding: 0 }}
                       onClick={() => {
                         soundFX.playClick();
                         setSelectedIds([]);
@@ -634,7 +643,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                         onClick={() => isFilled && handleRemoveSlot(index)}
                         style={{
                           height: '84px',
-                          borderRadius: '4px',
+                          borderRadius: 'var(--radius)',
                           border: isFilled
                             ? `1px solid ${currentGradeInfo.hex}`
                             : '1px dashed var(--border)',
@@ -643,7 +652,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                           flexDirection: 'column',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          padding: '0.3rem',
+                          padding: '0.25rem',
                           textAlign: 'center',
                           cursor: isFilled ? 'pointer' : 'default',
                           position: 'relative',
@@ -671,16 +680,16 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                 }}
                               />
                             ) : (
-                              <span style={{ fontSize: '0.75rem' }}>{t('tu.skin')}</span>
+                              <span style={{ fontSize: 'var(--text-xs)' }}>{t('tu.skin')}</span>
                             )}
                             <span
                               style={{
-                                fontSize: '0.68rem',
+                                fontSize: 'var(--text-xs)',
                                 whiteSpace: 'nowrap',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
                                 maxWidth: '100%',
-                                marginTop: '0.2rem',
+                                marginTop: '0.25rem',
                               }}
                             >
                               {item.name}
@@ -690,7 +699,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                 position: 'absolute',
                                 top: '2px',
                                 right: '2px',
-                                fontSize: '0.65rem',
+                                fontSize: 'var(--text-xs)',
                                 color: 'var(--text-muted)',
                               }}
                             >
@@ -698,7 +707,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                             </span>
                           </>
                         ) : (
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                             {index + 1}
                           </span>
                         )}
@@ -711,7 +720,11 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
               {/* Vista previa de probabilidades si 10 skins están seleccionadas */}
               {loadingPreview && (
                 <div
-                  style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}
+                  style={{
+                    textAlign: 'center',
+                    color: 'var(--text-muted)',
+                    fontSize: 'var(--text-sm)',
+                  }}
                 >
                   {t('tu.calculating')}
                 </div>
@@ -720,13 +733,13 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
               {preview && (
                 <div
                   style={{
-                    padding: '0.8rem 1rem',
+                    padding: '0.75rem 1rem',
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border)',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-lg)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.6rem',
+                    gap: '0.5rem',
                   }}
                 >
                   <div
@@ -736,12 +749,12 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       alignItems: 'center',
                     }}
                   >
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                    <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
                       {t('tu.outcomes', { n: preview.totalOutcomes })}
                     </span>
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: 'var(--text-xs)',
                         fontFamily: 'var(--font-mono)',
                         color: gradeTextColor(preview.targetGrade.hex),
                       }}
@@ -756,7 +769,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       overflowY: 'auto',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.35rem',
+                      gap: '0.375rem',
                     }}
                   >
                     {preview.outcomes.map((out) => (
@@ -766,13 +779,13 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
-                          fontSize: '0.8rem',
-                          padding: '0.2rem 0.4rem',
-                          borderRadius: '3px',
+                          fontSize: 'var(--text-sm)',
+                          padding: '0.25rem 0.375rem',
+                          borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg)',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                           <span
                             style={{
                               width: '6px',
@@ -782,7 +795,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                             }}
                           />
                           <span>{out.name}</span>
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
                             ({out.chestName})
                           </span>
                         </div>
@@ -806,7 +819,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 <span
                   style={{
                     display: 'block',
-                    fontSize: '0.85rem',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: 600,
                     marginBottom: '0.5rem',
                   }}
@@ -816,7 +829,11 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
                 {eligibleInventory.length === 0 ? (
                   <p
-                    style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.5rem 0' }}
+                    style={{
+                      color: 'var(--text-muted)',
+                      fontSize: 'var(--text-sm)',
+                      margin: '0.5rem 0',
+                    }}
                   >
                     {t('tu.noSkins', { grade: currentGradeInfo.name })}
                   </p>
@@ -828,7 +845,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       gap: '0.5rem',
                       maxHeight: '220px',
                       overflowY: 'auto',
-                      padding: '0.2rem',
+                      padding: '0.25rem',
                     }}
                   >
                     {eligibleInventory.map((item) => {
@@ -847,8 +864,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                             }
                           }}
                           style={{
-                            padding: '0.6rem',
-                            borderRadius: '4px',
+                            padding: '0.5rem',
+                            borderRadius: 'var(--radius)',
                             border: `1px solid ${selectedCount > 0 ? currentGradeInfo.hex : 'var(--border)'}`,
                             background: 'var(--bg-card)',
                             display: 'flex',
@@ -872,12 +889,12 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                 }}
                               />
                             ) : (
-                              <span style={{ fontSize: '0.75rem' }}>{t('tu.skin')}</span>
+                              <span style={{ fontSize: 'var(--text-xs)' }}>{t('tu.skin')}</span>
                             )}
                           </div>
                           <span
                             style={{
-                              fontSize: '0.75rem',
+                              fontSize: 'var(--text-xs)',
                               fontWeight: 500,
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
@@ -893,13 +910,13 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                               justifyContent: 'space-between',
                               alignItems: 'center',
                               width: '100%',
-                              marginTop: '0.35rem',
-                              fontSize: '0.72rem',
+                              marginTop: '0.375rem',
+                              fontSize: 'var(--text-xs)',
                               color: 'var(--text-muted)',
                             }}
                           >
                             <span>{t('tu.avail', { n: remainingCount })}</span>
-                            <div style={{ display: 'flex', gap: '0.35rem' }}>
+                            <div style={{ display: 'flex', gap: '0.375rem' }}>
                               {selectedCount > 0 && (
                                 <button
                                   type="button"
@@ -911,8 +928,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    fontSize: '0.9rem',
-                                    fontWeight: 700,
+                                    fontSize: 'var(--text-sm)',
+                                    fontWeight: 600,
                                   }}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -934,8 +951,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  fontSize: '0.9rem',
-                                  fontWeight: 700,
+                                  fontSize: 'var(--text-sm)',
+                                  fontWeight: 600,
                                 }}
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -964,8 +981,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   onClick={() => setStep('confirm')}
                   disabled={selectedIds.length !== 10 || !preview}
                   style={{
-                    padding: '0.6rem 1.4rem',
-                    fontWeight: 700,
+                    padding: '0.5rem 1.5rem',
+                    fontWeight: 600,
                     background:
                       selectedIds.length === 10 ? 'var(--accent-primary)' : 'var(--bg-card)',
                     color: selectedIds.length === 10 ? 'var(--bg)' : 'var(--text-muted)',

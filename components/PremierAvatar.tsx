@@ -90,7 +90,6 @@ export default function PremierAvatar({
           height: '100%',
           borderRadius: '50%',
           border: `${borderWidth}px solid ${tier.borderColor}`,
-          boxShadow: `0 0 12px ${tier.glowColor}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -102,10 +101,8 @@ export default function PremierAvatar({
         <span
           style={{
             fontSize: `${Math.round(size * 0.38)}px`,
-            fontWeight: 800,
-            fontFamily: 'var(--font-heading, sans-serif)',
+            fontWeight: 600,
             color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
-            letterSpacing: '0.02em',
           }}
         >
           {tier.tier}
@@ -123,7 +120,6 @@ export default function PremierAvatar({
             height: `${medalSize}px`,
             borderRadius: '50%',
             background: tier.borderColor,
-            boxShadow: `0 0 6px ${tier.glowColor}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

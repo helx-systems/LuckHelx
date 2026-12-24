@@ -624,7 +624,7 @@ export const en = {
   'premier.progressTo': 'Progress to {name}',
   'premier.maxTier': 'Max Tier',
   'premier.panel': 'CS2 Premier Rating panel',
-  'premier.header': 'PREMIER RATING • {name}',
+  'premier.header': 'Premier rating · {name}',
   'premier.pts': 'PTS',
   'premier.bandRange': '{name} ({min} pts)',
   'premier.maxRank': 'Max Rank',

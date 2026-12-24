@@ -50,7 +50,7 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
       style={{
         background: 'var(--bg-card)',
         border: '1px solid var(--border)',
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-lg)',
         padding: '1rem 1.25rem',
         marginBottom: '1.5rem',
       }}
@@ -60,14 +60,22 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '0.85rem',
+          marginBottom: '0.75rem',
           flexWrap: 'wrap',
           gap: '0.5rem',
         }}
       >
         <div>
-          <h3 style={{ fontSize: '1rem', margin: 0, fontWeight: 600 }}>{t('heat.title')}</h3>
-          <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+          <h3 style={{ fontSize: 'var(--text-md)', margin: 0, fontWeight: 600 }}>
+            {t('heat.title')}
+          </h3>
+          <p
+            style={{
+              margin: '0.125rem 0 0',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--text-muted)',
+            }}
+          >
             {data.totalCompletedInRange}{' '}
             {data.totalCompletedInRange === 1 ? t('heat.tasksOne') : t('heat.tasksOther')}{' '}
             {weeks >= 50 ? t('heat.rangeYear') : t('heat.rangeWeeks', { weeks })} (
@@ -81,8 +89,8 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.35rem',
-            fontSize: '0.75rem',
+            gap: '0.375rem',
+            fontSize: 'var(--text-xs)',
             color: 'var(--text-muted)',
           }}
         >
@@ -127,10 +135,9 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                 style={{
                   position: 'absolute',
                   left: `${m.weekIndex * (CELL_SIZE + CELL_GAP)}px`,
-                  fontSize: '11px',
+                  fontSize: 'var(--text-xs)',
                   lineHeight: '12px',
                   color: 'var(--text-muted)',
-                  fontFamily: 'var(--font-mono)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -160,9 +167,8 @@ export default function ActivityHeatmap({ tasks, weeks = 52 }: ActivityHeatmapPr
                   key={idx}
                   style={{
                     height: `${CELL_SIZE}px`,
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     lineHeight: `${CELL_SIZE}px`,
-                    fontFamily: 'var(--font-mono)',
                     color: 'var(--text-muted)',
                     textAlign: 'center',
                     width: '12px',

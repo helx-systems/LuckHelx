@@ -31,7 +31,7 @@ export default function Toast({ toasts, onDismiss }: ToastProps) {
               <IconInfo size={18} />
             )}
           </span>
-          <span style={{ flex: 1, fontSize: '0.92rem', fontWeight: 500 }}>{toast.text}</span>
+          <span style={{ flex: 1, fontSize: 'var(--text-sm)', fontWeight: 500 }}>{toast.text}</span>
           <button
             onClick={() => onDismiss(toast.id)}
             style={{
@@ -39,8 +39,8 @@ export default function Toast({ toasts, onDismiss }: ToastProps) {
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              fontSize: '1rem',
-              padding: '0 0.2rem',
+              fontSize: 'var(--text-md)',
+              padding: '0 0.25rem',
             }}
             aria-label={t('toast.close')}
           >

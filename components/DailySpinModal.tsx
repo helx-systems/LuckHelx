@@ -158,7 +158,7 @@ export default function DailySpinModal({
           width: '95vw',
           background: 'var(--bg-card)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-lg)',
           textAlign: 'center',
           padding: 'clamp(1rem, 3vw, 1.5rem)',
           position: 'relative',
@@ -175,7 +175,7 @@ export default function DailySpinModal({
           <h2
             id="daily-spin-title"
             style={{
-              fontSize: '1.35rem',
+              fontSize: 'var(--text-lg)',
               margin: 0,
               display: 'flex',
               alignItems: 'center',
@@ -194,7 +194,7 @@ export default function DailySpinModal({
                 border: 'none',
                 color: 'var(--text-muted)',
                 cursor: 'pointer',
-                padding: '0.4rem',
+                padding: '0.375rem',
                 minWidth: '44px',
                 minHeight: '44px',
                 display: 'flex',
@@ -208,7 +208,9 @@ export default function DailySpinModal({
           )}
         </div>
 
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: '0 0 1.25rem' }}>
+        <p
+          style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', margin: '0 0 1.25rem' }}
+        >
           {t('spin.intro')}
         </p>
 
@@ -355,13 +357,16 @@ export default function DailySpinModal({
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: '0.4rem 1rem',
-            fontSize: '0.82rem',
+            gap: '0.375rem 1rem',
+            fontSize: 'var(--text-sm)',
             color: 'var(--text-muted)',
           }}
         >
           {DAILY_REWARDS.map((reward) => (
-            <li key={reward.type} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <li
+              key={reward.type}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+            >
               <span
                 aria-hidden="true"
                 style={{
@@ -386,14 +391,14 @@ export default function DailySpinModal({
               style={{
                 background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)',
                 border: '1px solid var(--accent-primary)',
-                borderRadius: '6px',
-                padding: '0.85rem 1rem',
+                borderRadius: 'var(--radius-lg)',
+                padding: '0.75rem 1rem',
                 marginBottom: '1.25rem',
               }}
             >
               <span
                 style={{
-                  fontSize: '0.78rem',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--accent-primary)',
                   fontWeight: 600,
                 }}
@@ -402,15 +407,15 @@ export default function DailySpinModal({
               </span>
               <div
                 style={{
-                  fontSize: '1.3rem',
+                  fontSize: 'var(--text-lg)',
                   fontWeight: 600,
                   color: 'var(--accent-xp)',
-                  margin: '0.2rem 0',
+                  margin: '0.25rem 0',
                 }}
               >
                 +{fmtXp(result.xpAwarded)} XP
               </div>
-              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                 {t('spin.credited')}
               </span>
             </div>
@@ -420,7 +425,7 @@ export default function DailySpinModal({
         {error && (
           <p
             role="alert"
-            style={{ color: 'var(--error)', fontSize: '0.85rem', marginBottom: '1rem' }}
+            style={{ color: 'var(--error)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}
           >
             {error}
           </p>
@@ -432,8 +437,8 @@ export default function DailySpinModal({
             className="btn"
             style={{
               width: '100%',
-              padding: '0.8rem',
-              fontSize: '1rem',
+              padding: '0.75rem',
+              fontSize: 'var(--text-md)',
               fontWeight: 600,
               background: canSpin && !busy ? 'var(--accent-xp)' : 'var(--bg)',
               color: canSpin && !busy ? 'var(--on-accent)' : 'var(--text-muted)',
@@ -457,7 +462,7 @@ export default function DailySpinModal({
             className="btn"
             style={{
               width: '100%',
-              padding: '0.8rem',
+              padding: '0.75rem',
               fontWeight: 600,
               background: 'var(--accent-primary)',
               color: 'var(--on-accent)',

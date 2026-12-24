@@ -667,12 +667,12 @@ export default function RewardsPage() {
             role="alert"
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
             }}
           >
             {error}
@@ -697,9 +697,11 @@ export default function RewardsPage() {
           </a>
         </Header>
 
-        <div style={{ marginBottom: '1.2rem' }}>
-          <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('nav.rewards')}</h1>
-          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
+          <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+            {t('nav.rewards')}
+          </h1>
+          <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
             {t('rw.intro')}
           </p>
         </div>
@@ -768,7 +770,9 @@ export default function RewardsPage() {
                     >
                       {opening.item.name}
                     </h2>
-                    <div style={{ marginTop: '0.4rem', display: 'flex', justifyContent: 'center' }}>
+                    <div
+                      style={{ marginTop: '0.375rem', display: 'flex', justifyContent: 'center' }}
+                    >
                       <SkinGradeBadge grade={wonGrade} size="md" showDot />
                     </div>
                     {opening.item.floatValue !== undefined && opening.item.floatValue !== null && (
@@ -785,7 +789,7 @@ export default function RewardsPage() {
                     )}
                     <button
                       className="btn"
-                      style={{ marginTop: '1.4rem' }}
+                      style={{ marginTop: '1.5rem' }}
                       onClick={closeOpening}
                       // El foco salta aca en el mismo cuadro en que se llena la region live: si el lector
                       // corta el anuncio al mover el foco, la descripcion del boton lo repite.
@@ -1005,12 +1009,14 @@ export default function RewardsPage() {
                           className="ledger-row"
                           style={{ gridTemplateColumns: '1fr 6rem 11.5rem' }}
                         >
-                          <span style={{ fontWeight: 500, fontSize: '0.98rem' }}>{r.name}</span>
+                          <span style={{ fontWeight: 500, fontSize: 'var(--text-md)' }}>
+                            {r.name}
+                          </span>
                           <span className="ledger-value">{fmtXp(r.xp_cost)} XP</span>
                           <div
                             style={{
                               display: 'flex',
-                              gap: '0.35rem',
+                              gap: '0.375rem',
                               justifyContent: 'flex-end',
                               alignItems: 'center',
                             }}
@@ -1029,7 +1035,7 @@ export default function RewardsPage() {
                             <button
                               className="btn-action"
                               style={{
-                                padding: '0.45rem 0.55rem',
+                                padding: '0.5rem 0.5rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}
@@ -1042,7 +1048,7 @@ export default function RewardsPage() {
                             <button
                               className="btn-action"
                               style={{
-                                padding: '0.45rem 0.55rem',
+                                padding: '0.5rem 0.5rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}
@@ -1287,7 +1293,7 @@ export default function RewardsPage() {
                           <span
                             style={{
                               fontWeight: 500,
-                              fontSize: '0.98rem',
+                              fontSize: 'var(--text-md)',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '0.5rem',
@@ -1308,7 +1314,7 @@ export default function RewardsPage() {
                           <div
                             style={{
                               display: 'flex',
-                              gap: '0.35rem',
+                              gap: '0.375rem',
                               justifyContent: 'flex-end',
                               alignItems: 'center',
                             }}
@@ -1316,7 +1322,7 @@ export default function RewardsPage() {
                             <button
                               className="btn-action"
                               style={{
-                                padding: '0.45rem 0.55rem',
+                                padding: '0.5rem 0.5rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}
@@ -1329,7 +1335,7 @@ export default function RewardsPage() {
                             <button
                               className="btn-action"
                               style={{
-                                padding: '0.45rem 0.55rem',
+                                padding: '0.5rem 0.5rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                               }}
@@ -1357,7 +1363,7 @@ export default function RewardsPage() {
                       alignItems: 'center',
                       gap: '0.75rem',
                       marginTop: '0.75rem',
-                      fontSize: '0.85rem',
+                      fontSize: 'var(--text-sm)',
                       color: 'var(--text-muted)',
                     }}
                   >

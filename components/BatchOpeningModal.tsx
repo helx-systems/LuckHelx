@@ -48,7 +48,7 @@ export default function BatchOpeningModal({
           width: '100%',
           background: 'var(--bg)',
           border: '1px solid var(--border)',
-          borderRadius: '10px',
+          borderRadius: 'var(--radius-lg)',
           padding: 'clamp(1rem, 3vw, 1.5rem)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
         }}
@@ -62,10 +62,16 @@ export default function BatchOpeningModal({
           }}
         >
           <div>
-            <h2 style={{ fontSize: 'clamp(1.2rem, 3vw, 1.45rem)', margin: 0, fontWeight: 800 }}>
+            <h2 style={{ fontSize: 'clamp(1.2rem, 3vw, 1.45rem)', margin: 0, fontWeight: 600 }}>
               {t('batch.title', { name: chestName, n: items.length })}
             </h2>
-            <p style={{ color: 'var(--text-muted)', margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+            <p
+              style={{
+                color: 'var(--text-muted)',
+                margin: '0.25rem 0 0',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
               {t('batch.spent')}{' '}
               <strong style={{ color: 'var(--accent-xp)' }}>{fmtXp(totalXpSpent)} XP</strong>
             </p>
@@ -78,7 +84,7 @@ export default function BatchOpeningModal({
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.3rem',
+              padding: '0.25rem',
               minWidth: '44px',
               minHeight: '44px',
               display: 'flex',
@@ -108,15 +114,15 @@ export default function BatchOpeningModal({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
+                gap: '0.375rem',
               }}
             >
               <SkinGradeBadge grade={grade} size="xs" showDot />
               <span
                 style={{
-                  fontSize: '0.78rem',
+                  fontSize: 'var(--text-xs)',
                   fontFamily: 'var(--font-mono, monospace)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: 'var(--text-muted)',
                 }}
               >
@@ -148,13 +154,13 @@ export default function BatchOpeningModal({
                   background: 'var(--bg-card)',
                   border: '1px solid var(--border)',
                   borderBottom: `3px solid ${grade.hex}`,
-                  borderRadius: '6px',
-                  padding: '0.65rem 0.5rem',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '0.75rem 0.5rem',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   textAlign: 'center',
-                  gap: '0.3rem',
+                  gap: '0.25rem',
                   boxShadow:
                     grade.id === 'extraordinary'
                       ? '0 0 14px rgba(255, 215, 0, 0.25)'
@@ -188,8 +194,8 @@ export default function BatchOpeningModal({
                 </div>
                 <span
                   style={{
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 600,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -201,7 +207,7 @@ export default function BatchOpeningModal({
                 </span>
                 <SkinGradeBadge grade={grade} size="xs" variant="text" />
                 {item.floatValue !== undefined && item.floatValue !== null && (
-                  <div style={{ width: '100%', padding: '0 0.15rem' }}>
+                  <div style={{ width: '100%', padding: '0 0.125rem' }}>
                     <FloatBar float={item.floatValue} compact />
                   </div>
                 )}
@@ -214,7 +220,7 @@ export default function BatchOpeningModal({
           <button
             type="button"
             className="btn"
-            style={{ padding: '0.65rem 1.6rem', minHeight: '44px', fontWeight: 700 }}
+            style={{ padding: '0.75rem 1.5rem', minHeight: '44px', fontWeight: 600 }}
             onClick={onClose}
           >
             {t('batch.save')}

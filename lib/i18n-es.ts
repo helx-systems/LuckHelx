@@ -627,7 +627,7 @@ export const es: Record<MessageKey, string> = {
   'premier.progressTo': 'Progreso hacia {name}',
   'premier.maxTier': 'Tier Máximo',
   'premier.panel': 'Panel de CS2 Premier Rating',
-  'premier.header': 'PREMIER RATING • {name}',
+  'premier.header': 'Premier rating · {name}',
   'premier.pts': 'PTS',
   'premier.bandRange': '{name} ({min} pts)',
   'premier.maxRank': 'Rango Máximo',

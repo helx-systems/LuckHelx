@@ -160,11 +160,10 @@ export default function PremierRatingBadge({
           flexDirection: 'column',
           justifyContent: 'center',
           gap: '2px',
-          padding: '0.25rem 0.65rem',
-          borderRadius: '4px',
+          padding: '0.25rem 0.75rem',
+          borderRadius: 'var(--radius)',
           backgroundColor: 'var(--bg-card)',
-          border: `1px solid ${tier.borderColor}`,
-          boxShadow: `0 0 10px ${tier.glowColor}`,
+          border: '1px solid var(--border)',
           cursor: onClick ? 'pointer' : 'default',
           userSelect: 'none',
           position: 'relative',
@@ -180,26 +179,22 @@ export default function PremierRatingBadge({
             gap: '0.5rem',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
             <span
               style={{
                 width: '7px',
                 height: '7px',
                 borderRadius: '50%',
                 backgroundColor: tier.color,
-                boxShadow: `0 0 6px ${tier.color}`,
                 display: 'inline-block',
               }}
               aria-hidden="true"
             />
             <span
               style={{
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
                 color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
-                fontFamily: 'var(--font-mono, monospace)',
               }}
             >
               {tn(tier)}
@@ -208,11 +203,10 @@ export default function PremierRatingBadge({
 
           <span
             style={{
-              fontSize: '0.8rem',
-              fontWeight: 800,
+              fontSize: 'var(--text-sm)',
+              fontWeight: 600,
               fontFamily: 'var(--font-mono, monospace)',
               color: `color-mix(in oklab, ${tier.color} 80%, var(--text-main))`,
-              letterSpacing: '0.02em',
             }}
           >
             {formattedRating}
@@ -242,7 +236,6 @@ export default function PremierRatingBadge({
               width: `${progressPercent}%`,
               height: '100%',
               backgroundColor: tier.color,
-              boxShadow: `0 0 4px ${tier.color}`,
               transition: 'width 0.3s ease',
             }}
           />
@@ -259,12 +252,11 @@ export default function PremierRatingBadge({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.65rem',
-        padding: '0.85rem 1.15rem',
-        borderRadius: '8px',
+        gap: '0.75rem',
+        padding: '0.75rem 1.25rem',
+        borderRadius: 'var(--radius-lg)',
         backgroundColor: 'var(--bg-card)',
-        border: `1px solid ${tier.borderColor}`,
-        boxShadow: `0 4px 20px ${tier.glowColor}`,
+        border: '1px solid var(--border)',
         position: 'relative',
         userSelect: 'none',
       }}
@@ -277,14 +269,13 @@ export default function PremierRatingBadge({
           gap: '1rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div
             style={{
               width: '12px',
               height: '12px',
               borderRadius: '2px',
               backgroundColor: tier.color,
-              boxShadow: `0 0 10px ${tier.color}`,
               transform: 'rotate(45deg)',
             }}
             aria-hidden="true"
@@ -292,23 +283,19 @@ export default function PremierRatingBadge({
           <div>
             <div
               style={{
-                fontSize: '0.7rem',
-                textTransform: 'uppercase',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
                 color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
-                fontFamily: 'var(--font-mono, monospace)',
               }}
             >
               {t('premier.header', { name: tn(tier) })}
             </div>
             <div
               style={{
-                fontSize: '1.5rem',
-                fontWeight: 900,
+                fontSize: 'var(--text-xl)',
+                fontWeight: 600,
                 fontFamily: 'var(--font-mono, monospace)',
                 color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
-                textShadow: `0 0 16px ${tier.glowColor}`,
                 lineHeight: 1.1,
                 marginTop: '2px',
               }}
@@ -316,7 +303,7 @@ export default function PremierRatingBadge({
               {formattedRating}
               <span
                 style={{
-                  fontSize: '0.75rem',
+                  fontSize: 'var(--text-xs)',
                   fontWeight: 600,
                   color: 'var(--text-muted)',
                   marginLeft: '4px',
@@ -339,13 +326,12 @@ export default function PremierRatingBadge({
         >
           <span
             style={{
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              padding: '0.15rem 0.45rem',
-              borderRadius: '4px',
+              fontSize: 'var(--text-xs)',
+              fontWeight: 600,
+              padding: '0.125rem 0.5rem',
+              borderRadius: 'var(--radius)',
               backgroundColor: 'var(--bg)',
               color: 'var(--accent-xp)',
-              fontFamily: 'var(--font-mono, monospace)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.25rem',
@@ -358,10 +344,9 @@ export default function PremierRatingBadge({
           {isDecayed && (
             <span
               style={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
                 color: 'var(--error)',
-                fontFamily: 'var(--font-mono, monospace)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.25rem',
@@ -379,7 +364,7 @@ export default function PremierRatingBadge({
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: '0.72rem',
+            fontSize: 'var(--text-xs)',
             color: 'var(--text-muted)',
           }}
         >
@@ -416,7 +401,7 @@ export default function PremierRatingBadge({
             width: '100%',
             height: '6px',
             backgroundColor: 'var(--border)',
-            borderRadius: '3px',
+            borderRadius: 'var(--radius-sm)',
             overflow: 'hidden',
           }}
         >
@@ -425,7 +410,6 @@ export default function PremierRatingBadge({
               width: `${progressPercent}%`,
               height: '100%',
               backgroundColor: tier.color,
-              boxShadow: `0 0 8px ${tier.color}`,
               transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           />
@@ -437,12 +421,11 @@ export default function PremierRatingBadge({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            fontSize: '0.68rem',
+            fontSize: 'var(--text-xs)',
             color: 'var(--text-muted)',
             borderTop: '1px solid var(--border)',
-            paddingTop: '0.45rem',
+            paddingTop: '0.5rem',
             marginTop: '0.25rem',
-            fontFamily: 'var(--font-mono, monospace)',
             flexWrap: 'wrap',
             gap: '0.25rem',
           }}

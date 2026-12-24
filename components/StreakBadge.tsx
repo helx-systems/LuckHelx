@@ -17,14 +17,14 @@ export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '0.4rem',
+        gap: '0.375rem',
         background: 'var(--bg-card)',
         border: '1px solid var(--border)',
         color: 'var(--accent-xp)',
-        padding: '0.35rem 0.85rem',
-        borderRadius: '4px',
+        padding: '0.375rem 0.75rem',
+        borderRadius: 'var(--radius)',
         fontWeight: 600,
-        fontSize: '0.9rem',
+        fontSize: 'var(--text-sm)',
       }}
       title={t('streak.title')}
     >

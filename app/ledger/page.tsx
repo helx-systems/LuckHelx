@@ -99,12 +99,12 @@ export default function LedgerPage() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
             }}
           >
             {error}
@@ -140,8 +140,10 @@ export default function LedgerPage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('nav.ledgerLong')}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+            <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+              {t('nav.ledgerLong')}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
               {t('ledger.intro')}
             </p>
           </div>
@@ -154,9 +156,9 @@ export default function LedgerPage() {
                 textDecoration: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.85rem',
+                gap: '0.375rem',
+                padding: '0.375rem 0.75rem',
+                fontSize: 'var(--text-sm)',
               }}
               onClick={() => soundFX.playClick()}
             >
@@ -168,7 +170,7 @@ export default function LedgerPage() {
 
         <div className="ledger-meta">
           <span>{t('ledger.meta', { n: entries.length, streak })}</span>
-          <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--accent-xp)', fontWeight: 600 }}>
             {t('ledger.available', { xp: fmtXp(xpBalance) })}
           </span>
         </div>
@@ -224,7 +226,7 @@ export default function LedgerPage() {
                   <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
                     {formatShortDate(entry.at, locale)}
                   </span>
-                  <span style={{ fontWeight: 500, fontSize: '0.98rem' }}>
+                  <span style={{ fontWeight: 500, fontSize: 'var(--text-md)' }}>
                     {entry.label}
                     {entry.wonItem && (
                       <span
@@ -264,7 +266,7 @@ export default function LedgerPage() {
           )}
 
           <div className="ledger-foot">
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {t('dash.totalBalance')}
             </span>
             <span className="ledger-total">{fmtXp(xpBalance)} XP</span>

@@ -154,12 +154,12 @@ export default function PomodoroWidget() {
         style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '0.4rem',
-          padding: '0.35rem 0.65rem',
-          fontSize: '0.8rem',
+          gap: '0.375rem',
+          padding: '0.375rem 0.75rem',
+          fontSize: 'var(--text-sm)',
           background: isRunning ? 'rgba(34, 197, 94, 0.15)' : 'var(--bg-card)',
           border: `1px solid ${isRunning ? 'var(--accent-primary)' : 'var(--border)'}`,
-          borderRadius: '4px',
+          borderRadius: 'var(--radius)',
           color: isRunning ? 'var(--accent-primary)' : 'var(--text-main)',
           cursor: 'pointer',
           fontFamily: 'var(--font-mono)',
@@ -183,7 +183,7 @@ export default function PomodoroWidget() {
             zIndex: 100,
             background: 'var(--bg)',
             border: '1px solid var(--border)',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-lg)',
             padding: '1rem',
             width: '240px',
             boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
@@ -199,11 +199,10 @@ export default function PomodoroWidget() {
           >
             <span
               style={{
-                fontSize: '0.75rem',
-                textTransform: 'uppercase',
+                fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
                 fontFamily: 'var(--font-mono)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {mode === 'work'
@@ -214,7 +213,7 @@ export default function PomodoroWidget() {
             </span>
             <span
               style={{
-                fontSize: '0.75rem',
+                fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
                 fontFamily: 'var(--font-mono)',
               }}
@@ -225,8 +224,8 @@ export default function PomodoroWidget() {
 
           <div
             style={{
-              fontSize: '2rem',
-              fontWeight: 700,
+              fontSize: 'var(--text-xl)',
+              fontWeight: 600,
               fontFamily: 'var(--font-mono)',
               textAlign: 'center',
               margin: '0.5rem 0 1rem',
@@ -240,7 +239,7 @@ export default function PomodoroWidget() {
             <button
               type="button"
               className="btn"
-              style={{ flex: 1, padding: '0.4rem', fontSize: '0.85rem' }}
+              style={{ flex: 1, padding: '0.375rem', fontSize: 'var(--text-sm)' }}
               onClick={togglePlay}
             >
               {isRunning ? t('pomo.pause') : t('pomo.start')}
@@ -248,7 +247,7 @@ export default function PomodoroWidget() {
             <button
               type="button"
               className="btn btn-secondary"
-              style={{ padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
+              style={{ padding: '0.375rem 0.5rem', fontSize: 'var(--text-sm)' }}
               onClick={resetTimer}
             >
               {t('pomo.reset')}
@@ -271,22 +270,28 @@ export default function PomodoroWidget() {
               maxWidth: '420px',
               background: 'var(--bg)',
               border: '1px solid var(--accent-primary)',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-lg)',
               padding: '1.25rem',
             }}
           >
             <h3
               style={{
-                fontSize: '1.2rem',
+                fontSize: 'var(--text-lg)',
                 margin: '0 0 0.5rem',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
+                gap: '0.5rem',
               }}
             >
               <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
             </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+            <p
+              style={{
+                fontSize: 'var(--text-sm)',
+                color: 'var(--text-muted)',
+                marginBottom: '1rem',
+              }}
+            >
               {t('pomo.doneBody')}
             </p>
 
@@ -305,13 +310,13 @@ export default function PomodoroWidget() {
               <p
                 role="alert"
                 className="alert error"
-                style={{ margin: '0 0 1rem', padding: '0.6rem' }}
+                style={{ margin: '0 0 1rem', padding: '0.5rem' }}
               >
                 {saveError}
               </p>
             )}
 
-            <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 className="btn btn-secondary"

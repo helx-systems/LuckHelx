@@ -47,23 +47,22 @@ export default function FloatBar({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '0.35rem',
+            marginBottom: '0.375rem',
             fontSize: compact ? '0.72rem' : '0.8rem',
             fontFamily: 'var(--font-mono, monospace)',
           }}
         >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
             <span
               style={{
                 display: 'inline-block',
-                padding: '0.12rem 0.4rem',
-                borderRadius: '3px',
+                padding: '0.125rem 0.375rem',
+                borderRadius: 'var(--radius-sm)',
                 background: `color-mix(in srgb, ${wear.color} 20%, transparent)`,
                 border: `1px solid ${wear.color}`,
                 color: wear.color,
-                fontWeight: 700,
-                fontSize: '0.72rem',
-                letterSpacing: '0.04em',
+                fontWeight: 600,
+                fontSize: 'var(--text-xs)',
               }}
             >
               {wear.shortName}
@@ -74,7 +73,6 @@ export default function FloatBar({
             style={{
               color: 'var(--text-muted)',
               fontWeight: 600,
-              letterSpacing: '0.02em',
             }}
           >
             {formatFloat(float, 4)}
@@ -89,7 +87,7 @@ export default function FloatBar({
           height: compact ? '5px' : '7px',
           width: '100%',
           display: 'flex',
-          borderRadius: '4px',
+          borderRadius: 'var(--radius)',
           overflow: 'visible',
           background: 'rgba(0, 0, 0, 0.4)',
           border: '1px solid var(--border)',
@@ -169,7 +167,7 @@ export default function FloatBar({
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: '0.65rem',
+            fontSize: 'var(--text-xs)',
             color: 'var(--text-muted)',
             fontFamily: 'var(--font-mono, monospace)',
             marginTop: '0.25rem',

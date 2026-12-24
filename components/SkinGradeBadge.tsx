@@ -22,9 +22,9 @@ const SIZE_STYLES: Record<
   SkinBadgeSize,
   { fontSize: string; padding: string; dotSize: string; gap: string }
 > = {
-  xs: { fontSize: '0.65rem', padding: '0.12rem 0.35rem', dotSize: '5px', gap: '0.25rem' },
-  sm: { fontSize: '0.72rem', padding: '0.18rem 0.45rem', dotSize: '6px', gap: '0.35rem' },
-  md: { fontSize: '0.8rem', padding: '0.22rem 0.55rem', dotSize: '7px', gap: '0.4rem' },
+  xs: { fontSize: 'var(--text-xs)', padding: '0.125rem 0.375rem', dotSize: '5px', gap: '0.25rem' },
+  sm: { fontSize: 'var(--text-xs)', padding: '0.125rem 0.5rem', dotSize: '6px', gap: '0.375rem' },
+  md: { fontSize: 'var(--text-sm)', padding: '0.25rem 0.5rem', dotSize: '7px', gap: '0.375rem' },
 };
 
 export default function SkinGradeBadge({
@@ -42,8 +42,7 @@ export default function SkinGradeBadge({
       <span
         style={{
           color: gradeTextColor(grade.hex),
-          fontWeight: 700,
-          fontFamily: 'var(--font-mono, monospace)',
+          fontWeight: 600,
           fontSize: sizeConfig.fontSize,
           display: 'inline-flex',
           alignItems: 'center',
@@ -77,15 +76,11 @@ export default function SkinGradeBadge({
         gap: sizeConfig.gap,
         fontSize: sizeConfig.fontSize,
         padding: sizeConfig.padding,
-        borderRadius: '4px',
-        fontWeight: 700,
-        fontFamily: 'var(--font-mono, monospace)',
-        letterSpacing: '0.02em',
-        textTransform: 'uppercase',
+        borderRadius: 'var(--radius)',
+        fontWeight: 600,
         backgroundColor: `color-mix(in srgb, ${grade.hex} 18%, var(--bg-card))`,
         border: `1px solid color-mix(in srgb, ${grade.hex} 45%, transparent)`,
         color: gradeTextColor(grade.hex),
-        boxShadow: grade.id === 'extraordinary' ? '0 0 10px rgba(255, 215, 0, 0.25)' : 'none',
         whiteSpace: 'nowrap',
         lineHeight: 1.2,
       }}
@@ -128,7 +123,7 @@ export function SkinCardSkeleton({ count = 8 }: { count?: number }) {
             padding: '0.75rem',
             background: 'var(--bg-card)',
             border: '1px solid var(--border)',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-lg)',
             pointerEvents: 'none',
           }}
           aria-hidden="true"
@@ -137,7 +132,7 @@ export function SkinCardSkeleton({ count = 8 }: { count?: number }) {
             style={{
               width: '100%',
               height: '75px',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
               background:
                 'linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%)',
               backgroundSize: '200% 100%',
@@ -148,7 +143,7 @@ export function SkinCardSkeleton({ count = 8 }: { count?: number }) {
             style={{
               width: '80%',
               height: '14px',
-              borderRadius: '3px',
+              borderRadius: 'var(--radius-sm)',
               background: 'rgba(255,255,255,0.08)',
               marginTop: 'auto',
             }}
@@ -157,7 +152,7 @@ export function SkinCardSkeleton({ count = 8 }: { count?: number }) {
             style={{
               width: '45%',
               height: '11px',
-              borderRadius: '3px',
+              borderRadius: 'var(--radius-sm)',
               background: 'rgba(255,255,255,0.05)',
             }}
           />

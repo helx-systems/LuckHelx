@@ -625,8 +625,10 @@ export default function UpgradePage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.2rem' }}>{t('upg.title')}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+            <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+              {t('upg.title')}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
               {t('upg.intro')}
             </p>
           </div>
@@ -640,8 +642,8 @@ export default function UpgradePage() {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.8rem',
+                gap: '0.375rem',
+                fontSize: 'var(--text-sm)',
                 fontWeight: 600,
               }}
             >
@@ -669,14 +671,14 @@ export default function UpgradePage() {
               {failure && (
                 <div
                   style={{
-                    marginTop: '0.9rem',
-                    padding: '0.85rem 1rem',
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border)',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-lg)',
                   }}
                 >
-                  <p style={{ margin: '0 0 0.7rem', fontWeight: 600, fontSize: '0.95rem' }}>
+                  <p style={{ margin: '0 0 0.75rem', fontWeight: 600, fontSize: 'var(--text-md)' }}>
                     {t('upg.lost', { summary: failure.summary })}
                     {inputHasFallback && <Approx />}
                     {fmtXp(failure.totalInCents)} XP)
@@ -693,7 +695,7 @@ export default function UpgradePage() {
                 </div>
               )}
               {invStale === 'failed' && !failure && (
-                <p className="upg-note upg-warn" style={{ marginTop: '0.9rem' }}>
+                <p className="upg-note upg-warn" style={{ marginTop: '1rem' }}>
                   {t('upg.loadFail')}{' '}
                   <button
                     type="button"
@@ -709,7 +711,7 @@ export default function UpgradePage() {
               )}
             </div>
 
-            <p className="upg-note" style={{ marginTop: '0.9rem' }}>
+            <p className="upg-note" style={{ marginTop: '1rem' }}>
               {t('upg.estimateNote')}
             </p>
 
@@ -717,11 +719,11 @@ export default function UpgradePage() {
             <div
               style={{
                 display: 'inline-flex',
-                gap: '0.4rem',
-                marginTop: '0.6rem',
+                gap: '0.375rem',
+                marginTop: '0.5rem',
                 background: 'var(--bg)',
                 padding: '0.25rem',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border)',
               }}
             >
@@ -734,8 +736,8 @@ export default function UpgradePage() {
                   setSectorMode('under');
                 }}
                 style={{
-                  fontSize: '0.75rem',
-                  padding: '0.35rem 0.85rem',
+                  fontSize: 'var(--text-xs)',
+                  padding: '0.375rem 0.75rem',
                   fontWeight: 600,
                   background: sectorMode === 'under' ? 'var(--accent-primary)' : 'transparent',
                   color: sectorMode === 'under' ? 'var(--on-accent)' : 'var(--text-muted)',
@@ -752,8 +754,8 @@ export default function UpgradePage() {
                   setSectorMode('over');
                 }}
                 style={{
-                  fontSize: '0.75rem',
-                  padding: '0.35rem 0.85rem',
+                  fontSize: 'var(--text-xs)',
+                  padding: '0.375rem 0.75rem',
                   fontWeight: 600,
                   background: sectorMode === 'over' ? 'var(--accent-primary)' : 'transparent',
                   color: sectorMode === 'over' ? 'var(--on-accent)' : 'var(--text-muted)',
@@ -774,7 +776,7 @@ export default function UpgradePage() {
                   {fmtXp(inputValueCents)} XP
                   {xpInputCents > 0 && (
                     <small
-                      style={{ marginLeft: '0.4rem', color: 'var(--accent-xp)', fontWeight: 600 }}
+                      style={{ marginLeft: '0.375rem', color: 'var(--accent-xp)', fontWeight: 600 }}
                     >
                       {t('upg.includesBalance', { xp: fmtXp(xpInputCents) })}
                     </small>
@@ -831,9 +833,9 @@ export default function UpgradePage() {
               onClick={handleExecuteUpgrade}
               style={{
                 width: '100%',
-                padding: '0.85rem',
-                fontSize: '1.05rem',
-                fontWeight: 800,
+                padding: '0.75rem',
+                fontSize: 'var(--text-md)',
+                fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1185,7 +1187,7 @@ export default function UpgradePage() {
               style={{
                 background: 'var(--bg-card)',
                 border: '2px solid var(--accent-primary)',
-                borderRadius: '10px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '2rem 1.5rem',
                 maxWidth: '420px',
                 width: '100%',
@@ -1195,18 +1197,16 @@ export default function UpgradePage() {
             >
               <div
                 style={{
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 600,
                   color: 'var(--accent-primary)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
                   marginBottom: '0.5rem',
                 }}
               >
                 {t('upg.victory')}
               </div>
 
-              <h2 style={{ fontSize: '1.4rem', margin: '0 0 0.5rem' }}>
+              <h2 style={{ fontSize: 'var(--text-lg)', margin: '0 0 0.5rem' }}>
                 {lastResult.targetItem.name}
               </h2>
 
@@ -1218,7 +1218,7 @@ export default function UpgradePage() {
                 <div
                   style={{
                     background: 'rgba(255,255,255,0.03)',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-lg)',
                     padding: '1.5rem',
                     marginBottom: '1rem',
                     border: '1px solid var(--border)',
@@ -1240,11 +1240,11 @@ export default function UpgradePage() {
 
               <div
                 style={{
-                  fontSize: '1.1rem',
+                  fontSize: 'var(--text-md)',
                   fontFamily: 'var(--font-mono)',
                   color: 'var(--accent-xp)',
-                  fontWeight: 800,
-                  marginBottom: '1.2rem',
+                  fontWeight: 600,
+                  marginBottom: '1.25rem',
                 }}
               >
                 {targetApproxRef.current && <Approx />}
@@ -1252,7 +1252,11 @@ export default function UpgradePage() {
               </div>
 
               <p
-                style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem' }}
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  color: 'var(--text-muted)',
+                  marginBottom: '1.5rem',
+                }}
               >
                 {t('upg.inInventory')}
               </p>
@@ -1263,8 +1267,8 @@ export default function UpgradePage() {
                 style={{
                   width: '100%',
                   padding: '0.75rem',
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
+                  fontSize: 'var(--text-md)',
+                  fontWeight: 600,
                 }}
               >
                 {t('upg.continue')}
@@ -1283,7 +1287,7 @@ export default function UpgradePage() {
               style={{
                 background: 'var(--bg-card)',
                 border: '1px solid var(--border)',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-lg)',
                 padding: '1.5rem',
                 maxWidth: '500px',
                 width: '100%',
@@ -1291,16 +1295,22 @@ export default function UpgradePage() {
             >
               <h3
                 style={{
-                  fontSize: '1.2rem',
-                  marginBottom: '0.6rem',
+                  fontSize: 'var(--text-lg)',
+                  marginBottom: '0.5rem',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.4rem',
+                  gap: '0.375rem',
                 }}
               >
                 <IconShield size={18} /> {t('upg.fairTitle')}
               </h3>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+              <p
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  color: 'var(--text-muted)',
+                  marginBottom: '1rem',
+                }}
+              >
                 {t('upg.fairIntro')}
               </p>
 
@@ -1308,8 +1318,8 @@ export default function UpgradePage() {
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '0.65rem',
-                  fontSize: '0.8rem',
+                  gap: '0.75rem',
+                  fontSize: 'var(--text-sm)',
                 }}
               >
                 <div>
@@ -1319,8 +1329,8 @@ export default function UpgradePage() {
                       fontFamily: 'var(--font-mono)',
                       wordBreak: 'break-all',
                       background: 'var(--bg)',
-                      padding: '0.4rem',
-                      borderRadius: '4px',
+                      padding: '0.375rem',
+                      borderRadius: 'var(--radius)',
                     }}
                   >
                     {activeSeed?.serverSeedHash || t('settings.loading')}
@@ -1333,8 +1343,8 @@ export default function UpgradePage() {
                     style={{
                       fontFamily: 'var(--font-mono)',
                       background: 'var(--bg)',
-                      padding: '0.4rem',
-                      borderRadius: '4px',
+                      padding: '0.375rem',
+                      borderRadius: 'var(--radius)',
                     }}
                   >
                     {activeSeed?.clientSeed || 'luckhelx_client'}
@@ -1347,8 +1357,8 @@ export default function UpgradePage() {
                     style={{
                       fontFamily: 'var(--font-mono)',
                       background: 'var(--bg)',
-                      padding: '0.4rem',
-                      borderRadius: '4px',
+                      padding: '0.375rem',
+                      borderRadius: 'var(--radius)',
                     }}
                   >
                     {activeSeed?.currentNonce ?? 0}
@@ -1357,7 +1367,7 @@ export default function UpgradePage() {
               </div>
 
               {lastRevealed && (
-                <div style={{ marginTop: '1rem', fontSize: '0.8rem' }}>
+                <div style={{ marginTop: '1rem', fontSize: 'var(--text-sm)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>
                     {t('upg.lastRevealed', { n: lastRevealed.finalNonce })}
                   </span>
@@ -1366,13 +1376,13 @@ export default function UpgradePage() {
                       fontFamily: 'var(--font-mono)',
                       wordBreak: 'break-all',
                       background: 'var(--bg)',
-                      padding: '0.4rem',
-                      borderRadius: '4px',
+                      padding: '0.375rem',
+                      borderRadius: 'var(--radius)',
                     }}
                   >
                     {lastRevealed.serverSeed}
                   </div>
-                  <p style={{ color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                  <p style={{ color: 'var(--text-muted)', marginTop: '0.375rem' }}>
                     {t('upg.revealedHash', { hash: lastRevealed.serverSeedHash.slice(0, 16) })}
                   </p>
                 </div>
@@ -1392,14 +1402,14 @@ export default function UpgradePage() {
                   className="btn-action"
                   onClick={rotateSeed}
                   disabled={rotatingSeed || isSpinning}
-                  style={{ padding: '0.4rem 1rem' }}
+                  style={{ padding: '0.375rem 1rem' }}
                 >
                   {rotatingSeed ? t('upg.revealing') : t('upg.reveal')}
                 </button>
                 <button
                   className="btn-action"
                   onClick={() => setShowFairModal(false)}
-                  style={{ padding: '0.4rem 1rem' }}
+                  style={{ padding: '0.375rem 1rem' }}
                 >
                   {t('upg.close')}
                 </button>
@@ -1412,11 +1422,11 @@ export default function UpgradePage() {
         <div style={{ marginTop: '2rem', marginBottom: '3rem' }}>
           <h2
             style={{
-              fontSize: '1.15rem',
+              fontSize: 'var(--text-lg)',
               marginBottom: '0.75rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.4rem',
+              gap: '0.375rem',
             }}
           >
             <IconUpgrade size={17} /> {t('upg.history')}
@@ -1427,7 +1437,7 @@ export default function UpgradePage() {
                 padding: '1rem',
                 color: 'var(--text-muted)',
                 textAlign: 'center',
-                fontSize: '0.85rem',
+                fontSize: 'var(--text-sm)',
               }}
             >
               {t('upg.historyLoading')}
@@ -1435,13 +1445,13 @@ export default function UpgradePage() {
           ) : history.length === 0 ? (
             <div
               style={{
-                padding: '1.2rem',
+                padding: '1.25rem',
                 textAlign: 'center',
                 color: 'var(--text-muted)',
                 background: 'var(--bg-card)',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border)',
-                fontSize: '0.85rem',
+                fontSize: 'var(--text-sm)',
               }}
             >
               {t('upg.historyEmpty')}
@@ -1455,23 +1465,22 @@ export default function UpgradePage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '0.65rem 0.95rem',
+                    padding: '0.75rem 1rem',
                     background: 'var(--bg-card)',
                     border: `1px solid ${row.outcome === 'won' ? 'color-mix(in srgb, var(--accent-primary) 40%, transparent)' : 'var(--border)'}`,
-                    borderRadius: '6px',
-                    fontSize: '0.82rem',
+                    borderRadius: 'var(--radius-lg)',
+                    fontSize: 'var(--text-sm)',
                     flexWrap: 'wrap',
                     gap: '0.5rem',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span
                       style={{
-                        padding: '0.15rem 0.45rem',
-                        borderRadius: '4px',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
+                        padding: '0.125rem 0.5rem',
+                        borderRadius: 'var(--radius)',
+                        fontSize: 'var(--text-xs)',
+                        fontWeight: 600,
                         background:
                           row.outcome === 'won'
                             ? 'color-mix(in srgb, var(--accent-primary) 20%, transparent)'

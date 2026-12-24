@@ -317,12 +317,12 @@ export default function Home() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
             }}
           >
             {t('dash.noKey')}{' '}
@@ -344,12 +344,12 @@ export default function Home() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -392,12 +392,14 @@ export default function Home() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('dash.tasks')}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+            <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+              {t('dash.tasks')}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
               {t('dash.tasksIntro')}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button
               className="btn-action"
               onClick={() => {
@@ -407,10 +409,10 @@ export default function Home() {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.82rem',
-                fontWeight: 700,
+                gap: '0.375rem',
+                padding: '0.375rem 0.75rem',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 600,
                 background: canDailySpin ? 'var(--accent-xp)' : 'var(--bg-card)',
                 color: canDailySpin ? 'var(--bg)' : 'var(--text-muted)',
                 borderColor: canDailySpin ? 'var(--accent-xp)' : 'var(--border)',
@@ -427,11 +429,10 @@ export default function Home() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
             gap: '1rem',
-            alignItems: 'center',
             marginBottom: '1.5rem',
           }}
         >
-          <div style={{ maxWidth: '380px' }}>
+          <div className="card level-card">
             <XpProgressBar xp={xpBalance ?? 0} />
           </div>
           <div>
@@ -444,30 +445,21 @@ export default function Home() {
         <DailyQuestsWidget onXpAwarded={loadDashboard} />
 
         {/* Dense metadata line — counts and category filters */}
-        <div
-          className="ledger-meta"
-          style={{ flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}
-        >
-          <span>
+        <div className="filter-bar">
+          <span
+            style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginRight: '1rem' }}
+          >
             {t('dash.meta', { pending: activeTasks.length, done: completedCount, streak })}
           </span>
-          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
+                className="filter-chip"
+                aria-pressed={selectedCategory === cat.id}
                 onClick={() => {
                   soundFX.playClick();
                   setSelectedCategory(cat.id);
-                }}
-                style={{
-                  fontSize: '0.75rem',
-                  padding: '0.2rem 0.5rem',
-                  borderRadius: '3px',
-                  border: `1px solid ${selectedCategory === cat.id ? 'var(--accent-primary)' : 'var(--border)'}`,
-                  background: selectedCategory === cat.id ? 'var(--accent-primary)' : 'transparent',
-                  color: selectedCategory === cat.id ? 'var(--bg)' : 'var(--text-muted)',
-                  cursor: 'pointer',
-                  fontWeight: selectedCategory === cat.id ? 700 : 400,
                 }}
               >
                 {t(cat.label)}
@@ -480,7 +472,6 @@ export default function Home() {
             aria-label={t('dash.searchTask')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ maxWidth: '180px', padding: '0.35rem 0.65rem', fontSize: '0.85rem' }}
           />
         </div>
 
@@ -543,10 +534,10 @@ export default function Home() {
                       className="ledger-concept"
                       style={{
                         fontWeight: 500,
-                        fontSize: '1.02rem',
+                        fontSize: 'var(--text-md)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '0.4rem',
+                        gap: '0.375rem',
                         flexWrap: 'wrap',
                       }}
                     >
@@ -554,13 +545,11 @@ export default function Home() {
                       {task.category && task.category !== 'general' && (
                         <span
                           style={{
-                            fontSize: '0.7rem',
-                            padding: '0.1rem 0.35rem',
-                            borderRadius: '3px',
+                            fontSize: 'var(--text-xs)',
+                            padding: '0.125rem 0.375rem',
+                            borderRadius: 'var(--radius-sm)',
                             background: 'var(--border)',
                             color: 'var(--text-muted)',
-                            textTransform: 'uppercase',
-                            fontFamily: 'var(--font-mono)',
                           }}
                         >
                           {categoryLabel(task.category)}
@@ -569,13 +558,12 @@ export default function Home() {
                       {task.recurrence && task.recurrence !== 'none' && (
                         <span
                           style={{
-                            fontSize: '0.7rem',
-                            padding: '0.1rem 0.35rem',
-                            borderRadius: '3px',
+                            fontSize: 'var(--text-xs)',
+                            padding: '0.125rem 0.375rem',
+                            borderRadius: 'var(--radius-sm)',
                             background:
                               'color-mix(in srgb, var(--accent-primary) 15%, transparent)',
                             color: 'var(--accent-primary)',
-                            fontFamily: 'var(--font-mono)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.25rem',
@@ -607,7 +595,7 @@ export default function Home() {
                       className="ledger-actions"
                       style={{
                         display: 'flex',
-                        gap: '0.35rem',
+                        gap: '0.375rem',
                         justifyContent: 'flex-end',
                         alignItems: 'center',
                       }}
@@ -623,7 +611,7 @@ export default function Home() {
                       <button
                         className="btn-action"
                         style={{
-                          padding: '0.45rem 0.55rem',
+                          padding: '0.5rem 0.5rem',
                           display: 'inline-flex',
                           alignItems: 'center',
                         }}
@@ -659,8 +647,8 @@ export default function Home() {
                 style={{
                   border: 'none',
                   background: 'transparent',
-                  padding: '0.2rem 0',
-                  fontSize: '1.02rem',
+                  padding: '0.25rem 0',
+                  fontSize: 'var(--text-md)',
                 }}
               />
               {newTitle.trim() && (
@@ -673,28 +661,28 @@ export default function Home() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
                     }}
-                    style={{ marginTop: '0.4rem', fontSize: '0.88rem' }}
+                    style={{ marginTop: '0.375rem', fontSize: 'var(--text-sm)' }}
                   />
                   <div
                     style={{
                       display: 'flex',
                       gap: '0.75rem',
-                      marginTop: '0.4rem',
+                      marginTop: '0.375rem',
                       flexWrap: 'wrap',
                       alignItems: 'center',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                         {t('dash.catShort')}
                       </span>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
                         style={{
-                          fontSize: '0.8rem',
-                          padding: '0.2rem 0.4rem',
-                          borderRadius: '3px',
+                          fontSize: 'var(--text-sm)',
+                          padding: '0.25rem 0.375rem',
+                          borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg-card)',
                           color: 'var(--text-main)',
                           border: '1px solid var(--border)',
@@ -707,8 +695,8 @@ export default function Home() {
                         <option value="personal">{t('cat.personal')}</option>
                       </select>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                         {t('dash.repeat')}
                       </span>
                       <select
@@ -717,9 +705,9 @@ export default function Home() {
                           setNewRecurrence(e.target.value as 'none' | 'daily' | 'weekly')
                         }
                         style={{
-                          fontSize: '0.8rem',
-                          padding: '0.2rem 0.4rem',
-                          borderRadius: '3px',
+                          fontSize: 'var(--text-sm)',
+                          padding: '0.25rem 0.375rem',
+                          borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg-card)',
                           color: 'var(--text-main)',
                           border: '1px solid var(--border)',
@@ -730,16 +718,18 @@ export default function Home() {
                         <option value="weekly">{t('recur.weekly')}</option>
                       </select>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>XP:</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                        XP:
+                      </span>
                       <select
                         aria-label={t('dash.xpModeAria')}
                         value={newXpMode || (hasDeepseekKey ? 'auto' : 'medium')}
                         onChange={(e) => setNewXpMode(e.target.value as typeof newXpMode)}
                         style={{
-                          fontSize: '0.8rem',
-                          padding: '0.2rem 0.4rem',
-                          borderRadius: '3px',
+                          fontSize: 'var(--text-sm)',
+                          padding: '0.25rem 0.375rem',
+                          borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg-card)',
                           color: 'var(--text-main)',
                           border: '1px solid var(--border)',
@@ -763,7 +753,11 @@ export default function Home() {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
                           }}
-                          style={{ width: '4.5rem', fontSize: '0.8rem', padding: '0.2rem 0.4rem' }}
+                          style={{
+                            width: '4.5rem',
+                            fontSize: 'var(--text-sm)',
+                            padding: '0.25rem 0.375rem',
+                          }}
                         />
                       )}
                     </div>
@@ -785,7 +779,7 @@ export default function Home() {
           </div>
 
           <div className="ledger-foot">
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {t('dash.totalBalance')}
             </span>
             <span className="ledger-total">{fmtXp(xpBalance ?? 0)} XP</span>

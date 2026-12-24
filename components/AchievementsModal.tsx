@@ -90,8 +90,14 @@ export default function AchievementsModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <IconTrophy size={24} color="var(--accent-xp)" />
             <div>
-              <h2 style={{ fontSize: '1.4rem', margin: 0 }}>{t('ach.title')}</h2>
-              <p style={{ color: 'var(--text-muted)', margin: '0.15rem 0 0', fontSize: '0.85rem' }}>
+              <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>{t('ach.title')}</h2>
+              <p
+                style={{
+                  color: 'var(--text-muted)',
+                  margin: '0.125rem 0 0',
+                  fontSize: 'var(--text-sm)',
+                }}
+              >
                 {t('ach.unlocked', { n: unlockedCount, total: allAchievements.length })}
               </p>
             </div>
@@ -104,7 +110,7 @@ export default function AchievementsModal({
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.2rem',
+              padding: '0.25rem',
             }}
             aria-label={t('ach.close')}
           >
@@ -113,22 +119,22 @@ export default function AchievementsModal({
         </div>
 
         {/* Category Tabs */}
-        <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.375rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           {CATEGORY_TABS.map((tab) => (
             <button
               type="button"
               key={tab.id}
               onClick={() => setSelectedCategory(tab.id)}
               style={{
-                fontSize: '0.78rem',
-                padding: '0.25rem 0.65rem',
-                borderRadius: '4px',
+                fontSize: 'var(--text-xs)',
+                padding: '0.25rem 0.75rem',
+                borderRadius: 'var(--radius)',
                 border: `1px solid ${selectedCategory === tab.id ? 'var(--accent-primary)' : 'var(--border)'}`,
                 background:
                   selectedCategory === tab.id ? 'var(--accent-primary)' : 'var(--bg-card)',
                 color: selectedCategory === tab.id ? '#000' : 'var(--text-muted)',
                 cursor: 'pointer',
-                fontWeight: selectedCategory === tab.id ? 700 : 500,
+                fontWeight: selectedCategory === tab.id ? 600 : 500,
               }}
             >
               {t(tab.label)}
@@ -152,8 +158,8 @@ export default function AchievementsModal({
               style={{
                 background: 'var(--bg-card)',
                 border: `1px solid ${ach.unlocked ? 'var(--accent-primary)' : 'var(--border)'}`,
-                borderRadius: '6px',
-                padding: '0.85rem 1rem',
+                borderRadius: 'var(--radius-lg)',
+                padding: '0.75rem 1rem',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '1rem',
@@ -163,10 +169,10 @@ export default function AchievementsModal({
             >
               <div
                 style={{
-                  fontSize: '1.6rem',
+                  fontSize: 'var(--text-xl)',
                   width: '44px',
                   height: '44px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-lg)',
                   background: 'rgba(0,0,0,0.2)',
                   display: 'flex',
                   alignItems: 'center',
@@ -183,10 +189,10 @@ export default function AchievementsModal({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: '0.2rem',
+                    marginBottom: '0.25rem',
                   }}
                 >
-                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                  <span style={{ fontWeight: 600, fontSize: 'var(--text-md)' }}>
                     {t(`ach.${ach.id}.name` as MessageKey)}
                   </span>
                   {ach.unlocked ? (
@@ -196,8 +202,8 @@ export default function AchievementsModal({
                         alignItems: 'center',
                         gap: '0.25rem',
                         color: 'var(--accent-primary)',
-                        fontWeight: 700,
-                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        fontSize: 'var(--text-xs)',
                         fontFamily: 'var(--font-mono)',
                       }}
                     >
@@ -207,7 +213,7 @@ export default function AchievementsModal({
                     <span
                       style={{
                         color: 'var(--text-muted)',
-                        fontSize: '0.75rem',
+                        fontSize: 'var(--text-xs)',
                         fontFamily: 'var(--font-mono)',
                       }}
                     >
@@ -216,7 +222,11 @@ export default function AchievementsModal({
                   )}
                 </div>
                 <p
-                  style={{ color: 'var(--text-muted)', margin: '0 0 0.4rem', fontSize: '0.82rem' }}
+                  style={{
+                    color: 'var(--text-muted)',
+                    margin: '0 0 0.375rem',
+                    fontSize: 'var(--text-sm)',
+                  }}
                 >
                   {t(`ach.${ach.id}.desc` as MessageKey)}
                 </p>
