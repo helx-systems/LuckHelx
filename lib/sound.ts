@@ -942,38 +942,6 @@ class SoundFX {
       tone(ctx, bus, { t: t + 0.02, f: D5, peak: 0.07, a: 0.003, d: 0.11, wet: 0.15 });
     }
   }
-
-  // Alias mientras se migran los llamadores.
-  public playClick() {
-    this.ui('select');
-  }
-  public prepareCaseClips(_capMs?: number): Promise<void> {
-    return Promise.resolve();
-  }
-  public playCaseUnlockClip(): (() => void) | null {
-    return null;
-  }
-  public playCaseUnlock() {
-    this.arm('chest');
-  }
-  public playUpgradeWhoosh() {
-    this.arm('upgrade');
-  }
-  public playUpgradeLoss() {
-    this.playUpgradeResult(false, 'common');
-  }
-  public playRarityDrop(rarity: Rarity) {
-    this.playReveal(rarity);
-  }
-  public playBattleVictory() {
-    this.playBattleEnd('win');
-  }
-  public playBattleDefeat() {
-    this.playBattleEnd('loss');
-  }
-  public playRankPromotionSound() {
-    this.playRankUp();
-  }
 }
 
 export const soundFX = new SoundFX();
