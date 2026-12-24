@@ -125,7 +125,8 @@ describe('cargo del trade-up', () => {
 
   it('sin saldo para el cargo no consume ni anota nada', () => {
     const { db, ids } = contract('csgo');
-    expect(() => executeTradeUp(db, { itemIds: ids })).toThrow();
+    // El mensaje dice cuanto falta: no es el rechazo generico del saldo.
+    expect(() => executeTradeUp(db, { itemIds: ids })).toThrow(/15 XP/);
     expect(count(db, 'item_sales')).toBe(0);
     expect(count(db, 'trade_ups')).toBe(0);
     expect(count(db, 'redemptions')).toBe(10);
