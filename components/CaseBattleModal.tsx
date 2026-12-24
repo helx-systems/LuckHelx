@@ -175,7 +175,7 @@ export default function CaseBattleModal({
     if (!canAfford || loading || phase === 'spinning') return;
     setError('');
     setLoading(true);
-    soundFX.playClick();
+    soundFX.ui('confirm');
     titleRef.current?.focus();
     const gen = ++presentationRef.current;
     const stale = () => !aliveRef.current || endedRef.current || gen !== presentationRef.current;
@@ -842,7 +842,7 @@ export default function CaseBattleModal({
                       type="button"
                       disabled={loading}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedRounds(r);
                       }}
                       aria-pressed={selectedRounds === r}
@@ -878,7 +878,7 @@ export default function CaseBattleModal({
                       // cambiarlo ahora haría que el veredicto nombrara a otro.
                       disabled={loading}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedBot(bot);
                       }}
                       aria-pressed={selectedBot.id === bot.id}

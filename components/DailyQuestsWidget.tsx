@@ -38,7 +38,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
 
   async function handleClaim(quest: QuestProgress) {
     if (claimingId || !quest.completed || quest.claimed) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setClaimingId(quest.id);
     setClaimError(null);
     try {
@@ -88,7 +88,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
           type="button"
           className="btn-action"
           onClick={() => {
-            soundFX.playClick();
+            soundFX.ui('select');
             loadQuests();
           }}
         >

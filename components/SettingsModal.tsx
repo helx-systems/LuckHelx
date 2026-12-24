@@ -376,7 +376,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
                 const val = Number(e.target.value);
                 setVolume(val);
                 soundFX.setVolume(val);
-                soundFX.playClick();
+                soundFX.ui('select');
               }}
               style={{ width: '100%', cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
             />
@@ -469,7 +469,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               download
               className="btn btn-secondary"
               style={{ width: '100%', textDecoration: 'none' }}
-              onClick={() => soundFX.playClick()}
+              onClick={() => soundFX.ui('confirm')}
             >
               <IconDownload size={16} /> {t('settings.downloadBackup')}
             </a>
@@ -486,7 +486,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               className="btn btn-secondary"
               style={{ width: '100%' }}
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('select');
                 fileInputRef.current?.click();
               }}
               disabled={restoring}
@@ -507,7 +507,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             className="btn btn-secondary"
             style={{ width: '100%' }}
             onClick={async () => {
-              soundFX.playClick();
+              soundFX.ui('confirm');
               setOptimizing(true);
               setOptimizeMsg('');
               setError('');
@@ -614,7 +614,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             aria-disabled={update.state === 'checking'}
             onClick={() => {
               if (update.state === 'checking') return;
-              soundFX.playClick();
+              soundFX.ui('confirm');
               checkUpdate(true);
             }}
           >

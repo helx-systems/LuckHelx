@@ -77,7 +77,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Reiniciar selecciones al cambiar de grado
   const handleGradeChange = (gradeId: Cs2GradeId) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedGrade(gradeId);
     setSelectedIds([]);
     setPreview(null);
@@ -97,14 +97,14 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Quitar una skin del contrato por su índice en el slot
   const handleRemoveSlot = (index: number) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedIds((prev) => prev.filter((_, i) => i !== index));
     setPreview(null);
   };
 
   // Quitar todas las instancias de un item
   const handleRemoveItem = (id: string) => {
-    soundFX.playClick();
+    soundFX.ui('select');
     setSelectedIds((prev) => {
       const idx = prev.lastIndexOf(id);
       if (idx === -1) return prev;
@@ -159,7 +159,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
   // Ejecutar el contrato
   const handleSignContract = async () => {
     if (selectedIds.length !== 10 || submitting) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setSubmitting(true);
     setError(null);
 
@@ -216,7 +216,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Cerrar y refrescar
   const handleFinish = () => {
-    soundFX.playClick();
+    soundFX.ui('confirm');
     resetState();
     onSuccess();
     onClose();
@@ -599,7 +599,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                       className="nav-link"
                       style={{ fontSize: '0.78rem', padding: 0 }}
                       onClick={() => {
-                        soundFX.playClick();
+                        soundFX.ui('select');
                         setSelectedIds([]);
                         setPreview(null);
                       }}

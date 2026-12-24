@@ -187,7 +187,7 @@ export default function Home() {
     } else if (xpMode !== 'auto') {
       chosenXp = { difficulty: xpMode };
     }
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setCreating(true);
     try {
       const res = await fetch('/api/tasks/create', {
@@ -246,7 +246,7 @@ export default function Home() {
   }
 
   async function deleteTask(taskId: string) {
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setDeletingTask(null);
     try {
       const res = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
@@ -306,16 +306,16 @@ export default function Home() {
           <button className="nav-link nav-page active">
             <IconDashboard size={16} /> Dashboard
           </button>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconUpgrade size={16} /> Upgrade
           </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
@@ -337,7 +337,7 @@ export default function Home() {
               className="nav-link"
               style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('nav');
                 setShowSettings(true);
               }}
             >
@@ -377,7 +377,7 @@ export default function Home() {
                 className="nav-link"
                 style={{ padding: 0, textDecoration: 'underline' }}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('nav');
                   setShowSettings(true);
                 }}
               >
@@ -408,7 +408,7 @@ export default function Home() {
             <button
               className="btn-action"
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('nav');
                 setShowDailySpin(true);
               }}
               style={{
@@ -463,7 +463,7 @@ export default function Home() {
               <button
                 key={cat.id}
                 onClick={() => {
-                  soundFX.playClick();
+                  soundFX.ui('select');
                   setSelectedCategory(cat.id);
                 }}
                 style={{
@@ -635,7 +635,7 @@ export default function Home() {
                           alignItems: 'center',
                         }}
                         onClick={() => {
-                          soundFX.playClick();
+                          soundFX.ui('select');
                           setDeletingTask(task);
                         }}
                         aria-label={t('dash.deleteTaskAria', { title: task.title })}

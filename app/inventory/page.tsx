@@ -134,7 +134,7 @@ export default function InventoryPage() {
 
   async function sell(item: InventoryItem) {
     if (selling) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setSelling(item.id);
     setError('');
     try {
@@ -165,7 +165,7 @@ export default function InventoryPage() {
   }
 
   async function refreshPrices() {
-    soundFX.playClick();
+    soundFX.ui('select');
     setPricing(true);
     setError('');
     try {
@@ -233,19 +233,19 @@ export default function InventoryPage() {
         )}
 
         <Header>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconDashboard size={16} /> Dashboard
           </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconGift size={16} /> {t('nav.rewards')}
           </a>
           <button className="nav-link nav-page active" aria-label={t('nav.inventory')}>
             <IconChest size={16} /> {t('nav.inventory')}
           </button>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconUpgrade size={16} /> Upgrade
           </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
+          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
             <IconLedger size={16} /> {t('nav.ledgerLong')}
           </a>
         </Header>
@@ -269,7 +269,7 @@ export default function InventoryPage() {
           <button
             className="btn-action"
             onClick={() => {
-              soundFX.playClick();
+              soundFX.ui('nav');
               setShowTradeUpModal(true);
             }}
             style={{
@@ -354,7 +354,7 @@ export default function InventoryPage() {
                 <button
                   key={opt.id}
                   onClick={() => {
-                    soundFX.playClick();
+                    soundFX.ui('select');
                     setRarityFilter(opt.id);
                   }}
                   style={{
@@ -446,7 +446,7 @@ export default function InventoryPage() {
                     cursor: 'pointer',
                   }}
                   onClick={() => {
-                    soundFX.playClick();
+                    soundFX.ui('nav');
                     setInspectingItem(item);
                   }}
                 >
