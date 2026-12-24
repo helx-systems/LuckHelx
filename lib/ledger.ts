@@ -1,5 +1,5 @@
-import { type MessageKey, type Params, translate } from './i18n';
 import type { Db } from './db';
+import { type MessageKey, type Params, translate } from './i18n';
 import { listRedemptions, listSales } from './rewards-store';
 import { getLanguage, getXpBalance } from './settings-store';
 import { listTaskCompletions } from './tasks-store';

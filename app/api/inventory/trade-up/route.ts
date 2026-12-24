@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { Cs2GradeId } from '@/lib/cs2-grade';
 import { getDb } from '@/lib/db';
 import {
   calculateTradeUpProbabilities,
@@ -6,7 +7,6 @@ import {
   type TradeUpInputRarity,
   VALID_TRADE_UP_RARITIES,
 } from '@/lib/trade-up';
-import type { Cs2GradeId } from '@/lib/cs2-grade';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -69,7 +69,8 @@ export async function POST(request: Request) {
   try {
     const result = executeTradeUp(db, {
       inputGrade: typeof inputGrade === 'string' ? (inputGrade as Cs2GradeId) : undefined,
-      inputRarity: typeof inputRarity === 'string' ? (inputRarity as TradeUpInputRarity) : undefined,
+      inputRarity:
+        typeof inputRarity === 'string' ? (inputRarity as TradeUpInputRarity) : undefined,
       itemIds,
       operationId: safeOpId,
       expectedFeeUnits: typeof expectedFeeUnits === 'number' ? expectedFeeUnits : undefined,

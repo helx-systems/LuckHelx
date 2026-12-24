@@ -1,17 +1,13 @@
 import { randomUUID } from 'crypto';
 import { isCatalogId, saleUnits } from './case-pricing';
+import { calculateTradeUpFloat, getSkinFloatRange, type TradeUpFloatInputItem } from './cs2-float';
 import {
-  calculateTradeUpFloat,
-  getSkinFloatRange,
-  type TradeUpFloatInputItem,
-} from './cs2-float';
-import {
+  type Cs2GradeId,
+  type Cs2GradeInfo,
   getCs2Grade,
   getNextGrade,
   isTradeUpEligible,
   TRADE_UP_INPUT_GRADES,
-  type Cs2GradeId,
-  type Cs2GradeInfo,
 } from './cs2-grade';
 import type { Db } from './db';
 import { translate } from './i18n';
@@ -96,7 +92,10 @@ function contractFeeUnits(db: Db, inputs: Priced[], outcomes: (Priced & { chance
 /**
  * Resuelve la caja o colección de origen de un objeto.
  */
-export function getChestIdForItem(db: Db, itemId: string): { chestId: string; chestName: string } | null {
+export function getChestIdForItem(
+  db: Db,
+  itemId: string
+): { chestId: string; chestName: string } | null {
   // 1. Mirar si el canje del usuario registró una caja específica
   const redemption = db
     .prepare(
@@ -154,10 +153,7 @@ function getCandidatesForChestAndGrade(
  * Calcula las probabilidades en tiempo real de un contrato de 10 skins según
  * las fórmulas proporcionales oficiales de CS2.
  */
-export function calculateTradeUpProbabilities(
-  db: Db,
-  itemIds: string[]
-): TradeUpPreviewResult {
+export function calculateTradeUpProbabilities(db: Db, itemIds: string[]): TradeUpPreviewResult {
   if (!Array.isArray(itemIds) || itemIds.length !== 10) {
     throw new Error('un contrato de intercambio requiere exactamente 10 skins');
   }
@@ -190,9 +186,7 @@ export function calculateTradeUpProbabilities(
 
   const targetGrade = getNextGrade(firstGrade.id);
   if (!targetGrade) {
-    throw new Error(
-      translate(getLanguage(db), 'err.tu.noNextGrade', { grade: firstGrade.name })
-    );
+    throw new Error(translate(getLanguage(db), 'err.tu.noNextGrade', { grade: firstGrade.name }));
   }
 
   // Agrupar entradas por caja
@@ -216,16 +210,12 @@ export function calculateTradeUpProbabilities(
   for (const [chestId, info] of chestCounts) {
     const weightPercent = (info.count / 10) * 100;
     let candidates =
-      chestId !== 'unknown'
-        ? getCandidatesForChestAndGrade(db, chestId, targetGrade.id)
-        : [];
+      chestId !== 'unknown' ? getCandidatesForChestAndGrade(db, chestId, targetGrade.id) : [];
 
     // Si la caja no tiene candidatos del grado objetivo (o era desconocida), fallback a todas las del grado
     if (candidates.length === 0) {
       candidates = (
-        db
-          .prepare("SELECT * FROM rewards WHERE type = 'chest_item'")
-          .all() as RewardRow[]
+        db.prepare("SELECT * FROM rewards WHERE type = 'chest_item'").all() as RewardRow[]
       ).filter((rw) => getCs2Grade(rw).id === targetGrade.id);
     }
 
@@ -446,9 +436,7 @@ export function executeTradeUp(
     }
 
     const targetCandidates = db
-      .prepare(
-        "SELECT * FROM rewards WHERE type = 'chest_item' AND rarity = ?"
-      )
+      .prepare("SELECT * FROM rewards WHERE type = 'chest_item' AND rarity = ?")
       .all(targetRarity) as RewardRow[];
 
     if (targetCandidates.length === 0) {
@@ -555,18 +543,24 @@ export function executeTradeUp(
 
     const targetRange = getSkinFloatRange(wonItem.name);
     outFloat = targetRange
-      ? calculateTradeUpFloat(
-          inputFloats,
-          targetRange.minFloat,
-          targetRange.maxFloat
-        )
+      ? calculateTradeUpFloat(inputFloats, targetRange.minFloat, targetRange.maxFloat)
       : null;
 
     // 2. Agregar objeto mejorado a redemptions
     db.prepare(
       `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
        VALUES (?, ?, ?, ?, 'Contrato Trade-Up', ?, ?, ?, ?, ?)`
-    ).run(redemptionId, wonItem.id, feeUnits, now, wonItem.id, wonItem.name, wonItem.rarity, wonItem.image, outFloat);
+    ).run(
+      redemptionId,
+      wonItem.id,
+      feeUnits,
+      now,
+      wonItem.id,
+      wonItem.name,
+      wonItem.rarity,
+      wonItem.image,
+      outFloat
+    );
 
     // 3. Registrar en trade_ups
     db.prepare(

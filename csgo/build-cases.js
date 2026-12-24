@@ -87,7 +87,10 @@ export async function resolvePrice(crate, cache, offline = false) {
   if (offline) return cached?.usd ?? null;
   // Un usd null nunca se considera fresco: puede venir de un 429 y hay que reintentarlo
   const isFresh =
-    cached && cached.usd !== null && cached.source !== 'skinport' && Date.now() - new Date(cached.fetchedAt).getTime() < PRICE_CACHE_MAX_AGE_MS;
+    cached &&
+    cached.usd !== null &&
+    cached.source !== 'skinport' &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < PRICE_CACHE_MAX_AGE_MS;
   if (isFresh) return cached.usd;
 
   // Si Steam no responde o no tiene precio, vale la ultima cotizacion conocida.
@@ -107,7 +110,9 @@ export async function resolvePrice(crate, cache, offline = false) {
 
 function normalizeSaleDate(raw) {
   if (!raw) return null;
-  const match = String(raw).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+  const match = String(raw)
+    .trim()
+    .match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (!match) return null;
   const [, y, m, d] = match;
   return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
@@ -135,7 +140,12 @@ async function main() {
     const file = SKINPORT_ARG.split('=')[1];
     const { buildMarket, fetchMarket } = await import('./seed-market-prices.js');
     const items = file ? JSON.parse(fs.readFileSync(file, 'utf-8')) : await fetchMarket();
-    const filled = fillFromSkinport(priceCache, validCrates, buildMarket(items), new Date().toISOString());
+    const filled = fillFromSkinport(
+      priceCache,
+      validCrates,
+      buildMarket(items),
+      new Date().toISOString()
+    );
     console.log(`${filled} cajas cotizadas con Skinport.`);
   }
   const previous = new Map(
@@ -175,8 +185,10 @@ async function main() {
 
   console.log(`✅ ${results.length} cajas escritas en ${outputPath}`);
   if (fallbackNames.length > 0) {
-    console.log(`⚠️  ${fallbackNames.length} cajas sin precio (se conserva el costo anterior o ${FALLBACK_XP_COST} XP):`);
-    fallbackNames.forEach((name) => console.log(`   - ${name}`));
+    console.log(
+      `⚠️  ${fallbackNames.length} cajas sin precio (se conserva el costo anterior o ${FALLBACK_XP_COST} XP):`
+    );
+    for (const name of fallbackNames) console.log(`   - ${name}`);
   }
 }
 

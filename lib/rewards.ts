@@ -86,7 +86,8 @@ export function chestTierOdds(rarities: Iterable<string | null | undefined>): Ti
 
 /** Valor esperado de una apertura: la misma regla de sorteo que `pickChestItem`. */
 export function expectedUnits(items: { rarity: string | null; units: number }[]): number {
-  const tier = (i: { rarity: string | null }) => tierOf({ id: '', name: '', rarity: i.rarity as Rarity });
+  const tier = (i: { rarity: string | null }) =>
+    tierOf({ id: '', name: '', rarity: i.rarity as Rarity });
   return chestTierOdds(items.map((i) => i.rarity)).reduce((ev, { rarity, percent }) => {
     const same = items.filter((i) => tier(i) === rarity);
     return ev + ((percent / 100) * same.reduce((sum, i) => sum + i.units, 0)) / same.length;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
-import type { Db } from './db';
 import { derivedOpenCost, isCatalogId, saleUnits } from './case-pricing';
 import { rollFloatForSkin } from './cs2-float';
+import type { Db } from './db';
 import { expectedUnits } from './rewards';
 import {
   effectiveKeyCostUnits,
@@ -45,7 +45,10 @@ function withOpenPrices(db: Db, rows: RewardRow[]): RewardRow[] {
   for (const { chest_id, name, rarity, usd } of links) {
     const price = resolvePriceWithFallback({ name, usd, wear: null, fetched_at: '' }, rarity, name);
     let pool = pools.get(chest_id);
-    if (!pool) pools.set(chest_id, (pool = []));
+    if (!pool) {
+      pool = [];
+      pools.set(chest_id, pool);
+    }
     pool.push({ rarity, units: saleUnits(price.usd, sellRate) });
   }
 
@@ -340,7 +343,16 @@ export function sellOneItem(
     db.prepare(
       `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, redemption_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(id, itemId, item.name, item.rarity, item.image, unitUsd, xpCredited, unconsumed?.id ?? null);
+    ).run(
+      id,
+      itemId,
+      item.name,
+      item.rarity,
+      item.image,
+      unitUsd,
+      xpCredited,
+      unconsumed?.id ?? null
+    );
 
     incrementXpBalance(db, xpCredited);
     sale = db.prepare('SELECT * FROM item_sales WHERE id = ?').get(id) as SaleRow;
