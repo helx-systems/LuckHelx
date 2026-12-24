@@ -33,11 +33,11 @@ import {
 import {
   prepareReelMedia,
   REEL_PREPARE_CAP_MS,
-  REEL_UNLOCK_LEAD_MS,
 } from '@/lib/chest-reel-sequence';
 import { getCs2Color } from '@/lib/cs2-grade';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
+import { VOICES } from '@/lib/sound-voices';
 import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 import SkinGradeBadge from './SkinGradeBadge';
@@ -351,7 +351,7 @@ export default function CaseBattleModal({
       stopUnlockRef.current = soundFX.playCaseUnlockClip();
       unlockPlayed = stopUnlockRef.current !== null;
       if (unlockPlayed) {
-        timersRef.current.push(setTimeout(() => runRound(0), REEL_UNLOCK_LEAD_MS));
+        timersRef.current.push(setTimeout(() => runRound(0), VOICES.battle.leadMs));
       } else {
         runRound(0);
       }

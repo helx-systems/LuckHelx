@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fx = vi.hoisted(() => ({
   effects: [] as (() => undefined | (() => void))[],
   log: [] as string[],
-  clip: true,
+  sets: [] as unknown[],
+  enabled: true,
   t0: 0,
 }));
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
-  useState: (initial: unknown) => [initial, () => undefined],
+  useState: (initial: unknown) => [initial, (value: unknown) => fx.sets.push(value)],
   useEffect: (effect: () => undefined) => fx.effects.push(effect),
   useRef: (current: unknown) => ({ current }),
   useCallback: (fn: unknown) => fn,
@@ -22,20 +23,18 @@ vi.mock('./sound', () => {
   const note = (name: string) => fx.log.push(`${Math.round(performance.now() - fx.t0)} ${name}`);
   return {
     soundFX: {
-      prepareCaseClips: () => Promise.resolve(),
-      playCaseUnlockClip: () => {
-        if (!fx.clip) return null;
-        note('unlock');
-        return () => note('unlock-stop');
+      isEnabled: () => fx.enabled,
+      arm: (voice: string) => {
+        note(`arm:${voice}`);
+        return () => note('arm-stop');
       },
-      playCaseUnlock: () => note('unlock-synth'),
-      playUpgradeWhoosh: () => note('whoosh'),
-      scheduleReelTicks: () => {
-        note('ticks');
+      scheduleReelTicks: (_times: number[], voice: string) => {
+        note(`ticks:${voice}`);
         return () => note('ticks-cancel');
       },
-      playReveal: (rarity: string) => note(`reveal:${rarity}`),
-      playUpgradeLoss: () => note('loss'),
+      playReveal: (prize: { rarity: string }) => note(`reveal:${prize.rarity}`),
+      playUpgradeResult: (won: boolean, rarity: string) =>
+        note(`upgrade:${won ? 'won' : 'lost'}:${rarity}`),
     },
   };
 });
@@ -69,7 +68,7 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', clearTimeout);
   fx.effects.length = 0;
   fx.log.length = 0;
-  fx.clip = true;
+  fx.enabled = true;
   fx.t0 = performance.now();
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 });
@@ -80,64 +79,88 @@ afterEach(() => {
 });
 
 describe('upgrade: linea de tiempo', () => {
-  it('desbloqueo, 1 s de ventaja, ticks y revelado 120 ms tras frenar', async () => {
+  it('armado, ventaja de 400 ms, ticks y resultado 120 ms tras frenar', async () => {
     upgrade('won');
     await vi.advanceTimersByTimeAsync(8000);
-    expect(fx.log).toEqual(['0 unlock', '1032 ticks', '5664 reveal:epic', 'end']);
+    expect(fx.log).toEqual(['0 arm:upgrade', '432 ticks:upgrade', '5052 upgrade:won:epic', 'end']);
   });
 
-  it('perder suena a derrota, y sin clip el armado va junto a los ticks', async () => {
-    fx.clip = false;
+  it('perder llega en el mismo instante que ganar', async () => {
     upgrade('lost');
     await vi.advanceTimersByTimeAsync(8000);
-    expect(fx.log).toEqual(['32 whoosh', '32 ticks', '4664 loss', 'end']);
+    expect(fx.log[2]).toBe('5052 upgrade:lost:epic');
   });
 
-  it('desmontar a mitad de giro cancela ticks y desbloqueo y no revela', async () => {
+  it('con el sonido apagado no hay ventaja que esperar', async () => {
+    fx.enabled = false;
+    upgrade('won');
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(fx.log[1]).toBe('32 ticks:upgrade');
+  });
+
+  it('desmontar a mitad de giro cancela ticks y armado y no revela', async () => {
     const cleanups = upgrade('won');
     await vi.advanceTimersByTimeAsync(2000);
     for (const c of cleanups) c?.();
     await vi.advanceTimersByTimeAsync(8000);
     expect(fx.log.map((l) => l.split(' ')[1])).toEqual([
-      'unlock',
-      'ticks',
+      'arm:upgrade',
+      'ticks:upgrade',
       'ticks-cancel',
-      'unlock-stop',
+      'arm-stop',
     ]);
   });
 
   it('reduced motion: solo el resultado, sin armado ni ticks', async () => {
     upgrade('won', true);
     await vi.advanceTimersByTimeAsync(100);
-    expect(fx.log).toEqual(['0 reveal:epic', 'end']);
+    expect(fx.log).toEqual(['0 upgrade:won:epic', 'end']);
   });
 });
 
 describe('carrete: linea de tiempo del hook', () => {
-  const spin = (skip = false) => {
+  const spin = (extra: Partial<Parameters<typeof useChestReelSequence>[0]> = {}) => {
     useChestReelSequence({
       ready: true,
       imageUrls: [],
       spinDurationMs: 3000,
-      skip,
       winnerRarity: 'rare',
       getTickTimes: () => [10, 500],
       holdMs: 1000,
       onLanded: () => fx.log.push('landed'),
       onDone: () => fx.log.push('done'),
+      ...extra,
     });
     return run();
   };
 
-  it('desbloqueo, ticks, revelado, landed y done tras la pausa', async () => {
+  it('armado, ticks, revelado 120 ms tras frenar, landed y done tras la pausa', async () => {
     spin();
     await vi.advanceTimersByTimeAsync(8000);
-    expect(fx.log).toEqual(['0 unlock', '1032 ticks', '4120 reveal:rare', 'landed', 'done']);
+    expect(fx.log).toEqual([
+      '0 arm:chest',
+      '532 ticks:chest',
+      '3652 reveal:rare',
+      'landed',
+      'done',
+    ]);
+  });
+
+  it('onReveal reemplaza el revelado por rareza', async () => {
+    spin({ onReveal: () => fx.log.push('propio'), voice: 'daily' });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(fx.log).toEqual(['0 arm:daily', '532 ticks:daily', 'propio', 'landed', 'done']);
   });
 
   it('saltear revela sin ticks ni pausa', async () => {
-    spin(true);
+    spin({ skip: true });
     await vi.advanceTimersByTimeAsync(100);
     expect(fx.log).toEqual(['0 reveal:rare', 'landed', 'done']);
+  });
+
+  it('una secuencia nueva arranca sin heredar spinning ni landed', () => {
+    fx.sets.length = 0;
+    spin();
+    expect(fx.sets).toEqual([true, false, false]);
   });
 });

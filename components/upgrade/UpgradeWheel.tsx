@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { spinProgressAt } from '@/lib/chest-reel';
-import {
-  prepareReelMedia,
-  REEL_REVEAL_DELAY_MS,
-  REEL_UNLOCK_LEAD_MS,
-} from '@/lib/chest-reel-sequence';
+import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import { soundFX } from '@/lib/sound';
 import type { UpgradeCalculation, UpgradeOutcome } from '@/lib/upgrade';
 import { formatMultiplier, formatPercent } from '@/lib/upgrade-math';
@@ -216,81 +212,63 @@ export default function UpgradeWheel({
     drawWheel(currentAngleRef.current);
   }, [drawWheel]);
 
-  // Todo lo que el giro lee va por ref: el padre recrea los callbacks en cada render y, como
-  // dependencia, reiniciaría el giro a mitad de camino.
+  // El giro lee por ref: el padre recrea los callbacks en cada render.
   const live = useRef({ drawWheel, onSpinEnd, targetRollAngle, outcome, targetRarity });
   live.current = { drawWheel, onSpinEnd, targetRollAngle, outcome, targetRarity };
 
   const ready = isSpinning && targetRollAngle !== null;
 
-  // Misma secuencia que el carrete de cajas (useChestReelSequence): preparar el clip, sonar el
-  // desbloqueo, 1 s de ventaja, ticks agendados de antemano y revelado a +REEL_REVEAL_DELAY_MS.
-  // No se usa el hook porque el cierre distingue ganar (revelado) de perder (sonido propio).
+  // Recorrido de este giro: se calcula una vez y arranca donde quedó la aguja.
+  const planRef = useRef<ReturnType<typeof planUpgradeSpin> | null>(null);
+  const startRef = useRef(0);
+  const plan = () => {
+    if (!planRef.current) {
+      startRef.current = currentAngleRef.current;
+      planRef.current = planUpgradeSpin(startRef.current, live.current.targetRollAngle ?? 0);
+    }
+    return planRef.current;
+  };
+  const stopAnimation = () => {
+    if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
+  };
+
   useEffect(() => {
     if (!ready) return;
-
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let cancelTicks: (() => void) | null = null;
-    let stopUnlock: (() => void) | null = null;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startAngle = currentAngleRef.current;
-    const plan = planUpgradeSpin(startAngle, live.current.targetRollAngle ?? 0);
-
-    const finish = () => {
-      currentAngleRef.current = plan.finalAngle;
-      live.current.drawWheel(plan.finalAngle);
-      if (live.current.outcome === 'won') soundFX.playReveal(toRarity(live.current.targetRarity));
-      else soundFX.playUpgradeLoss();
-      live.current.onSpinEnd?.();
-    };
-
-    if (reduced) {
-      timers.push(setTimeout(finish, 0));
-    } else {
-      const animate = (t0: number) => {
-        const step = (now: number) => {
-          const progress = Math.min(1, (now - t0) / UPGRADE_SPIN_MS);
-          live.current.drawWheel(startAngle + plan.totalDelta * spinProgressAt(progress));
-          if (progress < 1) {
-            animFrameRef.current = requestAnimationFrame(step);
-          } else {
-            live.current.drawWheel(plan.finalAngle);
-            timers.push(setTimeout(finish, REEL_REVEAL_DELAY_MS));
-          }
-        };
-        animFrameRef.current = requestAnimationFrame(step);
-      };
-
-      const startSpin = (unlockPlayed: boolean) => {
-        // Doble frame: el primero pinta el dial quieto y en el segundo arrancan juntos el
-        // reloj de audio de los ticks y el de la animación.
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            if (cancelled) return;
-            if (!unlockPlayed) soundFX.playUpgradeWhoosh();
-            cancelTicks = soundFX.scheduleReelTicks(plan.tickTimes);
-            animate(performance.now());
-          })
-        );
-      };
-
-      prepareReelMedia([]).then(() => {
-        if (cancelled) return;
-        stopUnlock = soundFX.playCaseUnlockClip();
-        if (stopUnlock) timers.push(setTimeout(() => startSpin(true), REEL_UNLOCK_LEAD_MS));
-        else startSpin(false);
-      });
-    }
-
     return () => {
-      cancelled = true;
-      for (const t of timers) clearTimeout(t);
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-      cancelTicks?.();
-      stopUnlock?.();
+      stopAnimation();
+      planRef.current = null;
     };
   }, [ready]);
+
+  useChestReelSequence({
+    ready,
+    imageUrls: [],
+    spinDurationMs: UPGRADE_SPIN_MS,
+    voice: 'upgrade',
+    winnerRarity: toRarity(targetRarity),
+    getTickTimes: () => plan().tickTimes,
+    onSpinStart: () => {
+      const { totalDelta } = plan();
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - t0) / UPGRADE_SPIN_MS);
+        live.current.drawWheel(startRef.current + totalDelta * spinProgressAt(progress));
+        if (progress < 1) animFrameRef.current = requestAnimationFrame(step);
+      };
+      animFrameRef.current = requestAnimationFrame(step);
+    },
+    onReveal: () =>
+      soundFX.playUpgradeResult(
+        live.current.outcome === 'won',
+        toRarity(live.current.targetRarity)
+      ),
+    onDone: () => {
+      stopAnimation();
+      currentAngleRef.current = plan().finalAngle;
+      live.current.drawWheel(currentAngleRef.current);
+      live.current.onSpinEnd?.();
+    },
+  });
 
   // El contenedor escala con el ancho disponible (360 px de pantalla no admiten 320 fijos
   // mas el padding de la tarjeta); el bitmap interno queda en 640 px.
