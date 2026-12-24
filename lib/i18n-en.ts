@@ -655,15 +655,15 @@ export const en = {
   'battle.vLose': 'Defeat: your opponent takes all {n} pieces',
   'battle.vDraw': 'Draw: each side keeps its drops',
   'battle.dWinTie':
-    '50/50 tiebreaker in your favor: both sides piled up equal estimated value (${player} USD), but the roll gave you all {n} pieces in your inventory.',
+    '50/50 tiebreaker in your favor: both sides piled up equal estimated value ({player} XP), but the roll gave you all {n} pieces in your inventory.',
   'battle.dWin':
-    "Your total beat {bot}'s in estimated value (${player} vs ${botTotal} USD). The {n} pieces were credited to your inventory.",
+    "Your total beat {bot}'s in estimated value ({player} vs {botTotal} XP). The {n} pieces were credited to your inventory.",
   'battle.dLoseTie':
-    'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value (${player} USD), and the bot took the pot.',
+    'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value ({player} XP), and the bot took the pot.',
   'battle.dLose':
-    '{bot} piled up higher estimated value (${botTotal} vs ${player} USD). Cost debited with no prize.',
+    '{bot} piled up higher estimated value ({botTotal} vs {player} XP). Cost debited with no prize.',
   'battle.dDraw':
-    'Both piled up equal estimated value (${player} USD). You keep your rewards in the inventory.',
+    'Both piled up equal estimated value ({player} XP). You keep your rewards in the inventory.',
   'battle.roundOf': 'Round {n} of {total}',
   'battle.lootTitle': 'Pieces at stake ({n} pieces, estimated value):',
   'battle.rematch': 'Rematch',

@@ -38,6 +38,7 @@ import {
 import { getCs2Color } from '@/lib/cs2-grade';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
+import { XP_SCALE } from '@/lib/xp';
 import { useI18n } from './I18nProvider';
 import Modal from './Modal';
 import SkinGradeBadge from './SkinGradeBadge';
@@ -139,8 +140,9 @@ export default function CaseBattleModal({
   const totalCost = costPerRound * selectedRounds;
   const canAfford = userBalance >= totalCost;
   const pieces = battleResult ? battleResult.rounds.length * 2 : 0;
-  const playerUsd = battleResult ? battleResult.playerTotalUsd.toFixed(2) : '0.00';
-  const botUsd = battleResult ? battleResult.botTotalUsd.toFixed(2) : '0.00';
+  const usdAsXp = (usd: number) => fmtXp(Math.round(usd * XP_SCALE));
+  const playerXp = usdAsXp(battleResult?.playerTotalUsd ?? 0);
+  const botXp = usdAsXp(battleResult?.botTotalUsd ?? 0);
 
   function stopAll() {
     for (const t of timersRef.current) clearTimeout(t);
@@ -506,13 +508,13 @@ export default function CaseBattleModal({
               <div className="battle-running-totals">
                 <div className="battle-total-col">
                   <span className="battle-total-label">{t('battle.youEst')}</span>
-                  <span className="battle-total-value">${playerRunningTotal.toFixed(2)} USD</span>
+                  <span className="battle-total-value">{usdAsXp(playerRunningTotal)} XP</span>
                 </div>
                 <div className="battle-total-col">
                   <span className="battle-total-label">
                     {t('battle.botEst', { name: selectedBot.name })}
                   </span>
-                  <span className="battle-total-value">${botRunningTotal.toFixed(2)} USD</span>
+                  <span className="battle-total-value">{usdAsXp(botRunningTotal)} XP</span>
                 </div>
               </div>
             </div>
@@ -542,7 +544,7 @@ export default function CaseBattleModal({
                 {phase === 'finished' && battleResult && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span className="battle-combatant-value">
-                      ${battleResult.playerTotalUsd.toFixed(2)} USD
+                      {usdAsXp(battleResult.playerTotalUsd)} XP
                     </span>
                   </div>
                 )}
@@ -634,7 +636,7 @@ export default function CaseBattleModal({
                 {phase === 'finished' && battleResult && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span className="battle-combatant-value">
-                      ${battleResult.botTotalUsd.toFixed(2)} USD
+                      {usdAsXp(battleResult.botTotalUsd)} XP
                     </span>
                   </div>
                 )}
@@ -726,22 +728,22 @@ export default function CaseBattleModal({
                 <p className="battle-verdict-desc">
                   {battleResult.winner === 'player'
                     ? battleResult.isTiebreaker
-                      ? t('battle.dWinTie', { player: playerUsd, n: pieces })
+                      ? t('battle.dWinTie', { player: playerXp, n: pieces })
                       : t('battle.dWin', {
                           bot: selectedBot.name,
-                          player: playerUsd,
-                          botTotal: botUsd,
+                          player: playerXp,
+                          botTotal: botXp,
                           n: pieces,
                         })
                     : battleResult.winner === 'bot'
                       ? battleResult.isTiebreaker
-                        ? t('battle.dLoseTie', { bot: selectedBot.name, player: playerUsd })
+                        ? t('battle.dLoseTie', { bot: selectedBot.name, player: playerXp })
                         : t('battle.dLose', {
                             bot: selectedBot.name,
-                            player: playerUsd,
-                            botTotal: botUsd,
+                            player: playerXp,
+                            botTotal: botXp,
                           })
-                      : t('battle.dDraw', { player: playerUsd })}
+                      : t('battle.dDraw', { player: playerXp })}
                 </p>
               </div>
             )}
@@ -783,7 +785,7 @@ export default function CaseBattleModal({
                         {rnd.playerItem.name}
                       </span>
                       <span className="battle-result-item-val">
-                        ${rnd.playerItem.valueUsd.toFixed(2)} USD
+                        {usdAsXp(rnd.playerItem.valueUsd)} XP
                       </span>
                     </div>
                   </div>,
@@ -815,7 +817,7 @@ export default function CaseBattleModal({
                         {rnd.botItem.name}
                       </span>
                       <span className="battle-result-item-val">
-                        ${rnd.botItem.valueUsd.toFixed(2)} USD
+                        {usdAsXp(rnd.botItem.valueUsd)} XP
                       </span>
                     </div>
                   </div>,

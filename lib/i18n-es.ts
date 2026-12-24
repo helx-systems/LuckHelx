@@ -658,15 +658,15 @@ export const es: Record<MessageKey, string> = {
   'battle.vLose': 'Derrota: El contrincante se lleva las {n} piezas',
   'battle.vDraw': 'Empate: Cada participante conserva sus drops',
   'battle.dWinTie':
-    'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente (${player} USD), pero la tirada te otorgó las {n} piezas en tu inventario.',
+    'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente ({player} XP), pero la tirada te otorgó las {n} piezas en tu inventario.',
   'battle.dWin':
-    'Tu total superó al de {bot} en valor estimado (${player} vs ${botTotal} USD). Las {n} piezas han sido acreditadas en tu inventario.',
+    'Tu total superó al de {bot} en valor estimado ({player} vs {botTotal} XP). Las {n} piezas han sido acreditadas en tu inventario.',
   'battle.dLoseTie':
-    'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente (${player} USD), y el bot se llevó el pozo.',
+    'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente ({player} XP), y el bot se llevó el pozo.',
   'battle.dLose':
-    '{bot} acumuló mayor valor estimado (${botTotal} vs ${player} USD). Costo debitado sin premio.',
+    '{bot} acumuló mayor valor estimado ({botTotal} vs {player} XP). Costo debitado sin premio.',
   'battle.dDraw':
-    'Ambos acumularon valor estimado equivalente (${player} USD). Conservas tus recompensas en el inventario.',
+    'Ambos acumularon valor estimado equivalente ({player} XP). Conservas tus recompensas en el inventario.',
   'battle.roundOf': 'Ronda {n} de {total}',
   'battle.lootTitle': 'Piezas en juego ({n} piezas, valor estimado):',
   'battle.rematch': 'Revancha',
