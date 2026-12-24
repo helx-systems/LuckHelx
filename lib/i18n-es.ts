@@ -409,6 +409,10 @@ export const es: Record<MessageKey, string> = {
   'ledger.upgrade': 'Upgrade: {name} ({outcome})',
   'ledger.upgradeWon': 'Éxito',
   'ledger.upgradeLost': 'Fallo',
+  'ledger.spin': 'Ruleta diaria',
+  'ledger.quest': 'Recompensa de misión',
+  'ledger.unrecorded': 'Saldo sin movimiento registrado',
+  'csv.adjustment': 'Ajuste',
   'csv.filename': 'estado-de-cuenta.csv',
   'csv.date': 'Fecha',
   'csv.type': 'Tipo',
@@ -424,7 +428,6 @@ export const es: Record<MessageKey, string> = {
   'csv.prize': 'Premio: {name} ({rarity})',
   'csv.steamQuote': 'Cotización Steam: ${usd} USD',
   'csv.inventorySale': 'Venta de inventario',
-  'csv.skinSale': 'Venta de skin: {name}',
   // upgrade
   'upg.noticeUnavailable':
     'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".',

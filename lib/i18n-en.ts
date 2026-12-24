@@ -408,6 +408,10 @@ export const en = {
   'ledger.upgrade': 'Upgrade: {name} ({outcome})',
   'ledger.upgradeWon': 'Success',
   'ledger.upgradeLost': 'Failure',
+  'ledger.spin': 'Daily spin',
+  'ledger.quest': 'Mission reward',
+  'ledger.unrecorded': 'Balance with no recorded movement',
+  'csv.adjustment': 'Adjustment',
   'csv.filename': 'account-ledger.csv',
   'csv.date': 'Date',
   'csv.type': 'Type',
@@ -423,7 +427,6 @@ export const en = {
   'csv.prize': 'Prize: {name} ({rarity})',
   'csv.steamQuote': 'Steam quote: ${usd} USD',
   'csv.inventorySale': 'Inventory sale',
-  'csv.skinSale': 'Skin sale: {name}',
   // upgrade
   'upg.noticeUnavailable':
     'The target is no longer available for this entry. Pick another, use a multiplier or "Random".',
