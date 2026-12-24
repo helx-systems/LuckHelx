@@ -14,6 +14,7 @@ import {
   wheelTargetAngle,
 } from '@/lib/daily-spin-wheel';
 import type { Rarity } from '@/lib/rewards';
+import { inSector, RING, RING_BARS } from '@/lib/wheel-ring';
 import { useI18n } from './I18nProvider';
 import { IconClose, IconDice } from './Icons';
 import Modal from './Modal';
@@ -48,13 +49,6 @@ function polarToCartesian(
     x: centerX + radius * Math.cos(angleInRadians),
     y: centerY + radius * Math.sin(angleInRadians),
   };
-}
-
-function describeArc(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
-  const start = polarToCartesian(x, y, radius, endAngle);
-  const end = polarToCartesian(x, y, radius, startAngle);
-  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
-  return `M ${x} ${y} L ${end.x} ${end.y} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${start.x} ${start.y} Z`;
 }
 
 // El giro se renueva a la medianoche local (misma regla que localDayKey).
@@ -154,8 +148,8 @@ export default function DailySpinModal({
       <div
         className="modal-dialog"
         style={{
-          maxWidth: 'min(620px, 95vw)',
-          width: '95vw',
+          maxWidth: '620px',
+          width: '100%',
           background: 'var(--bg-card)',
           border: '1px solid var(--border)',
           borderRadius: 'var(--radius-lg)',
@@ -218,94 +212,68 @@ export default function DailySpinModal({
         <div
           style={{
             position: 'relative',
-            width: 'clamp(280px, min(82vw, 44vh), 480px)',
-            height: 'clamp(280px, min(82vw, 44vh), 480px)',
+            width: 'min(100%, max(260px, 44vh), 480px)',
+            aspectRatio: '1',
+            overflow: 'hidden', // las esquinas del cuadrado que gira se salían en 360 px
             margin: '0 auto 1.5rem',
           }}
         >
-          {/* Puntero indicador arriba (12 en punto) */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '-12px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 10,
-              filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
-            }}
-            aria-hidden="true"
-          >
-            <svg width="32" height="32" viewBox="0 0 32 32">
-              <polygon
-                points="4,2 28,2 16,28"
-                fill="var(--accent-xp)"
-                stroke="var(--text-main)"
-                strokeWidth="2.5"
-              />
-            </svg>
-          </div>
-
-          {/* Rueda giratoria SVG */}
           <div
             aria-hidden="true"
             style={{
               width: '100%',
               height: '100%',
-              borderRadius: '50%',
-              boxShadow: '0 6px 24px rgba(0, 0, 0, 0.35)',
               transform: `rotate(${rotated ? targetDeg : 0}deg)`,
               transition: reduced ? 'none' : `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`,
-              overflow: 'hidden',
             }}
           >
-            <svg width="100%" height="100%" viewBox="0 0 360 360" style={{ display: 'block' }}>
-              <defs>
-                <radialGradient id="wheel-center-gradient" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="var(--bg-card)" />
-                  <stop offset="100%" stopColor="var(--bg)" />
-                </radialGradient>
-              </defs>
-
-              {/* Borde exterior */}
-              <circle
-                cx="180"
-                cy="180"
-                r="176"
-                fill="var(--bg)"
-                stroke="var(--border)"
-                strokeWidth="6"
-              />
-
-              {/* Sectores: los demás bajan de opacidad cuando se resuelve el premio */}
+            <svg
+              width="100%"
+              height="100%"
+              viewBox={`0 0 ${RING.size} ${RING.size}`}
+              style={{ display: 'block' }}
+            >
+              {/* Los demas sectores bajan de opacidad cuando se resuelve el premio */}
               {SECTORS.map(({ reward, start, end }) => {
                 const mid = (start + end) / 2;
                 const dimmed = winnerType !== undefined && winnerType !== reward.type;
+                const labelY = RING.center - RING.inner + 38;
                 return (
-                  <g key={reward.type} opacity={dimmed ? 0.35 : 1}>
-                    <path
-                      d={describeArc(180, 180, 172, start, end)}
-                      fill={REWARD_COLOR[reward.rarity]}
-                      stroke="var(--bg)"
-                      strokeWidth="2.5"
-                    />
-                    <g transform={`rotate(${mid}, 180, 180)`}>
+                  <g
+                    key={reward.type}
+                    opacity={dimmed ? 0.25 : 1}
+                    style={{ transition: 'opacity 0.3s ease' }}
+                  >
+                    {RING_BARS.filter((deg) => inSector(deg, start, end)).map((deg) => (
+                      <line
+                        key={deg}
+                        x1={RING.center}
+                        x2={RING.center}
+                        y1={RING.center - RING.inner}
+                        y2={RING.center - RING.outer}
+                        stroke={REWARD_COLOR[reward.rarity]}
+                        strokeWidth={RING.barWidth}
+                        strokeLinecap="round"
+                        transform={`rotate(${deg} ${RING.center} ${RING.center})`}
+                      />
+                    ))}
+                    <g transform={`rotate(${mid} ${RING.center} ${RING.center})`}>
                       {/* Contrarrota sobre su propio centro con la misma transición que la rueda */}
                       <g
                         style={{
                           transform: `rotate(${labelUprightDeg(mid, rotated ? targetDeg : 0)}deg)`,
-                          transformOrigin: '180px 66px',
+                          transformOrigin: `${RING.center}px ${labelY}px`,
                           transition: reduced
                             ? 'none'
                             : `transform ${SPIN_DURATION_MS}ms ${SPIN_EASING}`,
                         }}
                       >
                         <text
-                          x="180"
-                          y="66"
-                          fill="var(--on-accent)"
-                          fontSize="22"
-                          fontWeight="900"
-                          fontFamily="var(--font-mono, monospace)"
+                          x={RING.center}
+                          y={labelY}
+                          fill="var(--text-main)"
+                          fontSize="19"
+                          fontWeight="600"
                           textAnchor="middle"
                           dominantBaseline="central"
                         >
@@ -317,34 +285,54 @@ export default function DailySpinModal({
                 );
               })}
 
-              {/* Clavijas cada 18 grados: cada una que pasa bajo el puntero suena como un tick */}
+              {/* Un punto cada 18 grados: cada uno que pasa bajo el puntero suena como un tick */}
               {PEG_ANGLES.map((deg) => {
-                const p = polarToCartesian(180, 180, 167, deg);
-                return (
-                  <circle
-                    key={deg}
-                    cx={p.x}
-                    cy={p.y}
-                    r="3"
-                    fill="var(--bg)"
-                    stroke="var(--text-muted)"
-                    strokeWidth="1"
-                  />
-                );
+                const p = polarToCartesian(RING.center, RING.center, RING.inner - 9, deg);
+                return <circle key={deg} cx={p.x} cy={p.y} r="1.5" fill="var(--text-dim)" />;
               })}
-
-              {/* Centro de la rueda */}
-              <circle
-                cx="180"
-                cy="180"
-                r="38"
-                fill="url(#wheel-center-gradient)"
-                stroke="var(--accent-xp)"
-                strokeWidth="4"
-              />
-              <circle cx="180" cy="180" r="8" fill="var(--accent-xp)" />
             </svg>
           </div>
+
+          {/* Capa quieta: puntero arriba y premio en el centro */}
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${RING.size} ${RING.size}`}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+          >
+            <line
+              x1={RING.center}
+              x2={RING.center}
+              y1={RING.center - RING.outer - 6}
+              y2={RING.center - RING.inner + 4}
+              stroke="var(--text-main)"
+              strokeWidth="2"
+            />
+            <polygon
+              points={`${RING.center},${RING.center - RING.outer - 4} ${RING.center - 9},${RING.center - RING.outer - 19} ${RING.center + 9},${RING.center - RING.outer - 19}`}
+              fill="var(--text-main)"
+            />
+            {result && (
+              <text
+                x={RING.center}
+                y={RING.center}
+                fill="var(--accent-xp)"
+                fontSize="38"
+                fontWeight="600"
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                +{fmtXp(result.xpAwarded)}
+              </text>
+            )}
+          </svg>
+          {!result && (
+            <div
+              aria-hidden="true"
+              style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}
+            >
+              <IconDice size={44} color="var(--text-dim)" />
+            </div>
+          )}
         </div>
 
         {/* Leyenda fuera del SVG: es lo que leen los lectores de pantalla (la rueda es aria-hidden) */}

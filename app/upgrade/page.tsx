@@ -840,9 +840,6 @@ export default function UpgradePage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.5rem',
-                boxShadow: isSpinning
-                  ? 'none'
-                  : '0 4px 14px color-mix(in srgb, var(--accent-primary) 35%, transparent)',
               }}
             >
               <IconUpgrade size={20} />

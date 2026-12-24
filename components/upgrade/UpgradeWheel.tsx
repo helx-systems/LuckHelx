@@ -11,6 +11,7 @@ import { soundFX } from '@/lib/sound';
 import type { UpgradeCalculation, UpgradeOutcome } from '@/lib/upgrade';
 import { formatMultiplier, formatPercent } from '@/lib/upgrade-math';
 import { planUpgradeSpin, toRarity, UPGRADE_SPIN_MS, UPGRADE_TICK_DEG } from '@/lib/upgrade-wheel';
+import { inSector, RING, RING_BARS } from '@/lib/wheel-ring';
 import { useI18n } from '../I18nProvider';
 
 export interface UpgradeWheelProps {
@@ -37,6 +38,7 @@ export default function UpgradeWheel({
   const { lang } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const currentAngleRef = useRef(0);
+  const lastDrawnRef = useRef(0);
   const animFrameRef = useRef<number | null>(null);
 
   // Dibuja el estado completo del Canvas en un ángulo dado de la flecha
@@ -47,173 +49,148 @@ export default function UpgradeWheel({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // canvas no resuelve var(): se leen los tokens del tema activo. El escenario es oscuro
-      // en los dos temas (--reel-*), igual que el carrete de cajas.
+      // canvas no resuelve var(): se leen los tokens del tema activo.
       const css = getComputedStyle(document.documentElement);
       const token = (name: string) => css.getPropertyValue(name).trim();
-      const moss = token('--accent-primary');
-      const stageBg = token('--reel-bg');
-      const hubBg = token('--reel-cell');
-      const ink = token('--reel-text');
-      const marker = token('--reel-marker');
-      const width = canvas.width;
-      const height = canvas.height;
-      const cx = width / 2;
-      const cy = height / 2;
-      const radius = width / 2 - 20;
+      const win = token('--accent-primary');
+      const ink = token('--text-main');
+      const font = getComputedStyle(document.body).fontFamily;
+      const { center, outer, inner } = RING;
+      const rad = (deg: number) => (deg * Math.PI) / 180;
+      const start = calculation?.sectorStartAngle ?? 0;
+      const end = calculation?.sectorEndAngle ?? 0;
 
-      ctx.clearRect(0, 0, width, height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(canvas.width / RING.size, canvas.height / RING.size);
+      ctx.translate(center, center);
+      ctx.lineCap = 'round';
 
-      // 1. Fondo del dial / sector de pérdida
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
-      ctx.fillStyle = stageBg;
-      ctx.fill();
-      ctx.globalAlpha = 0.22;
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = ink;
-      ctx.stroke();
-      ctx.restore();
+      const bars = (color: string, alphaAt: (deg: number) => number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = RING.barWidth;
+        for (const deg of RING_BARS) {
+          const alpha = alphaAt(deg);
+          if (alpha <= 0) continue;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.rotate(rad(deg));
+          ctx.beginPath();
+          ctx.moveTo(0, -inner);
+          ctx.lineTo(0, -outer);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
 
-      // 2. Sector de victoria
-      // 0 grados es las 12 en punto (-Math.PI / 2)
+      // 1. Aro apagado, con una estela tras el puntero proporcional a su velocidad
+      const trail = Math.min(75, Math.max(0, angleDeg - lastDrawnRef.current) * 5);
+      lastDrawnRef.current = angleDeg;
+      bars(ink, (deg) => {
+        const behind = (((angleDeg - deg) % 360) + 360) % 360;
+        return behind < trail ? 0.14 + 0.5 * (1 - behind / trail) : 0.14;
+      });
+
+      // 2. Zona que gana: recortada en su angulo exacto, no redondeada a la marca mas cercana
       if (calculation) {
-        const startAngleRad = (calculation.sectorStartAngle * Math.PI) / 180 - Math.PI / 2;
-        const endAngleRad = (calculation.sectorEndAngle * Math.PI) / 180 - Math.PI / 2;
-
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius - 2, startAngleRad, endAngleRad, false);
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, outer + 4, rad(start - 90), rad(end - 90));
         ctx.closePath();
-
-        ctx.fillStyle = moss;
-        ctx.fill();
-
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = moss;
-        ctx.stroke();
+        ctx.clip();
+        bars(win, () => 1);
         ctx.restore();
       }
 
-      // 3. Marcas perimetrales de precisión (cada UPGRADE_TICK_DEG grados)
-      ctx.save();
+      // 3. Linea interior: el mismo sector, legible aunque sea de un grado
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 2;
       ctx.strokeStyle = ink;
-      for (let i = 0; i < 360 / UPGRADE_TICK_DEG; i++) {
-        const rad = (i * UPGRADE_TICK_DEG * Math.PI) / 180 - Math.PI / 2;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.arc(0, 0, inner - 9, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (calculation) {
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = win;
         ctx.beginPath();
-        ctx.moveTo(cx + (radius - 4) * Math.cos(rad), cy + (radius - 4) * Math.sin(rad));
-        ctx.lineTo(cx + (radius - 14) * Math.cos(rad), cy + (radius - 14) * Math.sin(rad));
-        ctx.globalAlpha = i % 2 === 0 ? 0.55 : 0.28;
-        ctx.lineWidth = i % 2 === 0 ? 3 : 1.5;
+        ctx.arc(0, 0, inner - 9, rad(start - 90), rad(end - 90));
         ctx.stroke();
       }
-      ctx.restore();
 
-      // 4. Borde exterior con bisel
-      ctx.save();
-      ctx.strokeStyle = ink;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
-      ctx.globalAlpha = 0.3;
-      ctx.lineWidth = 8;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 4, 0, 2 * Math.PI);
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-
-      // 5. Centro fijo con porcentaje y multiplicador
-      const hubRadius = radius * 0.46;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, hubRadius, 0, 2 * Math.PI);
-      ctx.fillStyle = hubBg;
-      ctx.fill();
+      // Un punto por cada marca que suena al pasar el puntero
+      ctx.fillStyle = ink;
       ctx.globalAlpha = 0.35;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = ink;
-      ctx.stroke();
-      ctx.restore();
+      for (let deg = 0; deg < 360; deg += UPGRADE_TICK_DEG) {
+        ctx.beginPath();
+        ctx.arc((inner - 18) * Math.sin(rad(deg)), (inner - 18) * Math.cos(rad(deg)), 1.5, 0, 7);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
-      // Texto de probabilidad y multiplicador, bajo el eje de la aguja para que no lo tape
-      ctx.save();
+      // 4. Centro: la probabilidad manda, el multiplicador acompana
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '800 42px monospace';
-      ctx.fillStyle = moss;
-      ctx.fillText(
-        calculation ? `${formatPercent(calculation.winPercentage, lang)}%` : '—',
-        cx,
-        cy + 40
-      );
       if (calculation) {
-        ctx.font = '700 26px monospace';
-        ctx.globalAlpha = 0.75;
         ctx.fillStyle = ink;
-        ctx.fillText(`${formatMultiplier(calculation.multiplier, lang)}x`, cx, cy + 82);
+        ctx.font = `600 46px ${font}`;
+        ctx.fillText(`${formatPercent(calculation.winPercentage, lang)}%`, 0, -8);
+        ctx.font = `500 18px ${font}`;
+        ctx.globalAlpha = 0.7;
+        ctx.fillText(`${formatMultiplier(calculation.multiplier, lang)}x`, 0, 30);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ink;
+        for (const [y, alpha] of [
+          [-14, 0.45],
+          [8, 0.2],
+        ]) {
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.moveTo(-20, y + 10);
+          ctx.lineTo(0, y - 10);
+          ctx.lineTo(20, y + 10);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.restore();
 
-      // 6. La flecha giratoria
-      // angleDeg: 0° apunta a las 12 en punto
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate((angleDeg * Math.PI) / 180);
-
-      // Sombra de la aguja
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetX = 2;
-      ctx.shadowOffsetY = 3;
-
-      // Cuerpo de la aguja
-      ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.lineTo(-2, -radius + 32);
-      ctx.lineTo(2, -radius + 32);
-      ctx.lineTo(4, 0);
-      ctx.fillStyle = marker;
-      ctx.fill();
-
-      // Punta triangular, con contorno claro para que se lea sobre el sector verde
-      ctx.beginPath();
-      ctx.moveTo(0, -radius + 6);
-      ctx.lineTo(-11, -radius + 30);
-      ctx.lineTo(11, -radius + 30);
-      ctx.closePath();
-      ctx.fillStyle = marker;
-      ctx.fill();
+      // 5. Puntero: por fuera del aro, con un hilo que cruza las marcas para leer el borde.
+      // Toma el color de la zona sobre la que esta, sin adelantar el resultado.
+      const color = calculation && inSector(angleDeg, start, end) ? win : ink;
+      ctx.rotate(rad(angleDeg));
+      ctx.lineCap = 'butt';
       ctx.lineWidth = 2;
       ctx.strokeStyle = ink;
-      ctx.stroke();
-
-      // Perno central
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, 2 * Math.PI);
-      ctx.fillStyle = hubBg;
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = marker;
+      ctx.moveTo(0, -inner + 4);
+      ctx.lineTo(0, -outer - 6);
       ctx.stroke();
-
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, 2 * Math.PI);
-      ctx.fillStyle = marker;
+      ctx.moveTo(0, -outer - 4);
+      ctx.lineTo(-9, -outer - 19);
+      ctx.lineTo(9, -outer - 19);
+      ctx.closePath();
       ctx.fill();
-
-      ctx.restore();
     },
     [calculation, lang]
   );
 
   // Redibujar rueda estática al montar o cambiar cálculos
   useEffect(() => {
-    drawWheel(currentAngleRef.current);
+    const redraw = () => drawWheel(currentAngleRef.current);
+    redraw();
+    // El canvas no se entera solo del cambio de tema ni de que la fuente termino de cargar.
+    document.fonts.ready.then(redraw);
+    const themeObserver = new MutationObserver(redraw);
+    themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    return () => themeObserver.disconnect();
   }, [drawWheel]);
 
   // Todo lo que el giro lee va por ref: el padre recrea los callbacks en cada render y, como
