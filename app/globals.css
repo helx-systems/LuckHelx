@@ -2,7 +2,7 @@
   /* Barras de desplazamiento, casillas y listas nativas siguen al tema. */
   color-scheme: dark;
 
-  /* --font-heading, --font-body y --font-mono las define next/font en <html> (app/layout.tsx).
+  /* --font-body y --font-display las define next/font en <html> (app/layout.tsx).
      Redeclararlas aca con el nombre literal les ganaba por orden y la fuente web nunca cargaba. */
 
   /* Dark theme (default) — warm ink, not near-black */
@@ -14,11 +14,11 @@
   --text-muted: #a69d8a;
   --text-dim: #8c8473;
 
-  /* Escala tipografica: seis pasos. Inter para la interfaz, mono solo para cifras y la slab solo en la marca. */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 0.9375rem;
-  --text-lg: 1.25rem;
+  /* Escala tipografica: seis pasos. Barlow en todo; su condensada, en titulos y cifras grandes. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.375rem;
   --text-xl: 1.75rem;
   --text-2xl: 2.5rem;
 
@@ -119,6 +119,7 @@ html, body {
   padding: 0;
   margin: 0;
   font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   background: var(--bg);
   color: var(--text-main);
   min-height: 100svh;
@@ -126,28 +127,23 @@ html, body {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+h1, h2 {
+  font-family: var(--font-display);
+}
+
 h1, h2, h3, h4 {
   font-weight: 600;
   margin-top: 0;
 }
 
-h1 {
-  letter-spacing: -0.015em;
-}
-
 /* El navegador no hereda la fuente en los controles: sin esto los botones salen en Arial. */
 button, input, select, textarea {
   font-family: inherit;
+  font-variant-numeric: inherit;
 }
 
 strong, b {
   font-weight: 600;
-}
-
-/* Numeric/ledger values — tabular monospace everywhere a number is the point */
-.mono-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Layout ---- */
@@ -309,7 +305,6 @@ strong, b {
 }
 
 .chest-section-count {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -408,7 +403,6 @@ strong, b {
 
 .chest-card-cost {
   margin-top: auto;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-md);
   font-weight: 600;
@@ -448,7 +442,6 @@ strong, b {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.25rem 0.5rem;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
 }
@@ -537,7 +530,6 @@ strong, b {
 }
 
 .chest-detail-cost {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xl);
   font-weight: 600;
@@ -562,7 +554,6 @@ strong, b {
 }
 
 .chest-detail-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--accent-xp);
 }
@@ -617,7 +608,7 @@ strong, b {
 .brand-title {
   font-size: var(--text-lg);
   font-weight: 600;
-  font-family: var(--font-heading);
+  font-family: var(--font-display);
   white-space: nowrap;
   color: var(--text-main);
 }
@@ -747,7 +738,6 @@ strong, b {
   color: var(--accent-xp);
   padding: 0.375rem 0.75rem;
   border-radius: var(--radius);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: var(--text-md);
@@ -1158,7 +1148,6 @@ dialog.modal-backdrop::backdrop {
   font-size: var(--text-md);
 }
 .reward-cost {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--accent-xp);
   font-weight: 600;
@@ -1237,7 +1226,6 @@ dialog.modal-backdrop::backdrop {
 }
 
 .ledger-gutter {
-  font-family: var(--font-mono);
   color: var(--accent-primary);
   font-weight: 600;
 }
@@ -1280,7 +1268,6 @@ dialog.modal-backdrop::backdrop {
 }
 
 .ledger-value {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--accent-xp);
   font-weight: 600;
@@ -1296,7 +1283,6 @@ dialog.modal-backdrop::backdrop {
 }
 
 .ledger-total {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xl);
   font-weight: 600;
@@ -1541,7 +1527,6 @@ img[src$='/256fx256f'] {
 /* El carrete es el sujeto de la pantalla. El nombre de la caja lo acompaña en voz baja:
    con un titular de 2,4rem encima, competía con lo único que el usuario mira. */
 .reel-stage-case {
-  font-family: var(--font-mono);
   font-size: var(--text-md);
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -1764,7 +1749,6 @@ img[src$='/256fx256f'] {
 }
 
 .battle-combatant-value {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-xp);
@@ -2099,7 +2083,6 @@ img[src$='/256fx256f'] {
 }
 
 .battle-cost-val {
-  font-family: var(--font-mono);
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--accent-xp);
@@ -2200,7 +2183,6 @@ img[src$='/256fx256f'] {
 }
 
 .battle-total-value {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-xp);
@@ -2262,7 +2244,6 @@ img[src$='/256fx256f'] {
 }
 
 .battle-result-item-val {
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--accent-xp);
 }
@@ -2343,7 +2324,6 @@ img[src$='/256fx256f'] {
   position: absolute;
   top: 0;
   right: 0;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -2359,7 +2339,6 @@ img[src$='/256fx256f'] {
 /* Precio de referencia: mono porque es un valor, y apagado porque no es el sujeto de la
    tarjeta. El desgaste del que sale va en el title, no compitiendo con el nombre. */
 .inventory-price {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   color: var(--accent-xp);
@@ -2735,9 +2714,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 .wheel-hub strong {
-  font-size: clamp(1.5rem, 7vw, 2.25rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 9vw, 3.25rem);
+  line-height: 1;
 }
 .wheel-hub span {
   font-size: var(--text-md);
@@ -2747,7 +2726,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   inset: 35%;
 }
 .wheel-hub-small strong {
-  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  font-size: clamp(1.5rem, 6vw, 2.25rem);
   color: var(--light);
 }
 /* Puntero fijo de la ruleta diaria, montado sobre el marco. */
@@ -2911,7 +2890,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   justify-content: center;
   gap: 0.375rem;
   margin: 0;
-  font-size: var(--text-lg);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.15;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--accent-xp);
@@ -3084,7 +3065,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   width: 100%;
   padding: 0.375rem 2.25rem 0.375rem 0.5rem;
   font-size: var(--text-sm);
-  font-family: var(--font-mono, monospace);
   font-weight: 600;
   background: var(--bg-input, var(--bg-main));
   border: 1px solid var(--border);
@@ -3210,7 +3190,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   align-items: center;
   gap: 0.25rem;
   font-size: var(--text-xs);
-  font-family: var(--font-mono);
   color: var(--accent-primary);
 }
 .upg-qty {

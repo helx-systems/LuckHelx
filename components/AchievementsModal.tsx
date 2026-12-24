@@ -204,7 +204,6 @@ export default function AchievementsModal({
                         color: 'var(--accent-primary)',
                         fontWeight: 600,
                         fontSize: 'var(--text-xs)',
-                        fontFamily: 'var(--font-mono)',
                       }}
                     >
                       <IconCheck size={12} /> {t('ach.done')}
@@ -214,7 +213,6 @@ export default function AchievementsModal({
                       style={{
                         color: 'var(--text-muted)',
                         fontSize: 'var(--text-xs)',
-                        fontFamily: 'var(--font-mono)',
                       }}
                     >
                       {ach.current} / {ach.target}

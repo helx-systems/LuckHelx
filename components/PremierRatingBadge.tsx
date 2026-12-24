@@ -199,7 +199,6 @@ export default function PremierRatingBadge({
             style={{
               fontSize: 'var(--text-sm)',
               fontWeight: 600,
-              fontFamily: 'var(--font-mono, monospace)',
               color: `color-mix(in oklab, ${tier.color} 80%, var(--text-main))`,
             }}
           >
@@ -288,7 +287,6 @@ export default function PremierRatingBadge({
               style={{
                 fontSize: 'var(--text-xl)',
                 fontWeight: 600,
-                fontFamily: 'var(--font-mono, monospace)',
                 color: `color-mix(in oklab, ${tier.color} 45%, var(--text-main))`,
                 lineHeight: 1.1,
                 marginTop: '2px',

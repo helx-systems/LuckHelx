@@ -468,7 +468,6 @@ export default function InventoryPage() {
                       <span
                         style={{
                           fontSize: 'var(--text-xs)',
-                          fontFamily: 'var(--font-mono, monospace)',
                           color: 'var(--text-muted)',
                           fontWeight: 600,
                         }}

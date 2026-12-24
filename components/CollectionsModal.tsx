@@ -161,7 +161,6 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                       style={{
                         fontSize: 'var(--text-xs)',
                         color: 'var(--text-muted)',
-                        fontFamily: 'var(--font-mono)',
                       }}
                     >
                       {col.collectedItems} / {col.totalItems}

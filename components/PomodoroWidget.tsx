@@ -162,7 +162,6 @@ export default function PomodoroWidget() {
           borderRadius: 'var(--radius)',
           color: isRunning ? 'var(--accent-primary)' : 'var(--text-main)',
           cursor: 'pointer',
-          fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         }}
         title={t('pomo.title')}
@@ -201,7 +200,6 @@ export default function PomodoroWidget() {
               style={{
                 fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
-                fontFamily: 'var(--font-mono)',
                 fontWeight: 600,
               }}
             >
@@ -215,7 +213,6 @@ export default function PomodoroWidget() {
               style={{
                 fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
-                fontFamily: 'var(--font-mono)',
               }}
             >
               Ciclo {completedCycles}
@@ -226,7 +223,6 @@ export default function PomodoroWidget() {
             style={{
               fontSize: 'var(--text-xl)',
               fontWeight: 600,
-              fontFamily: 'var(--font-mono)',
               textAlign: 'center',
               margin: '0.5rem 0 1rem',
               color: isRunning ? 'var(--accent-primary)' : 'var(--text-main)',

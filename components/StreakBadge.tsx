@@ -30,7 +30,7 @@ export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
     >
       <IconFlame size={15} />
       <span>
-        <span className="mono-value">{displayStreak}</span>{' '}
+        <span>{displayStreak}</span>{' '}
         {displayStreak === 1 ? t('streak.dayOne') : t('streak.dayOther')}
       </span>
     </div>

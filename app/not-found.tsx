@@ -34,7 +34,6 @@ export default function NotFound() {
           style={{
             fontSize: 'var(--text-2xl)',
             fontWeight: 600,
-            fontFamily: 'var(--font-mono)',
             color: 'var(--accent-xp)',
             marginBottom: '0.5rem',
             lineHeight: 1,

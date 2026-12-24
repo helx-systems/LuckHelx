@@ -121,7 +121,6 @@ export default function BatchOpeningModal({
               <span
                 style={{
                   fontSize: 'var(--text-xs)',
-                  fontFamily: 'var(--font-mono, monospace)',
                   fontWeight: 600,
                   color: 'var(--text-muted)',
                 }}

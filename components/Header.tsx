@@ -147,7 +147,7 @@ export default function Header({
             {/* Saldo de XP global persistente */}
             <div className="header-xp-pill" title={t('header.xpBalance')}>
               <IconLightning size={14} color="var(--accent-xp)" />
-              <span className="mono-value">{fmtXp(balance)} XP</span>
+              <span>{fmtXp(balance)} XP</span>
             </div>
 
             {update && (

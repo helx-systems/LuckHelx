@@ -49,7 +49,6 @@ export default function FloatBar({
             alignItems: 'center',
             marginBottom: '0.375rem',
             fontSize: compact ? '0.72rem' : '0.8rem',
-            fontFamily: 'var(--font-mono, monospace)',
           }}
         >
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
@@ -169,7 +168,6 @@ export default function FloatBar({
             justifyContent: 'space-between',
             fontSize: 'var(--text-xs)',
             color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono, monospace)',
             marginTop: '0.25rem',
           }}
         >

@@ -365,7 +365,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               style={{ display: 'flex', justifyContent: 'space-between' }}
             >
               <span>{t('settings.masterVolume')}</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
+              <span style={{ color: 'var(--accent-primary)' }}>
                 {Math.round(volume * 100)}%
               </span>
             </label>
@@ -589,7 +589,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             <IconLogo size={20} />
             <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>LuckHelx</span>
           </div>
-          <span style={{ fontFamily: 'var(--font-mono)' }}>
+          <span>
             {(update.data?.current ?? update.current)
               ? `v${update.data?.current ?? update.current}`
               : '—'}

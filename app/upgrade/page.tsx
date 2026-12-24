@@ -1272,7 +1272,6 @@ export default function UpgradePage() {
               <div
                 style={{
                   fontSize: 'var(--text-md)',
-                  fontFamily: 'var(--font-mono)',
                   color: 'var(--accent-xp)',
                   fontWeight: 600,
                   marginBottom: '1.25rem',
@@ -1357,7 +1356,6 @@ export default function UpgradePage() {
                   <span style={{ color: 'var(--text-muted)' }}>{t('upg.serverSeed')}</span>
                   <div
                     style={{
-                      fontFamily: 'var(--font-mono)',
                       wordBreak: 'break-all',
                       background: 'var(--bg)',
                       padding: '0.375rem',
@@ -1372,7 +1370,6 @@ export default function UpgradePage() {
                   <span style={{ color: 'var(--text-muted)' }}>{t('upg.clientSeed')}</span>
                   <div
                     style={{
-                      fontFamily: 'var(--font-mono)',
                       background: 'var(--bg)',
                       padding: '0.375rem',
                       borderRadius: 'var(--radius)',
@@ -1386,7 +1383,6 @@ export default function UpgradePage() {
                   <span style={{ color: 'var(--text-muted)' }}>{t('upg.nonce')}</span>
                   <div
                     style={{
-                      fontFamily: 'var(--font-mono)',
                       background: 'var(--bg)',
                       padding: '0.375rem',
                       borderRadius: 'var(--radius)',
@@ -1404,7 +1400,6 @@ export default function UpgradePage() {
                   </span>
                   <div
                     style={{
-                      fontFamily: 'var(--font-mono)',
                       wordBreak: 'break-all',
                       background: 'var(--bg)',
                       padding: '0.375rem',
@@ -1530,7 +1525,6 @@ export default function UpgradePage() {
                       alignItems: 'center',
                       gap: '1rem',
                       color: 'var(--text-muted)',
-                      fontFamily: 'var(--font-mono)',
                     }}
                   >
                     <span>

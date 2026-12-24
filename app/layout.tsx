@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Inter, Roboto_Slab } from 'next/font/google';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 import { I18nProvider } from '@/components/I18nProvider';
 import { getDb } from '@/lib/db';
 import { type MessageKey, translate } from '@/lib/i18n';
@@ -52,12 +52,17 @@ const JSON_LD = {
   },
 };
 
-const robotoSlab = Roboto_Slab({ subsets: ['latin'], variable: '--font-heading', display: 'swap' });
-const inter = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
-const plexMono = IBM_Plex_Mono({
+// Una sola familia: la condensada es para cifras grandes y titulos.
+const barlow = Barlow({
   subsets: ['latin'],
-  weight: ['500', '600'],
-  variable: '--font-mono',
+  weight: ['400', '500', '600'],
+  variable: '--font-body',
+  display: 'swap',
+});
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['600'],
+  variable: '--font-display',
   display: 'swap',
 });
 
@@ -80,7 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang={lang}
-      className={`${robotoSlab.variable} ${inter.variable} ${plexMono.variable}`}
+      className={`${barlow.variable} ${barlowCondensed.variable}`}
       suppressHydrationWarning
     >
       <head>

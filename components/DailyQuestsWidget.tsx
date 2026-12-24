@@ -218,7 +218,6 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                       fontSize: 'var(--text-xs)',
                       color: 'var(--accent-xp)',
                       fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
                     }}
                   >
                     +{fmtXp(q.bonusXp)} XP
@@ -245,7 +244,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                   }}
                 >
                   <span>{t('quests.progress')}</span>
-                  <span className="mono-value">
+                  <span>
                     {q.progress} / {q.target}
                   </span>
                 </div>

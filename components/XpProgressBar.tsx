@@ -23,7 +23,7 @@ export default function XpProgressBar({ xp }: { xp: number }) {
         <span style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>
           {t('xpbar.level', { n: currentLevel })}
         </span>
-        <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+        <span style={{ color: 'var(--text-muted)', }}>
           <strong style={{ color: 'var(--accent-xp)' }}>
             {/* El contador animado cuenta enteros: se le da el XP redondeado, y el valor
                 exacto con centesimas vive en el saldo del pie. */}

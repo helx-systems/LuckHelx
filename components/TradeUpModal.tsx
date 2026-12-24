@@ -369,7 +369,6 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
               <span
                 style={{
                   fontSize: 'var(--text-sm)',
-                  fontFamily: 'var(--font-mono)',
                   color: gradeTextColor(getCs2Grade(wonItem).hex),
                   fontWeight: 600,
                 }}
@@ -759,7 +758,6 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                     <span
                       style={{
                         fontSize: 'var(--text-xs)',
-                        fontFamily: 'var(--font-mono)',
                         color: gradeTextColor(preview.targetGrade.hex),
                       }}
                     >
@@ -805,7 +803,6 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                         </div>
                         <span
                           style={{
-                            fontFamily: 'var(--font-mono)',
                             fontWeight: 600,
                             color: gradeTextColor(out.grade.hex),
                           }}

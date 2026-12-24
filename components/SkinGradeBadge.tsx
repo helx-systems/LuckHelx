@@ -47,7 +47,6 @@ export default function SkinGradeBadge({
           display: 'inline-flex',
           alignItems: 'center',
           gap: sizeConfig.gap,
-          letterSpacing: '-0.01em',
         }}
       >
         {showDot && (
