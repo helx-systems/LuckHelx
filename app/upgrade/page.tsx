@@ -991,7 +991,9 @@ export default function UpgradePage() {
                       style={{ borderBottom: `3px solid ${grade.hex}` }}
                       onClick={() => toggleInputItem(item)}
                     >
-                      {item.image && <img src={item.image} alt="" className="upg-img" />}
+                      {item.image && (
+                        <img src={item.image} alt="" className="upg-img" loading="lazy" />
+                      )}
                       <span className="upg-name">{item.name}</span>
                       <SkinGradeBadge grade={grade} size="xs" variant="text" />
                       <span className="upg-price">
@@ -1139,7 +1141,9 @@ export default function UpgradePage() {
                     style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
                     onClick={() => pickTarget(target)}
                   >
-                    {target.image && <img src={target.image} alt="" className="upg-img" />}
+                    {target.image && (
+                      <img src={target.image} alt="" className="upg-img" loading="lazy" />
+                    )}
                     <span className="upg-name">{target.name}</span>
                     <SkinGradeBadge grade={targetGrade} size="xs" variant="text" />
                     <span className="upg-price" style={{ color: 'var(--accent-xp)' }}>

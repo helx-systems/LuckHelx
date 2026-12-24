@@ -4,7 +4,8 @@ import { GET as getLedger } from '@/app/api/ledger/route';
 import { exportBackup, restoreBackup } from './backup';
 import { createTestDb, type Db, initSchema } from './db';
 import { listQuestsWithProgress } from './quests';
-import { derivePremierStatsFromTasks, syncPremierRating } from './ranks';
+import { derivePremierStatsFromTasks } from './ranks';
+import { syncPremierRating } from './ranks-store';
 import { getXpBalance } from './settings-store';
 import { completeTask, deleteTask, insertTask, resetRecurringTasks } from './tasks-store';
 

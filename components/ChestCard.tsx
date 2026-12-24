@@ -10,6 +10,7 @@ import {
 } from '@/lib/chest-grid';
 import type { MessageKey } from '@/lib/i18n';
 import type { Rarity, TierOdds } from '@/lib/rewards';
+import { steamThumb } from '@/lib/steam-image';
 import { useI18n } from './I18nProvider';
 
 export const RARITY_KEY: Record<Rarity, MessageKey> = {
@@ -67,7 +68,14 @@ export default function ChestCard({
     >
       <span className="chest-card-media">
         {chest.image && (
-          <img src={chest.image} alt="" width={160} height={120} loading="lazy" decoding="async" />
+          <img
+            src={steamThumb(chest.image)}
+            alt=""
+            width={160}
+            height={120}
+            loading="lazy"
+            decoding="async"
+          />
         )}
         {itemCount <= FEW_SKINS_MAX && (
           <span className="chest-card-flag">{t('chest.fewSkins')}</span>

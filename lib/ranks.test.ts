@@ -8,15 +8,17 @@ import {
   derivePremierStatsFromTasks,
   formatPremierRating,
   getCs2Rank,
-  getLatestPremierRating,
-  getPremierHistory,
-  getPremierPeakRating,
   getPremierPerks,
   getPremierTier,
   PREMIER_MIN_RATING,
   PREMIER_TIERS,
-  syncPremierRating,
 } from './ranks';
+import {
+  getLatestPremierRating,
+  getPremierHistory,
+  getPremierPeakRating,
+  syncPremierRating,
+} from './ranks-store';
 import { completeTask, insertTask } from './tasks-store';
 
 describe('CS2 Classic Ranks System (Backwards-Compatibility)', () => {

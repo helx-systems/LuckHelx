@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { BOTS, executeCaseBattle, listCaseBattles } from '@/lib/case-battle';
+import { executeCaseBattle, listCaseBattles } from '@/lib/case-battle';
+import { BOTS } from '@/lib/case-battle-bots';
 import { getDb } from '@/lib/db';
 
 export async function GET() {

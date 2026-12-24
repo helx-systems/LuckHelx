@@ -16,7 +16,8 @@ import {
   IconTarget,
   IconUser,
 } from '@/components/Icons';
-import { BOTS, type CaseBattleBot, type CaseBattleResult } from '@/lib/case-battle';
+import type { CaseBattleResult } from '@/lib/case-battle';
+import { BOTS, type CaseBattleBot } from '@/lib/case-battle-bots';
 import {
   BATTLE_CELL_WIDTH,
   buildReel,
