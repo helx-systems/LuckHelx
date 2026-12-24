@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { derivedOpenCost } from './case-pricing';
 import { createTestDb, type Db } from './db';
 import { expectedUnits } from './rewards';
@@ -11,6 +11,7 @@ import {
 } from './rewards-store';
 import { getXpBalance, incrementXpBalance } from './settings-store';
 import { setSkinPrice } from './skin-prices';
+import { calculateTradeUpProbabilities, executeTradeUp } from './trade-up';
 
 const add = (
   db: Db,
@@ -83,5 +84,81 @@ describe('precio de las cajas del catalogo', () => {
       { rarity: 'legendary', units: 10_000 },
     ];
     expect(expectedUnits(items)).toBeCloseTo((78.68 * 100 + 1.5 * 10_000) / 80.18, 6);
+  });
+});
+
+function contract(prefix: string) {
+  const db = createTestDb();
+  add(db, `${prefix}-caja`, 'chest', 100, 'rare');
+  add(db, `${prefix}-in`, 'chest_item', 100, 'common', '#4b69ff');
+  add(db, `${prefix}-out`, 'chest_item', 100, 'rare', '#8847ff');
+  addChestContents(db, `${prefix}-caja`, `${prefix}-in`);
+  addChestContents(db, `${prefix}-caja`, `${prefix}-out`);
+  setSkinPrice(db, `${prefix}-in`, 1, null);
+  setSkinPrice(db, `${prefix}-out`, 25, null);
+  for (let i = 0; i < 10; i++) {
+    db.prepare(
+      `INSERT INTO redemptions (id, reward_id, xp_spent, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity)
+       VALUES (?, ?, 0, 'x', ?, ?, 'common')`
+    ).run(`r${i}`, `${prefix}-caja`, `${prefix}-in`, `${prefix}-in`);
+  }
+  return { db, ids: Array<string>(10).fill(`${prefix}-in`) };
+}
+
+const count = (db: Db, table: string) =>
+  (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+
+describe('cargo del trade-up', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Entran 10 x 100, sale 2500: el cargo es 1500.
+  it('cobra lo que anuncia la vista previa y lo deja en el historial', () => {
+    const { db, ids } = contract('csgo');
+    expect(calculateTradeUpProbabilities(db, ids).feeUnits).toBe(1500);
+    incrementXpBalance(db, 2000);
+    executeTradeUp(db, { itemIds: ids });
+    expect(getXpBalance(db)).toBe(500);
+    expect(
+      db.prepare('SELECT xp_spent FROM redemptions WHERE won_item_id = ?').get('csgo-out')
+    ).toEqual({ xp_spent: 1500 });
+  });
+
+  it('sin saldo para el cargo no consume ni anota nada', () => {
+    const { db, ids } = contract('csgo');
+    expect(() => executeTradeUp(db, { itemIds: ids })).toThrow();
+    expect(count(db, 'item_sales')).toBe(0);
+    expect(count(db, 'trade_ups')).toBe(0);
+    expect(count(db, 'redemptions')).toBe(10);
+  });
+
+  it('el flujo por rareza tambien cobra', () => {
+    const { db, ids } = contract('csgo');
+    // Grados mezclados: la vista previa falla y sortea por rareza en todo el catalogo.
+    db.prepare("UPDATE redemptions SET won_item_id = 'csgo-otra' WHERE id = 'r9'").run();
+    add(db, 'csgo-otra', 'chest_item', 100, 'common', '#b0c3d9');
+    setSkinPrice(db, 'csgo-otra', 1, null);
+    ids[9] = 'csgo-otra';
+    db.prepare("UPDATE redemptions SET won_item_name = 'csgo-otra' WHERE id = 'r9'").run();
+    incrementXpBalance(db, 2000);
+    executeTradeUp(db, { inputRarity: 'common', itemIds: ids });
+    expect(getXpBalance(db)).toBe(500);
+  });
+
+  it('rechaza si el cargo no es el que se vio, sin consumir nada', () => {
+    const { db, ids } = contract('csgo');
+    incrementXpBalance(db, 10_000);
+    const seen = calculateTradeUpProbabilities(db, ids).feeUnits;
+    setSkinPrice(db, 'csgo-out', 40, null);
+    expect(() => executeTradeUp(db, { itemIds: ids, expectedFeeUnits: seen })).toThrow();
+    expect(count(db, 'item_sales')).toBe(0);
+    expect(getXpBalance(db)).toBe(10_000);
+    executeTradeUp(db, { itemIds: ids, expectedFeeUnits: 3000 });
+    expect(getXpBalance(db)).toBe(7000);
+  });
+
+  it('entre skins del usuario no hay cargo', () => {
+    const { db, ids } = contract('mia');
+    executeTradeUp(db, { itemIds: ids });
+    expect(count(db, 'trade_ups')).toBe(1);
   });
 });

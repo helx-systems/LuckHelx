@@ -36,7 +36,7 @@ interface TradeUpModalProps {
 }
 
 export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: TradeUpModalProps) {
-  const { t } = useI18n();
+  const { t, fmtXp } = useI18n();
   const [selectedGrade, setSelectedGrade] = useState<Cs2GradeId>('milspec');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<TradeUpPreviewResult | null>(null);
@@ -121,6 +121,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         return;
       }
       setLoadingPreview(true);
+      setPreview(null);
       setError(null);
       try {
         const res = await fetch('/api/inventory/trade-up', {
@@ -158,7 +159,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
 
   // Ejecutar el contrato
   const handleSignContract = async () => {
-    if (selectedIds.length !== 10 || submitting) return;
+    // Sin vista previa no se vio el cargo.
+    if (selectedIds.length !== 10 || !preview || submitting) return;
     soundFX.playClick();
     setSubmitting(true);
     setError(null);
@@ -170,6 +172,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
         body: JSON.stringify({
           inputGrade: selectedGrade,
           itemIds: selectedIds,
+          expectedFeeUnits: preview.feeUnits,
         }),
       });
 
@@ -205,6 +208,8 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
     } catch (err) {
       setError(err instanceof Error ? err.message : t('tu.errProcess'));
       setStep('select');
+      // Se descarta la seleccion: al rearmarla se pide una vista previa nueva.
+      setSelectedIds([]);
     } finally {
       setSubmitting(false);
     }
@@ -448,6 +453,11 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                   {t('tu.confirmBody')} <strong>{targetGradeInfo?.name}</strong>.
                 </p>
+                {preview && preview.feeUnits > 0 && (
+                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.9rem' }}>
+                    {t('tu.fee', { xp: fmtXp(preview.feeUnits) })}
+                  </p>
+                )}
               </div>
 
               {preview && (
@@ -505,7 +515,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   type="button"
                   className="btn-action"
                   onClick={handleSignContract}
-                  disabled={submitting}
+                  disabled={submitting || !preview}
                   style={{
                     background: 'var(--accent-primary)',
                     color: 'var(--bg)',
@@ -952,7 +962,7 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                   type="button"
                   className="btn-action"
                   onClick={() => setStep('confirm')}
-                  disabled={selectedIds.length !== 10}
+                  disabled={selectedIds.length !== 10 || !preview}
                   style={{
                     padding: '0.6rem 1.4rem',
                     fontWeight: 700,

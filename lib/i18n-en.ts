@@ -702,6 +702,8 @@ export const en = {
   'tu.toInventory': 'Send to inventory',
   'tu.confirmTitle': 'Irreversible contract confirmation',
   'tu.confirmBody': 'The 10 selected skins will be permanently destroyed to get 1 skin of grade',
+  'tu.fee': 'Signing this contract costs {xp} XP.',
+  'err.tu.feeChanged': 'The contract fee changed. Pick the skins again.',
   'tu.odds': 'Odds by Collection:',
   'tu.collection': '{n} skins ({pct}%) → {outcomes} results',
   'tu.signing': 'Signing...',

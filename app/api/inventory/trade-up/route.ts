@@ -20,12 +20,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'cuerpo de solicitud invalido' }, { status: 400 });
   }
 
-  const { inputGrade, inputRarity, itemIds, operationId, preview } = body as {
+  const { inputGrade, inputRarity, itemIds, operationId, preview, expectedFeeUnits } = body as {
     inputGrade?: unknown;
     inputRarity?: unknown;
     itemIds: unknown;
     operationId?: unknown;
     preview?: unknown;
+    expectedFeeUnits?: unknown;
   };
 
   if (
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
       inputRarity: typeof inputRarity === 'string' ? (inputRarity as TradeUpInputRarity) : undefined,
       itemIds,
       operationId: safeOpId,
+      expectedFeeUnits: typeof expectedFeeUnits === 'number' ? expectedFeeUnits : undefined,
     });
 
     return NextResponse.json(result);

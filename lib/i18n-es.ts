@@ -706,6 +706,8 @@ export const es: Record<MessageKey, string> = {
   'tu.confirmTitle': 'Confirmación de contrato irreversible',
   'tu.confirmBody':
     'Las 10 skins seleccionadas serán destruidas permanentemente para obtener 1 skin de grado',
+  'tu.fee': 'Firmar este contrato cuesta {xp} XP.',
+  'err.tu.feeChanged': 'El cargo del contrato cambió. Vuelve a elegir las skins.',
   'tu.odds': 'Probabilidades por Colección:',
   'tu.collection': '{n} skins ({pct}%) → {outcomes} resultados',
   'tu.signing': 'Firmando...',
