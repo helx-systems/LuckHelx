@@ -632,7 +632,7 @@ class SoundFX {
     const half = at(0.5);
     const end = Math.max(half + 0.05, t0 + timesMs[last] / 1000 - 0.6);
     const osc = ctx.createOscillator();
-    osc.type = 'triangle';
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(180, t0);
     for (let k = 1; k <= 12; k++)
       osc.frequency.linearRampToValueAtTime(180 + (340 * k) / 12, at(k / 12));
