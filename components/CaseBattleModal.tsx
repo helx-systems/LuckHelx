@@ -297,7 +297,7 @@ export default function CaseBattleModal({
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             if (stale()) return;
-            soundFX.playBattleRound(roundIdx);
+            soundFX.playBattleRound();
             cancelTicksRef.current = soundFX.scheduleReelTicks(
               reelTickTimes(dur, curPReel),
               'battle'
@@ -338,7 +338,6 @@ export default function CaseBattleModal({
           setBotRunningTotal(bTotalCents / 100);
 
           if (roundIdx < result.rounds.length - 1) {
-            timersRef.current.push(setTimeout(() => soundFX.playBattleGap(), 650));
             timersRef.current.push(
               setTimeout(() => {
                 runRound(roundIdx + 1);

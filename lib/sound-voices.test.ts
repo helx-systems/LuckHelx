@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_VOICES, planTicks, renderTick, TICK_VARIANTS, VOICES } from './sound-voices';
+import { MAX_VOICES, planTicks, VOICES } from './sound-voices';
 
 const DUR = [0.03, 0.03, 0.03];
 // Generador fijo para que el plan sea reproducible.
@@ -30,11 +30,6 @@ describe('planTicks', () => {
     expect(v.every((x, i) => i === 0 || x !== v[i - 1])).toBe(true);
   });
 
-  it('solo los ultimos cuatro van con reverb', () => {
-    const tail = planTicks(TIMES, VOICES.chest, DUR, seq()).map((e) => e.tail);
-    expect(tail).toEqual([false, false, false, false, false, true, true, true, true]);
-  });
-
   it('nunca supera el techo de voces simultaneas', () => {
     const dense = Array.from({ length: 80 }, (_, i) => i * 25);
     const long = [0.5, 0.5, 0.5];
@@ -61,19 +56,5 @@ describe('planTicks', () => {
 
   it('sin ticks no hay plan', () => {
     expect(planTicks([], VOICES.upgrade, DUR)).toEqual([]);
-  });
-});
-
-describe('renderTick', () => {
-  it('cada voz y variante da un buffer corto, audible y sin saturar', () => {
-    for (const voice of Object.values(VOICES)) {
-      for (let v = 0; v < TICK_VARIANTS; v++) {
-        const data = renderTick(voice, v, 44100);
-        const peak = data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-        expect(data.length).toBeLessThan(44100 * 0.08);
-        expect(peak).toBeGreaterThan(0.05);
-        expect(peak).toBeLessThan(1);
-      }
-    }
   });
 });

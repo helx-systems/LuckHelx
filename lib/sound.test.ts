@@ -1,66 +1,67 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reelTickTimes } from './chest-reel';
 
-// AudioContext falso que anota cada nodo: alcanza para contar nodos, volumen y cancelación.
-function fakeContext() {
-  const param = () => ({
-    value: 0,
-    setValueAtTime: vi.fn(),
-    exponentialRampToValueAtTime: vi.fn(),
-    linearRampToValueAtTime: vi.fn(),
-    setTargetAtTime: vi.fn(),
-  });
-  const nodes: ReturnType<typeof node>[] = [];
-  const node = (kind: string) => ({
+// AudioContext falso que anota cada nodo; el nombre del archivo viaja como buffer.
+function fakeAudio(missing: string[] = []) {
+  const param = () => ({ value: 0, setValueAtTime: vi.fn(), setTargetAtTime: vi.fn() });
+  const make = (kind: string) => ({
     kind,
     gain: param(),
-    frequency: param(),
-    detune: param(),
-    Q: param(),
     pan: param(),
-    playbackRate: { ...param(), value: 1 },
+    playbackRate: param(),
     threshold: param(),
     knee: param(),
     ratio: param(),
     attack: param(),
     release: param(),
-    type: '',
-    buffer: null as null | { duration: number },
+    buffer: null as null | { name: string },
     onended: null as null | (() => void),
-    connect: vi.fn(),
+    connect: vi.fn((to: unknown) => to),
     disconnect: vi.fn(),
     start: vi.fn(),
     stop: vi.fn(),
   });
-  const make = (kind: string) => () => {
-    const n = node(kind);
+  const nodes: ReturnType<typeof make>[] = [];
+  const node = (kind: string) => {
+    const n = make(kind);
     nodes.push(n);
     return n;
   };
   const ctx = {
     currentTime: 10,
-    sampleRate: 8000,
     state: 'running',
     destination: {},
     resume: vi.fn(),
-    createGain: make('gain'),
-    createOscillator: make('osc'),
-    createBufferSource: make('source'),
-    createBiquadFilter: make('filter'),
-    createStereoPanner: make('panner'),
-    createDynamicsCompressor: make('compressor'),
-    createConvolver: make('convolver'),
-    createBuffer: vi.fn((_channels: number, length: number, rate: number) => {
-      const data = new Float32Array(length);
-      return { duration: length / rate, getChannelData: () => data };
-    }),
+    createGain: () => node('gain'),
+    createBufferSource: () => node('source'),
+    createStereoPanner: () => node('panner'),
+    createDynamicsCompressor: () => node('compressor'),
   };
-  return { ctx, nodes };
+  const fetched: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    const name = /\/sfx\/(.+)\.mp3/.exec(url)?.[1] ?? '';
+    fetched.push(name);
+    return { ok: !missing.includes(name), status: 404, arrayBuffer: async () => name };
+  });
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      // 100 ms de silencio de codificador y despues sonido.
+      decodeAudioData = async (name: string) => ({
+        name,
+        duration: 0.3,
+        sampleRate: 1000,
+        getChannelData: () => Float32Array.from({ length: 300 }, (_, i) => (i < 100 ? 0 : 0.5)),
+      });
+    }
+  );
+  return { ctx, nodes, fetched };
 }
 
-async function load(storage: Record<string, string> = {}) {
+async function load(storage: Record<string, string> = {}, missing: string[] = []) {
   vi.resetModules();
-  const fake = fakeContext();
+  const fake = fakeAudio(missing);
   vi.stubGlobal('window', {
     AudioContext: function AudioContext() {
       return fake.ctx;
@@ -72,31 +73,93 @@ async function load(storage: Record<string, string> = {}) {
       },
     },
   });
-  const { soundFX } = await import('./sound');
-  // El primer sonido arma el grafo fijo (master, compresor, reverb).
-  soundFX.playSale(1);
-  const fixed = fake.nodes.length;
-  return { soundFX, ...fake, made: () => fake.nodes.slice(fixed) };
+  const { soundFX, SFX_NAMES } = await import('./sound');
+  await soundFX.load();
+  const sources = () => fake.nodes.filter((n) => n.kind === 'source');
+  return {
+    soundFX,
+    SFX_NAMES,
+    ...fake,
+    sources,
+    played: () => sources().map((n) => n.buffer?.name),
+  };
 }
 
 const TIMES = reelTickTimes(6500, { targetOffset: 7348, pitchPx: 230, markerStartPx: 587 });
-const sourcesOf = (nodes: { kind: string }[]) => nodes.filter((n) => n.kind === 'source');
 
-beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('archivos', () => {
+  it('la lista que se carga es exactamente la que se publica', async () => {
+    const { SFX_NAMES } = await load();
+    const files = readdirSync('public/sfx').filter((f) => f.endsWith('.mp3'));
+    expect([...SFX_NAMES].sort()).toEqual(files.map((f) => f.replace('.mp3', '')).sort());
+  });
+
+  it('si uno falla avisa, no suena y el resto sigue', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { soundFX, played } = await load({}, ['error']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    soundFX.playError();
+    soundFX.playForge();
+    expect(played()).toEqual(['forge']);
+  });
+});
+
+describe('que suena', () => {
+  it('el premio manda: valor, costo y rareza eligen el archivo', async () => {
+    const { soundFX, played } = await load();
+    soundFX.playReveal({ rarity: 'rare', valueUnits: 10, costUnits: 50 });
+    soundFX.playReveal('legendary');
+    soundFX.playUpgradeResult(false, 'legendary');
+    soundFX.playUpgradeResult(true, 'epic');
+    soundFX.playUpgradeResult(true, 'legendary');
+    soundFX.playDailyReveal('epic');
+    soundFX.playDailyReveal('legendary');
+    soundFX.playTaskComplete(999);
+    soundFX.playTaskComplete(1000);
+    for (const units of [99, 100, 1000]) soundFX.playSale(units);
+    expect(played()).toEqual([
+      'drop-quiet',
+      'drop-legendary',
+      'upgrade-lose',
+      'upgrade-win',
+      'drop-legendary',
+      'wheel-win',
+      'wheel-jackpot',
+      'stamp',
+      'stamp-big',
+      'coin-1',
+      'coin-2',
+      'register',
+    ]);
+  });
+
+  it('los clics alternan tomas y los pegados se funden', async () => {
+    const { soundFX, ctx, played } = await load();
+    for (let i = 0; i < 4; i++) {
+      ctx.currentTime += 1;
+      soundFX.ui('select');
+      ctx.currentTime += 0.01;
+      soundFX.ui('select');
+    }
+    const names = played();
+    expect(names).toHaveLength(4);
+    expect(names.every((n, i) => i === 0 || n !== names[i - 1])).toBe(true);
+  });
 });
 
 describe('volumen', () => {
   it('es perceptual: la ganancia maestra es el cuadrado del ajuste, y se guarda el ajuste', async () => {
     const storage: Record<string, string> = { sound_volume: '0.5' };
     const { soundFX, nodes } = await load(storage);
-    const master = nodes[0];
-    expect(master.gain.setValueAtTime).toHaveBeenLastCalledWith(0.25, 10);
+    soundFX.playForge();
+    expect(nodes[0].gain.value).toBe(0.25);
     soundFX.setVolume(0.8);
-    expect(master.gain.setValueAtTime).toHaveBeenLastCalledWith(0.8 * 0.8, 10);
-    expect(soundFX.getVolume()).toBe(0.8);
+    expect(nodes[0].gain.setValueAtTime).toHaveBeenLastCalledWith(0.8 * 0.8, 10);
     expect(storage.sound_volume).toBe('0.8');
     soundFX.setVolume(1.5);
     expect(soundFX.getVolume()).toBe(0.8);
@@ -104,81 +167,56 @@ describe('volumen', () => {
 });
 
 describe('ticks del carrete', () => {
-  it('un tick es un nodo y los buffers se reutilizan entre giros', async () => {
-    const { soundFX, ctx, made } = await load();
-    const buffersBefore = ctx.createBuffer.mock.calls.length;
+  it('cada tick arranca a su hora y salta el silencio del mp3', async () => {
+    const { soundFX, sources } = await load();
     soundFX.scheduleReelTicks(TIMES, 'chest');
-    const first = made();
-    expect(ctx.createBuffer.mock.calls.length - buffersBefore).toBe(3);
-    soundFX.scheduleReelTicks(TIMES, 'chest');
-    expect(ctx.createBuffer.mock.calls.length - buffersBefore).toBe(3);
-    const spin = first.slice(first.findIndex((n) => n.kind === 'gain'));
-    expect(sourcesOf(spin)).toHaveLength(TIMES.length);
-    // Bus propio y ganancias compartidas: nada por tick aparte de la fuente.
-    expect(spin.length - TIMES.length).toBeLessThanOrEqual(8);
-    const starts = sourcesOf(spin).map((n) => (n as (typeof spin)[number]).start.mock.calls[0][0]);
-    expect(Math.min(...starts)).toBeGreaterThanOrEqual(10);
-    expect(Math.max(...starts)).toBeCloseTo(10 + TIMES[TIMES.length - 1] / 1000, 3);
+    expect(sources()).toHaveLength(TIMES.length);
+    const calls = sources().map((n) => n.start.mock.calls[0]);
+    expect(calls[calls.length - 1][0]).toBeCloseTo(10 + TIMES[TIMES.length - 1] / 1000, 3);
+    expect(calls.every(([, offset]) => offset === 0.1)).toBe(true);
   });
 
-  it('cancelar detiene cada fuente agendada y desconecta todo', async () => {
-    const { soundFX, made } = await load();
+  it('cancelar detiene cada fuente, y al terminar se desconecta', async () => {
+    const { soundFX, nodes, sources } = await load();
     const cancel = soundFX.scheduleReelTicks(TIMES, 'upgrade');
-    const spin = made();
     cancel();
-    const playing = spin.filter((n) => n.kind === 'source' || n.kind === 'osc');
-    expect(playing.length).toBe(TIMES.length + 1);
-    for (const n of playing) {
+    for (const n of sources()) {
       expect(n.stop).toHaveBeenLastCalledWith(10.03);
       n.onended?.();
     }
-    for (const n of [...playing, ...spin.filter((x) => x.kind === 'gain')])
-      expect(n.disconnect).toHaveBeenCalled();
+    expect(nodes.filter((n) => n.kind === 'gain' && n.disconnect.mock.calls.length)).toHaveLength(
+      1
+    );
   });
 
-  it('cortar el armado tambien detiene sus fuentes', async () => {
-    const { soundFX, made } = await load();
-    const stop = soundFX.arm('chest');
-    const arm = made();
-    stop();
-    const playing = arm.filter((n) => n.kind === 'source' || n.kind === 'osc');
-    expect(playing.length).toBeGreaterThan(0);
-    for (const n of playing) expect(n.stop).toHaveBeenLastCalledWith(10.03);
-  });
-});
-
-describe('clics', () => {
-  it('nunca dos variantes iguales seguidas y los pegados se funden', async () => {
-    const { soundFX, ctx, made } = await load();
-    const freqs: number[] = [];
-    for (let i = 0; i < 30; i++) {
-      ctx.currentTime += 1;
-      const before = made().length;
-      soundFX.ui('select');
-      const osc = made()
-        .slice(before)
-        .find((n) => n.kind === 'osc');
-      freqs.push(osc?.frequency.setValueAtTime.mock.calls[0][0]);
-    }
-    expect(freqs.every((f, i) => i === 0 || f !== freqs[i - 1])).toBe(true);
-    const count = made().length;
-    ctx.currentTime += 0.01;
-    soundFX.ui('select');
-    expect(made()).toHaveLength(count);
+  it('cortar el armado detiene su sonido', async () => {
+    const { soundFX, sources } = await load();
+    soundFX.arm('daily')();
+    expect(sources()[0].stop).toHaveBeenLastCalledWith(10.03);
   });
 });
 
 describe('apagado y sin Web Audio', () => {
-  it('con el sonido apagado no crea nodos', async () => {
-    const { soundFX, made } = await load();
-    soundFX.toggleSound();
-    const count = made().length;
+  it('apagado no descarga ni crea nodos; al prenderlo, descarga', async () => {
+    vi.resetModules();
+    const fake = fakeAudio();
+    vi.stubGlobal('window', {
+      AudioContext: function AudioContext() {
+        return fake.ctx;
+      },
+      localStorage: { getItem: () => 'false', setItem: vi.fn() },
+    });
+    const { soundFX, SFX_NAMES } = await import('./sound');
+    await new Promise((resolve) => setTimeout(resolve, 5));
     soundFX.scheduleReelTicks(TIMES)();
     soundFX.arm('daily')();
     soundFX.ui('nav');
     soundFX.playReveal('legendary');
-    soundFX.playBattleEnd('win');
-    expect(made()).toHaveLength(count);
+    expect(fake.nodes).toHaveLength(0);
+    expect(fake.fetched).toHaveLength(0);
+    soundFX.toggleSound();
+    await soundFX.load();
+    expect(fake.fetched).toHaveLength(SFX_NAMES.length);
   });
 
   it('en el servidor ningun metodo tira', async () => {
@@ -187,19 +225,13 @@ describe('apagado y sin Web Audio', () => {
     expect(() => {
       soundFX.scheduleReelTicks(TIMES)();
       soundFX.arm('chest')();
-      soundFX.playReveal({ rarity: 'rare', valueUnits: 10, costUnits: 50 });
-      soundFX.playUpgradeResult(false, 'epic');
-      soundFX.playDailyReveal('epic');
-      soundFX.playBattleRound(0);
+      soundFX.playReveal('epic');
+      soundFX.playBattleRound();
       soundFX.playBattleRoundEnd('rare', 1);
-      soundFX.playBattleGap();
+      soundFX.playBattleEnd('tie');
       soundFX.playForgeStep(3);
-      soundFX.playForge();
-      soundFX.playSale(2000);
-      soundFX.playTaskComplete(5000);
       soundFX.playLevelUp();
       soundFX.playRankUp();
-      soundFX.playError();
       soundFX.ui('confirm');
     }).not.toThrow();
   });

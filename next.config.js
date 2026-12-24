@@ -37,6 +37,11 @@ module.exports = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      {
+        // La version va en la URL (SFX_VERSION, lib/sound.ts).
+        source: '/sfx/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ];
   },
 };
