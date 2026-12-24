@@ -39,7 +39,11 @@ function threeDays() {
   return task;
 }
 
-const credits = async () => (await (await getLedger()).json()).entries as { xp: number }[];
+// Algunos casos escriben completados sin acreditar saldo: la linea calculada no es un credito.
+const credits = async () =>
+  ((await (await getLedger()).json()).entries as { id: string; xp: number }[]).filter(
+    (e) => e.id !== 'unrecorded'
+  );
 
 describe('historial de tareas recurrentes', () => {
   beforeEach(() => {
