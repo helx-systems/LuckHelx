@@ -619,7 +619,7 @@ class SoundFX {
       group.bus.sources.push(src);
       src.start(t0 + event.at);
     }
-    if (voice.bed) this.tensionBed(ctx, group.bus, t0, timesMs);
+    if (voice.bed) group.nodes.push(...this.tensionBed(ctx, group.bus, t0, timesMs));
     group.seal();
     return group.cancel;
   }
@@ -649,6 +649,7 @@ class SoundFX {
     bus.sources?.push(osc);
     osc.start(t0);
     osc.stop(end);
+    return [filter, g];
   }
 
   /** Revelado del cofre. Con valor y costo, la jerarquía sale de lo que vale (`revealLevel`). */
