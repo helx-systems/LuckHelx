@@ -1,4 +1,7 @@
 :root {
+  /* Barras de desplazamiento, casillas y listas nativas siguen al tema. */
+  color-scheme: dark;
+
   /* --font-heading, --font-body y --font-mono las define next/font en <html> (app/layout.tsx).
      Redeclararlas aca con el nombre literal les ganaba por orden y la fuente web nunca cargaba. */
 
@@ -76,6 +79,7 @@
 }
 
 :root[data-theme='light'] {
+  color-scheme: light;
   --bg: #f2ead6;
   --bg-card: #faf5e8;
   --bg-input: #faf5e8;

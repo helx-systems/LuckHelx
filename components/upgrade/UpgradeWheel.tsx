@@ -184,6 +184,7 @@ export default function UpgradeWheel({
 
   // Redibujar rueda estática al montar o cambiar cálculos
   useEffect(() => {
+    if (!canvasRef.current) return;
     const redraw = () => drawWheel(currentAngleRef.current);
     redraw();
     // El canvas no se entera solo del cambio de tema ni de que la fuente termino de cargar.
