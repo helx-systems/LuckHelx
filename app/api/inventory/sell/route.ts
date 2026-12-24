@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
+import { saleUnits } from '@/lib/case-pricing';
 import { getDb } from '@/lib/db';
 import { listInventory, sellOneItem } from '@/lib/rewards-store';
 import { getSaleEconomy } from '@/lib/settings-store';
 import { getSkinPrices, resolvePriceWithFallback } from '@/lib/skin-prices';
-import { XP_SCALE } from '@/lib/xp';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   // recorte configurado. Una unidad es un centavo, así que el precio entra entero.
   // El piso queda en una unidad, para que nada desaparezca a cambio de cero.
   const { sellRate } = getSaleEconomy(db);
-  const xpUnits = Math.max(1, Math.round(resolved.usd * XP_SCALE * sellRate));
+  const xpUnits = saleUnits(resolved.usd, sellRate);
 
   const sale = sellOneItem(db, itemId, xpUnits, resolved.usd);
   if (!sale) return NextResponse.json({ error: 'no tenes ese objeto' }, { status: 400 });

@@ -1,7 +1,15 @@
 import { randomUUID } from 'crypto';
 import type { Db } from './db';
+import { derivedOpenCost, isCatalogId, saleUnits } from './case-pricing';
 import { rollFloatForSkin } from './cs2-float';
-import { getXpBalance, incrementXpBalance } from './settings-store';
+import { expectedUnits } from './rewards';
+import {
+  effectiveKeyCostUnits,
+  getSaleEconomy,
+  getXpBalance,
+  incrementXpBalance,
+} from './settings-store';
+import { resolvePriceWithFallback } from './skin-prices';
 
 export interface RewardRow {
   id: string;
@@ -15,10 +23,46 @@ export interface RewardRow {
   requires_key: number;
 }
 
+// El precio de una caja del catalogo se calcula al leer, con los precios de hoy: asi sigue
+// valiendo despues de refrescarlos y la UI muestra lo mismo que se cobra. La fila guarda el
+// precio de Steam y no se reescribe.
+function withOpenPrices(db: Db, rows: RewardRow[]): RewardRow[] {
+  const chests = rows.filter((r) => r.type === 'chest' && isCatalogId(r.id));
+  if (chests.length === 0) return rows;
+  const only = chests.length === 1 ? [chests[0].id] : [];
+  const links = db
+    .prepare(
+      `SELECT c.chest_id, r.name, r.rarity, p.usd
+       FROM chest_contents c
+       JOIN rewards r ON r.id = c.chest_item_id
+       LEFT JOIN skin_prices p ON p.name = r.name
+       ${only.length ? 'WHERE c.chest_id = ?' : ''}`
+    )
+    .all(...only) as { chest_id: string; name: string; rarity: string; usd: number | null }[];
+
+  const { sellRate, keyCostXpUnits } = getSaleEconomy(db);
+  const pools = new Map<string, { rarity: string; units: number }[]>();
+  for (const { chest_id, name, rarity, usd } of links) {
+    const price = resolvePriceWithFallback({ name, usd, wear: null, fetched_at: '' }, rarity, name);
+    let pool = pools.get(chest_id);
+    if (!pool) pools.set(chest_id, (pool = []));
+    pool.push({ rarity, units: saleUnits(price.usd, sellRate) });
+  }
+
+  return rows.map((row) => {
+    const pool = row.type === 'chest' && isCatalogId(row.id) ? pools.get(row.id) : undefined;
+    if (!pool) return row;
+    const key = effectiveKeyCostUnits(row, keyCostXpUnits);
+    const total = derivedOpenCost(expectedUnits(pool), row.xp_cost + key);
+    return { ...row, xp_cost: Math.max(1, total - key) };
+  });
+}
+
 export function listRewards(db: Db): RewardRow[] {
-  return db
+  const rows = db
     .prepare('SELECT * FROM rewards ORDER BY created_at ASC, rowid ASC')
     .all() as RewardRow[];
+  return withOpenPrices(db, rows);
 }
 
 export function insertReward(
@@ -53,7 +97,7 @@ export function insertReward(
 
 export function getRewardById(db: Db, id: string): RewardRow | null {
   const row = db.prepare('SELECT * FROM rewards WHERE id = ?').get(id) as RewardRow | undefined;
-  return row ?? null;
+  return row ? withOpenPrices(db, [row])[0] : null;
 }
 
 // Type is deliberately not editable — changing 'chest' <-> 'chest_item' after the
@@ -66,9 +110,11 @@ export function updateReward(
   const existing = getRewardById(db, id);
   if (!existing) throw new Error('recompensa no encontrada');
 
+  // El formulario reenvia el precio calculado: si no lo tocaron, queda el listado.
+  const listed = db.prepare('SELECT xp_cost FROM rewards WHERE id = ?').get(id) as RewardRow;
   db.prepare('UPDATE rewards SET name = ?, xp_cost = ?, rarity = ? WHERE id = ?').run(
     input.name,
-    input.xpCost,
+    input.xpCost === existing.xp_cost ? listed.xp_cost : input.xpCost,
     existing.type === 'chest_item' ? input.rarity : null,
     id
   );
