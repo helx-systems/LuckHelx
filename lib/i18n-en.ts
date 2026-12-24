@@ -463,6 +463,7 @@ export const en = {
     'Values are estimated by rarity unless it says market. The probability uses these same values to calculate and to charge.',
   'upg.under': 'Win below',
   'upg.over': 'Win above',
+  'upg.pickEntry': 'Choose what you put in',
   'upg.yourEntry': 'Your Entry',
   'upg.includesBalance': '(includes {xp} from your balance)',
   'upg.targetSkin': 'Target Skin',

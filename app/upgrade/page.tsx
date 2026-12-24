@@ -90,6 +90,8 @@ const inventoryValueCents = (item: InventoryItem) =>
 const inRange = (valueCents: number, entryCents: number) =>
   valueCents > entryCents * UPGRADE_MIN_MULT && valueCents <= entryCents * UPGRADE_MAX_LIST_MULT;
 
+const WIN_BEAT_MS = 1100;
+
 export default function UpgradePage() {
   const { t, lang, fmtXp } = useI18n();
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
@@ -122,6 +124,7 @@ export default function UpgradePage() {
   const [lastResult, setLastResult] = useState<UpgradeResult | null>(null);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
   const [showVictoryModal, setShowVictoryModal] = useState<boolean>(false);
+  const [winFlash, setWinFlash] = useState(false);
   // Fracaso congelado: calculo y entrada tal como se jugaron. Mientras exista, no se recarga
   // nada ni se permite otra tirada; "Volver a empezar" lo cierra.
   const [failure, setFailure] = useState<{
@@ -139,7 +142,7 @@ export default function UpgradePage() {
   // Tras una tirada el inventario en pantalla todavía lista lo que se gastó: la selección queda
   // trabada hasta que llegue el inventario nuevo, y si la recarga falla se ofrece reintentar.
   const [invStale, setInvStale] = useState<false | 'loading' | 'failed'>(false);
-  const locked = isSpinning || failure !== null || invStale !== false;
+  const locked = isSpinning || winFlash || failure !== null || invStale !== false;
 
   // Historial y Provably Fair
   const [history, setHistory] = useState<UpgradeRow[]>([]);
@@ -558,9 +561,15 @@ export default function UpgradePage() {
   const onSpinEnd = () => {
     setIsSpinning(false);
     if (lastOutcome === 'won') {
-      setShowConfetti(true);
-      setShowVictoryModal(true);
-      setTimeout(() => setShowConfetti(false), 5000);
+      // Un instante para ver estallar la rueda antes de tapar la pantalla con el premio.
+      const beat = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : WIN_BEAT_MS;
+      setWinFlash(true);
+      setTimeout(() => {
+        setWinFlash(false);
+        setShowConfetti(true);
+        setShowVictoryModal(true);
+      }, beat);
+      setTimeout(() => setShowConfetti(false), beat + 5000);
       resetAfterSpin();
     } else if (lastResult) {
       // Sin loadData ni limpieza: el dial y la entrada quedan como se jugaron
@@ -588,6 +597,24 @@ export default function UpgradePage() {
         ? t('upg.clampMin', { pct: lang === 'es' ? '0,01' : '0.01' })
         : null
     : null;
+
+  // Escenario. El resultado solo se refleja cuando la aguja ya freno: `lastOutcome` llega antes.
+  const entryPicks = inventoryItems
+    .filter((item) => (selectedQty[item.id] ?? 0) > 0)
+    .sort((a, b) => inventoryValueCents(b) - inventoryValueCents(a));
+  const entryCopies = entryPicks.reduce((sum, item) => sum + selectedQty[item.id], 0);
+  const stageTarget = winFlash && lastResult ? lastResult.targetItem : targetItem;
+  const stageState = isSpinning
+    ? 'spin'
+    : failure
+      ? 'lost'
+      : winFlash
+        ? 'won'
+        : calculation
+          ? 'ready'
+          : 'idle';
+  const stageLight = stageTarget ? getCs2Grade(stageTarget).hex : 'var(--accent-xp)';
+  const entryLight = entryPicks[0] ? getCs2Grade(entryPicks[0]).hex : 'var(--accent-xp)';
 
   return (
     <div className="fade-in">
@@ -653,12 +680,50 @@ export default function UpgradePage() {
           </div>
         </div>
 
-        {/* Tablero de la Ruleta y Estadísticas */}
-        <div className="upg-board">
-          {/* Ruleta Circular con Flecha Giratoria */}
-          <div ref={dialRef} style={{ textAlign: 'center', minWidth: 0 }}>
+        {/* Escenario: lo que arriesgas, la rueda y lo que persigues */}
+        <div
+          className={`upg-stage stage-dark is-${stageState}`}
+          style={{ '--light': stageLight, '--light-entry': entryLight } as React.CSSProperties}
+        >
+          <div className="upg-side upg-side-entry">
+            <span className="upg-label">{t('upg.yourEntry')}</span>
+            <div className="upg-art">
+              {entryPicks.length > 0 ? (
+                entryPicks
+                  .slice(0, 3)
+                  .map((item) => item.image && <img key={item.id} src={item.image} alt="" />)
+              ) : xpInputCents > 0 ? (
+                <IconLightning size={88} color="var(--accent-xp)" />
+              ) : (
+                inventoryItems[0]?.image && (
+                  <img src={inventoryItems[0].image} alt="" className="upg-ghost" />
+                )
+              )}
+            </div>
+            <p className="upg-side-name">
+              {entryPicks.length > 0
+                ? `${entryPicks[0].name}${entryCopies > 1 ? ` +${entryCopies - 1}` : ''}`
+                : xpInputCents > 0
+                  ? t('upg.addXp')
+                  : t('upg.pickEntry')}
+            </p>
+            <p className="upg-side-value">
+              {inputHasFallback && <Approx />}
+              {fmtXp(inputValueCents)} XP
+              {xpInputCents > 0 && entryPicks.length > 0 && (
+                <small>{t('upg.includesBalance', { xp: fmtXp(xpInputCents) })}</small>
+              )}
+            </p>
+          </div>
+
+          <div ref={dialRef} className="upg-center">
             <UpgradeWheel
-              calculation={failure?.calculation ?? calculation}
+              state={stageState}
+              light={stageLight}
+              calculation={
+                failure?.calculation ??
+                (winFlash && lastResult ? lastResult.calculation : calculation)
+              }
               isSpinning={isSpinning}
               targetRollAngle={targetRollAngle}
               outcome={lastOutcome}
@@ -711,10 +776,68 @@ export default function UpgradePage() {
               )}
             </div>
 
-            <p className="upg-note" style={{ marginTop: '1rem' }}>
-              {t('upg.estimateNote')}
+            {/* La probabilidad ya se ve en la rueda: aca solo la anuncia el lector.
+                El limite y el motivo del boton si quedan a la vista. */}
+            <p className="upg-live" aria-live="polite">
+              {calculation && (
+                <span className="sr-only">
+                  {`${t('upg.srChance', { pct: formatPercent(calculation.winPercentage, lang) })}${clampNote ? `, ${clampNote}` : ''}.`}
+                </span>
+              )}
+              {clampNote && <span aria-hidden="true">{t('upg.srClamp', { note: clampNote })}</span>}
+              {spinBlock && spinBlock !== t(LOADING_REASON_KEY) ? ` ${spinBlock}` : ''}
             </p>
 
+            {!failure && (
+              <button
+                className="btn"
+                disabled={locked || spinBlock !== null}
+                onClick={handleExecuteUpgrade}
+                style={{
+                  width: '100%',
+                  padding: '0.75rem',
+                  fontSize: 'var(--text-md)',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                <IconUpgrade size={20} />
+                <span>{isSpinning ? t('upg.spinning') : t('upg.go')}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="upg-side upg-side-target">
+            <span className="upg-label">{t('upg.targetSkin')}</span>
+            <div className="upg-art">
+              {stageTarget?.image ? (
+                <img src={stageTarget.image} alt="" />
+              ) : (
+                inventoryItems[1]?.image && (
+                  <img src={inventoryItems[1].image} alt="" className="upg-ghost" />
+                )
+              )}
+            </div>
+            <p className="upg-side-name">{stageTarget?.name ?? t('upg.pickTargetTitle')}</p>
+            <p className="upg-side-value">
+              {stageTarget ? (
+                <>
+                  {targetItem?.priceIsFallback && <Approx />}
+                  {fmtXp(stageTarget.valueCents)} XP
+                  {targetItem && !targetItem.priceIsFallback && (
+                    <span className="upg-chip">{t('upg.market')}</span>
+                  )}
+                </>
+              ) : (
+                '—'
+              )}
+            </p>
+          </div>
+
+          <div className="upg-stage-foot">
             {/* Selector de Dirección (Simple y sin tecnicismos) */}
             <div
               style={{
@@ -764,87 +887,7 @@ export default function UpgradePage() {
                 {t('upg.over')}
               </button>
             </div>
-          </div>
-
-          {/* Panel de Control y Resumen de Valores */}
-          <div style={{ minWidth: 0 }}>
-            <div className="upg-summary">
-              <div className="upg-summary-row">
-                <span className="upg-label">{t('upg.yourEntry')}</span>
-                <span className="upg-value">
-                  {inputHasFallback && <Approx />}
-                  {fmtXp(inputValueCents)} XP
-                  {xpInputCents > 0 && (
-                    <small
-                      style={{ marginLeft: '0.375rem', color: 'var(--accent-xp)', fontWeight: 600 }}
-                    >
-                      {t('upg.includesBalance', { xp: fmtXp(xpInputCents) })}
-                    </small>
-                  )}
-                </span>
-              </div>
-
-              <div className="upg-summary-row">
-                <span className="upg-label">{t('upg.targetSkin')}</span>
-                <span className="upg-value" style={{ color: 'var(--accent-xp)', minWidth: 0 }}>
-                  {targetItem ? (
-                    <>
-                      <span className="upg-target-name" title={targetItem.name}>
-                        {targetItem.name}
-                      </span>
-                      {targetItem.priceIsFallback && <Approx />}
-                      {fmtXp(targetItem.valueCents)} XP
-                      {!targetItem.priceIsFallback && (
-                        <span className="upg-chip">{t('upg.market')}</span>
-                      )}
-                    </>
-                  ) : (
-                    '—'
-                  )}
-                </span>
-              </div>
-
-              <div className="upg-summary-row">
-                <span className="upg-label">{t('upg.winChance')}</span>
-                <span className="upg-value" style={{ color: 'var(--accent-primary)' }}>
-                  {calculation
-                    ? `${formatPercent(calculation.winPercentage, lang)}% (x${formatMultiplier(calculation.multiplier, lang)})`
-                    : '—'}
-                </span>
-              </div>
-            </div>
-
-            {/* La probabilidad ya se ve en la fila de arriba: aca solo la anuncia el lector.
-                El limite y el motivo del boton si quedan a la vista. */}
-            <p className="upg-live" aria-live="polite">
-              {calculation && (
-                <span className="sr-only">
-                  {`${t('upg.srChance', { pct: formatPercent(calculation.winPercentage, lang) })}${clampNote ? `, ${clampNote}` : ''}.`}
-                </span>
-              )}
-              {clampNote && <span aria-hidden="true">{t('upg.srClamp', { note: clampNote })}</span>}
-              {spinBlock && spinBlock !== t(LOADING_REASON_KEY) ? ` ${spinBlock}` : ''}
-            </p>
-
-            {/* Botón Principal */}
-            <button
-              className="btn"
-              disabled={locked || spinBlock !== null}
-              onClick={handleExecuteUpgrade}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                fontSize: 'var(--text-md)',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-              }}
-            >
-              <IconUpgrade size={20} />
-              <span>{isSpinning ? t('upg.spinning') : t('upg.go')}</span>
-            </button>
+            <p className="upg-note">{t('upg.estimateNote')}</p>
           </div>
         </div>
 
@@ -1187,13 +1230,12 @@ export default function UpgradePage() {
             <div
               style={{
                 background: 'var(--bg-card)',
-                border: '2px solid var(--accent-primary)',
+                border: '1px solid var(--border)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '2rem 1.5rem',
                 maxWidth: '420px',
                 width: '100%',
                 textAlign: 'center',
-                boxShadow: '0 0 35px color-mix(in srgb, var(--accent-primary) 40%, transparent)',
               }}
             >
               <div
@@ -1217,25 +1259,13 @@ export default function UpgradePage() {
 
               {lastResult.targetItem.image && (
                 <div
-                  style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1.5rem',
-                    marginBottom: '1rem',
-                    border: '1px solid var(--border)',
-                  }}
+                  className="prize-stage stage-dark"
+                  style={
+                    { '--light': getCs2Grade(lastResult.targetItem).hex } as React.CSSProperties
+                  }
                 >
-                  <img
-                    src={lastResult.targetItem.image}
-                    alt={lastResult.targetItem.name}
-                    style={{
-                      width: '150px',
-                      height: '100px',
-                      objectFit: 'contain',
-                      margin: '0 auto',
-                      filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.7))',
-                    }}
-                  />
+                  <div className="wheel-rays" />
+                  <img src={lastResult.targetItem.image} alt={lastResult.targetItem.name} />
                 </div>
               )}
 

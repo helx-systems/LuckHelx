@@ -464,6 +464,7 @@ export const es: Record<MessageKey, string> = {
     'Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos mismos valores para calcular y para cobrar.',
   'upg.under': 'Gana por debajo',
   'upg.over': 'Gana por encima',
+  'upg.pickEntry': 'Elige qué arriesgas',
   'upg.yourEntry': 'Tu Entrada',
   'upg.includesBalance': '(incluye {xp} del saldo)',
   'upg.targetSkin': 'Skin Objetivo',

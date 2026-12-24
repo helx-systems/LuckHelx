@@ -47,6 +47,8 @@ const run = () => fx.effects.map((effect) => effect());
 function upgrade(outcome: 'won' | 'lost', reduced = false) {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
   UpgradeWheel({
+    state: 'spin',
+    light: '#fff',
     calculation: null,
     isSpinning: true,
     targetRollAngle: 90,

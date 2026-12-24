@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_REWARDS, sectorOf } from './daily-spin-wheel';
-import { inSector, RING_BARS } from './wheel-ring';
+import { barsPath, inSector, RING_BARS } from './wheel-ring';
 
 describe('aro de las ruletas', () => {
   it('reparte las marcas segun la probabilidad de cada premio', () => {
@@ -16,6 +16,11 @@ describe('aro de las ruletas', () => {
     expect(inSector(1815, 0, 10)).toBe(false);
     expect(inSector(5, 350, 370)).toBe(true);
     expect(inSector(345, 350, 370)).toBe(false);
+  });
+
+  it('dibuja una marca por cada grado de sector', () => {
+    expect(barsPath().match(/M/g)).toHaveLength(RING_BARS.length);
+    expect(barsPath(0, 18).match(/M/g)).toHaveLength(6);
   });
 
   it('el borde inicial gana y el final no', () => {
