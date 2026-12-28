@@ -72,6 +72,21 @@ describe('importCatalog', () => {
     expect(db.prepare("SELECT xp_cost FROM rewards WHERE id = 'csgo-c2'").pluck().get()).toBe(1);
   });
 
+  it('no vuelve a importar si se borraron todas las cajas, tampoco en una base que ya las tenia', () => {
+    const borrarTodo = () => db.exec('DELETE FROM chest_contents; DELETE FROM rewards;');
+    importCatalog(db, catalogPath);
+    borrarTodo();
+    importCatalog(db, catalogPath);
+    expect(ids()).toEqual([]);
+
+    db.exec("DELETE FROM meta WHERE key = 'catalog_imported'");
+    db.exec("INSERT INTO rewards (id, type, name, xp_cost) VALUES ('csgo-x', 'chest', 'X', 1)");
+    importCatalog(db, catalogPath);
+    borrarTodo();
+    importCatalog(db, catalogPath);
+    expect(ids()).toEqual([]);
+  });
+
   it('falla sin catalogo en vez de abrir vacia, y no crea el archivo', () => {
     const missing = path.join(dir, 'no-esta.db');
     expect(() => importCatalog(db, missing)).toThrow('Falta el catalogo');

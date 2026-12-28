@@ -270,13 +270,19 @@ function seedPricesIfEmpty(db: Db): void {
 }
 
 // El .exe trae las cajas de CS2 en un archivo aparte (scripts/build-catalog.js). Se copian solo
-// a una base sin ninguna, asi que no resucita cajas borradas ni pisa costos ya guardados.
+// a una base sin ninguna y una sola vez (marca en meta), asi que no resucita cajas borradas ni
+// pisa costos ya guardados.
 // shortcut: no actualiza un catalogo existente, hacerlo cuando un release cambie las cajas.
 export function importCatalog(db: Db, catalogPath: string): void {
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'catalog_imported'").get()) return;
+  const mark = db.prepare("INSERT INTO meta (key, value) VALUES ('catalog_imported', '1')");
   const hasCases = db
     .prepare("SELECT 1 FROM rewards WHERE type = 'chest' AND id LIKE 'csgo-%' LIMIT 1")
     .get();
-  if (hasCases) return;
+  if (hasCases) {
+    mark.run();
+    return;
+  }
   // ATTACH crea un archivo vacio si la ruta no existe.
   if (!fs.existsSync(catalogPath)) throw new Error(`Falta el catalogo de cajas: ${catalogPath}`);
 
@@ -291,6 +297,7 @@ export function importCatalog(db: Db, catalogPath: string): void {
         INSERT OR IGNORE INTO skin_prices (name, usd, wear, fetched_at)
           SELECT name, usd, wear, fetched_at FROM catalog.skin_prices;
       `);
+      mark.run();
     })();
   } finally {
     db.exec('DETACH DATABASE catalog');

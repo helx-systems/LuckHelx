@@ -12,17 +12,23 @@ const clean = (file) => {
   for (const suffix of ['', '-wal', '-shm']) fs.rmSync(file + suffix, { force: true });
 };
 
+const seed = (script) =>
+  execFileSync(process.execPath, [path.join(root, 'csgo', script)], {
+    env: { ...process.env, DB_PATH: work },
+    stdio: 'inherit',
+  });
+
 clean(work);
 clean(out);
+let db;
 try {
-  for (const script of ['seed-to-db.js', 'seed-market-prices.js']) {
-    execFileSync(process.execPath, [path.join(root, 'csgo', script)], {
-      env: { ...process.env, DB_PATH: work },
-      stdio: 'inherit',
-    });
-  }
+  seed('seed-to-db.js');
+  db = new Database(work);
+  // El seed deja precios escritos a mano con fecha de hoy y el de mercado no pisa uno fresco:
+  // vencidos, Skinport los reemplaza y los que no cotice se vuelven a consultar en la app.
+  db.exec("UPDATE skin_prices SET fetched_at = '1970-01-01 00:00:00'");
+  seed('seed-market-prices.js');
 
-  const db = new Database(work);
   const count = (sql) => db.prepare(sql).pluck().get();
   const cases = count("SELECT COUNT(*) FROM rewards WHERE type = 'chest'");
   const expected = require('../csgo/cs2-cases-preset.json').length;
@@ -30,7 +36,7 @@ try {
   // VACUUM INTO deja un solo archivo, sin WAL.
   db.prepare('VACUUM INTO ?').run(out);
   console.log(`${out}: ${cases} cajas, ${count('SELECT COUNT(*) FROM skin_prices')} precios`);
-  db.close();
 } finally {
+  db?.close();
   clean(work);
 }
