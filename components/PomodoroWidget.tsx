@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   calculateFocusXp,
   formatTimer,
@@ -261,83 +262,86 @@ export default function PomodoroWidget() {
       )}
 
       {/* Completion Modal Prompt */}
-      {showCompletePrompt && (
-        <Modal
-          // Mientras guarda no se cierra: la respuesta pendiente volveria a guardar el id de la tarea.
-          onClose={() => {
-            if (!savingTask) setShowCompletePrompt(false);
-          }}
-        >
-          <div
-            className="modal-dialog"
-            style={{
-              maxWidth: '420px',
-              background: 'var(--bg)',
-              border: '1px solid var(--accent-primary)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1.25rem',
+      {/* Portal: la cabecera queda inerte durante una apertura y el dialogo heredaria eso. */}
+      {showCompletePrompt &&
+        createPortal(
+          <Modal
+            // Mientras guarda no se cierra: la respuesta pendiente volveria a guardar el id de la tarea.
+            onClose={() => {
+              if (!savingTask) setShowCompletePrompt(false);
             }}
           >
-            <h3
+            <div
+              className="modal-dialog"
               style={{
-                fontSize: 'var(--text-lg)',
-                margin: '0 0 0.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
+                maxWidth: '420px',
+                background: 'var(--bg)',
+                border: '1px solid var(--accent-primary)',
+                borderRadius: 'var(--radius-lg)',
+                padding: '1.25rem',
               }}
             >
-              <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
-            </h3>
-            <p
-              style={{
-                fontSize: 'var(--text-sm)',
-                color: 'var(--text-muted)',
-                marginBottom: '1rem',
-              }}
-            >
-              {t('pomo.doneBody')}
-            </p>
-
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label htmlFor="pomodoro-task-title">{t('pomo.activityLabel')}</label>
-              <input
-                id="pomodoro-task-title"
-                type="text"
-                value={taskTitle}
-                onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder={t('pomo.activityPlaceholder')}
-              />
-            </div>
-
-            {saveError && (
+              <h3
+                style={{
+                  fontSize: 'var(--text-lg)',
+                  margin: '0 0 0.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
+              </h3>
               <p
-                role="alert"
-                className="alert error"
-                style={{ margin: '0 0 1rem', padding: '0.5rem' }}
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  color: 'var(--text-muted)',
+                  marginBottom: '1rem',
+                }}
               >
-                {saveError}
+                {t('pomo.doneBody')}
               </p>
-            )}
 
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowCompletePrompt(false)}
-                disabled={savingTask}
-              >
-                {t('pomo.skip')}
-              </button>
-              <button type="button" className="btn" onClick={handleLogTask} disabled={savingTask}>
-                {savingTask
-                  ? t('pomo.logging')
-                  : t('pomo.credit', { xp: fmtXp(calculateFocusXp(25)) })}
-              </button>
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
+                <label htmlFor="pomodoro-task-title">{t('pomo.activityLabel')}</label>
+                <input
+                  id="pomodoro-task-title"
+                  type="text"
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder={t('pomo.activityPlaceholder')}
+                />
+              </div>
+
+              {saveError && (
+                <p
+                  role="alert"
+                  className="alert error"
+                  style={{ margin: '0 0 1rem', padding: '0.5rem' }}
+                >
+                  {saveError}
+                </p>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowCompletePrompt(false)}
+                  disabled={savingTask}
+                >
+                  {t('pomo.skip')}
+                </button>
+                <button type="button" className="btn" onClick={handleLogTask} disabled={savingTask}>
+                  {savingTask
+                    ? t('pomo.logging')
+                    : t('pomo.credit', { xp: fmtXp(calculateFocusXp(25)) })}
+                </button>
+              </div>
             </div>
-          </div>
-        </Modal>
-      )}
+          </Modal>,
+          document.body
+        )}
     </div>
   );
 }

@@ -406,7 +406,7 @@ export default function Home() {
           <span
             style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginRight: '1rem' }}
           >
-            {t('dash.meta', { pending: activeTasks.length, done: completedCount, streak })}
+            {t('dash.meta', { pending: activeTasks.length, done: completedCount, streak: streak ?? '—' })}
           </span>
           <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
             {CATEGORIES.map((cat) => (

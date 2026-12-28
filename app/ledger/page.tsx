@@ -131,7 +131,7 @@ export default function LedgerPage() {
         </div>
 
         <div className="ledger-meta">
-          <span>{t('ledger.meta', { n: entries.length, streak })}</span>
+          <span>{t('ledger.meta', { n: entries.length, streak: streak ?? '—' })}</span>
           <span style={{ fontSize: 'var(--text-sm)', color: 'var(--accent-xp)', fontWeight: 600 }}>
             {t('ledger.available', { xp: fmtXp(xpBalance) })}
           </span>

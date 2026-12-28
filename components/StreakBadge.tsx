@@ -5,12 +5,12 @@ import { useI18n } from './I18nProvider';
 import { IconFlame } from './Icons';
 
 interface StreakBadgeProps {
-  streak?: number;
+  /** Null: todavia no se sabe. */
+  streak: number | null;
 }
 
-export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
+export default function StreakBadge({ streak }: StreakBadgeProps) {
   const { t } = useI18n();
-  const displayStreak = Number.isFinite(streak) && streak >= 0 ? Math.floor(streak) : 1;
 
   return (
     <div
@@ -30,8 +30,7 @@ export default function StreakBadge({ streak = 1 }: StreakBadgeProps) {
     >
       <IconFlame size={15} />
       <span>
-        <span>{displayStreak}</span>{' '}
-        {displayStreak === 1 ? t('streak.dayOne') : t('streak.dayOther')}
+        <span>{streak ?? '—'}</span> {streak === 1 ? t('streak.dayOne') : t('streak.dayOther')}
       </span>
     </div>
   );

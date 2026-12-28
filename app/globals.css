@@ -156,16 +156,18 @@ strong, b {
 .container.shell-head {
   padding-bottom: 0;
 }
-.shell-head + * > .container {
+.shell-head ~ * > .container {
   padding-top: 0;
 }
-.shell-alert {
+.container.shell-alert {
+  padding-block: 0 1rem;
+}
+.shell-alert > .alert {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1rem;
 }
 
 .app-header {

@@ -16,7 +16,8 @@ interface AppStateContextValue {
   /** Null hasta la primera respuesta buena. Un fallo no lo pisa: `failed` avisa aparte. */
   state: AppState | null;
   failed: boolean;
-  streak: number;
+  /** Null igual que `state`: sin datos no se muestra una racha de 0. */
+  streak: number | null;
   /** Cada pagina lo llama al cargar y despues de todo lo que mueva XP. */
   refresh: () => Promise<void>;
   /** Cambia cuando algo de fuera de la pagina (Ajustes, Pomodoro) dejo viejos sus datos. */
@@ -53,7 +54,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       failed,
-      streak: state ? calculateStreakFromDates(state.completions.map((c) => c.completed_at)) : 0,
+      streak: state ? calculateStreakFromDates(state.completions.map((c) => c.completed_at)) : null,
       refresh,
       dataVersion,
       invalidate,

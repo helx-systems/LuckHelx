@@ -19,14 +19,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {inApp && (
         <div className="container shell-head">
           <Header />
-          {failed && (
-            <div role="alert" className="alert error shell-alert">
-              <span>{t('state.loadFail')}</span>
-              <button type="button" className="btn-action" onClick={refresh}>
-                {t('common.retry')}
-              </button>
-            </div>
-          )}
+        </div>
+      )}
+      {/* Hermano de la cabecera, no hijo: `inert` exceptua a quien contiene un alert, y adentro
+          dejaba la cabecera entera activa detras del escenario de apertura. */}
+      {inApp && failed && (
+        <div role="alert" className="container shell-alert">
+          <div className="alert error">
+            <span>{t('state.loadFail')}</span>
+            <button type="button" className="btn-action" onClick={refresh}>
+              {t('common.retry')}
+            </button>
+          </div>
         </div>
       )}
       {children}

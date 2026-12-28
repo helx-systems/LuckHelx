@@ -55,7 +55,7 @@ export default function Header() {
         xpBalance={balance}
         totalTasksCompleted={completions.filter((task) => task.status === 'credited').length}
         totalRewardsRedeemed={state?.redemptionCount ?? 0}
-        currentStreak={streak}
+        currentStreak={streak ?? 0}
       />
       <HelpModal isOpen={showHelp} onClose={closeWithClick(setShowHelp)} />
       <SettingsModal

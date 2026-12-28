@@ -12,9 +12,14 @@ export default function KeyboardShortcuts() {
       const isInputActive =
         activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
 
+      // Con un modal abierto ningún atajo navega por debajo: los de la cabecera viven en el
+      // layout y quedarían abiertos sobre la página nueva.
+      const modalOpen = !!document.querySelector('dialog[open], [aria-modal="true"]');
+
       // Global shortcut: Ctrl+N or Cmd+N to create task (focus task input)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
+        if (modalOpen) return;
         const taskInput = document.querySelector(
           'input[data-new-task-input]'
         ) as HTMLInputElement | null;
@@ -29,8 +34,7 @@ export default function KeyboardShortcuts() {
       // If user is currently typing in an input, do not trigger navigation numbers
       if (isInputActive) return;
 
-      // Con un modal abierto, los números no navegan por debajo.
-      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      if (modalOpen) return;
 
       // Navigation shortcuts: 1-4
       if (e.key === '1') {
