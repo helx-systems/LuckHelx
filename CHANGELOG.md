@@ -2,6 +2,33 @@
 
 Historial de cambios notables de LuckHelx. Formato basado en Keep a Changelog y Semantic Versioning.
 
+## [0.4.0] - Unreleased
+
+### Added
+* The 477 CS2 cases now ship with the app and are imported on first open, only into a database that has no CS2 case. An existing catalog and its prices are left as they are.
+* Tasks no longer need a DeepSeek key: pick a difficulty (Trivial 5, Easy 10, Medium 25, Hard 50, Epic 100 XP) or type the XP yourself, up to 100.
+* English interface, now the default, with Spanish selectable in Settings.
+* Case battles can run several rounds, up to 5.
+* Update notice in the header and version row in Settings, based on GitHub releases.
+
+### Changed
+* LuckHelx now ships as a Windows installer instead of a portable .exe. Your existing data is kept: the database stays in the same place.
+* The installed app starts much faster, and opening it twice focuses the window already open.
+* New sounds made from CC0 recordings replace the synthesized ones, with feedback for battles, trade-ups, sales and tasks.
+* Redrawn upgrade dial and daily wheel, Barlow across the interface, and official Valve grade names.
+* A catalog case never costs less than its contents resell for on average, so many cases cost more than before.
+* Trade-up contracts charge their expected gain in XP.
+* Selling an item worth 10 XP or more asks for confirmation. Inventory and statement load in pages with "Show more".
+* Upgrade and case battle values are shown in XP.
+
+### Fixed
+* The balance stays in sync across pages, moving between them no longer resets a running Pomodoro, and a failed load offers a retry instead of showing 0 XP.
+* The reward shop and case collection load far less data.
+* The statement and its CSV add up to the balance, and every completion of a recurring task stays in the history.
+* Backups now include the task history and leave out the DeepSeek API key.
+* Achievements, help and Settings are reachable from every page.
+* Accessibility and mobile layout fixes in the inventory, opening stage, battles and navigation.
+
 ## [0.3.0] - 2026-11-10
 
 ### Agregado

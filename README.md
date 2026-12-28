@@ -4,7 +4,7 @@
   <p><strong>English</strong> · <a href="README.es.md">Español</a></p>
 </div>
 
-LuckHelx turns your daily tasks into experience points (XP). An LLM (DeepSeek) rates how hard each task is, and you spend the XP you earn in a personal shop, on CS2 cases with real drop odds, on trade-up contracts, or in 1v1 case battles against bots.
+LuckHelx turns your daily tasks into experience points (XP). You rate how hard each task is, or let an LLM (DeepSeek) do it, and you spend the XP you earn in a personal shop, on CS2 cases with real drop odds, on trade-up contracts, or in 1v1 case battles against bots.
 
 It is a local desktop app packaged with Electron. There are no accounts and no cloud backend: everything lives in one SQLite file on your machine.
 
@@ -13,8 +13,8 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
 * Next.js 14 (App Router, TypeScript) for the UI and the API routes.
 * Electron to ship the app as a desktop binary.
 * better-sqlite3 as the local on-disk database (one file, one user).
-* DeepSeek API, with your own key, to estimate the XP of each task.
-* Web Audio API for procedural clicks, fanfares and the case reel sound.
+* DeepSeek API (optional), with your own key, to estimate the XP of each task.
+* Web Audio API to play the recorded clicks, fanfares and case reel sounds.
 * Vitest for unit and domain tests.
 
 ## Getting started
@@ -28,9 +28,9 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
    ```bash
    npm run electron:dev
    ```
-   This opens an Electron window backed by the local Next.js server. The database is created on first run in `%APPDATA%/luckhelx/data.db` on Windows, or in the matching user data folder on other systems.
+   This opens an Electron window backed by the local Next.js server. In development the database lives in `.local/data.db`; the installed app uses `%APPDATA%/luckhelx/data.db`.
 
-3. Add your DeepSeek key:
+3. Add your DeepSeek key (optional):
    Open Settings in the app and paste your API key. It is stored in the local SQLite file. `GET /api/settings` only reports whether a key exists and never returns it.
 
 4. Run it as a web app only:
@@ -55,11 +55,11 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
 ## How it works
 
 1. The dashboard opens straight away, with no login screen.
-2. DeepSeek rates every new task to assign its XP. Identical descriptions hit a local cache, so the API is not called twice for the same text.
+2. Each new task gets its XP from the difficulty or amount you pick, or from DeepSeek if you added a key. With DeepSeek, identical descriptions hit a local cache, so the API is not called twice for the same text.
 3. When you mark a task as done, SQLite updates the XP balance atomically.
 4. In the catalog you define rewards you buy directly and chests that open at random.
-5. The catalog ships with 477 real CS2 cases. Each case only drops the skins it contains in the actual game.
-6. The economy follows the CS2 market: 1 USD equals 1.00 XP (stored as 100 integer units). Official keys cost 2.49 XP. Case prices follow the Steam Market: the cheapest, such as Snakebite and Fracture, cost 0.25 XP, and rare or older cases cost much more. Cases without a current Steam price fall back to 1.50 XP.
+5. The installer ships a catalog of 477 real CS2 cases, imported on first open into a database that has none. Each case only drops the skins it contains in the actual game.
+6. The economy follows the CS2 market: 1 USD equals 1.00 XP (stored as 100 integer units). Official keys cost 2.49 XP. Case prices start from the Steam Market, or Skinport when Steam has none, and are raised when needed so that opening a case returns on average at most 90% of what it costs with its key.
 7. Odds are set per rarity tier, not per item. The app first rolls the tier, then picks a random item inside it. The top tier, which holds knives and gloves, has a 1.5% chance.
 8. You can keep the skins you unbox in your inventory, sell them at 100% of their market price, combine them in trade-up contracts (10 items of one grade for one of the next grade), or bet them in 1v1 case battles against simulated bots.
 9. If Steam has no price for a skin, the app assigns a fixed value by rarity, from $0.50 for common items to $120.00 for knives and gloves, so a sale never gets blocked.
