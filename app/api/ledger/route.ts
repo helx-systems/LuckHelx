@@ -3,6 +3,9 @@ import { getDb } from '@/lib/db';
 import { listMovements } from '@/lib/ledger';
 import { getXpBalance } from '@/lib/settings-store';
 
+// Sin esto `next build` congela la respuesta con los datos del dia del build.
+export const dynamic = 'force-dynamic';
+
 // Read-only: this endpoint never mutates state, it just re-presents what the
 // stores already recorded (see lib/ledger.ts).
 export async function GET() {

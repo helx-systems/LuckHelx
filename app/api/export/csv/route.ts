@@ -6,6 +6,9 @@ import { listMovements } from '@/lib/ledger';
 import { getLanguage } from '@/lib/settings-store';
 import { formatXp } from '@/lib/xp';
 
+// Sin esto `next build` congela la respuesta con los datos del dia del build.
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const db = getDb();
   const lang = getLanguage(db);
