@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const PRIVATE_FILE = /^\.local$|^\.env|\.db(-wal|-shm)?$|\.bak/i;
 
@@ -14,31 +15,20 @@ function assertNoPrivateFiles(dir) {
   }
 }
 
-async function main() {
-  const root = path.resolve(__dirname, '..');
-  const standalone = path.join(root, '.next', 'standalone');
-  assertNoPrivateFiles(standalone);
-  const { rebuild } = require('@electron/rebuild');
+const root = path.resolve(__dirname, '..');
+const standalone = path.join(root, '.next', 'standalone');
+assertNoPrivateFiles(standalone);
+assertNoPrivateFiles(path.join(root, 'public'));
 
-  // Next copia el .node sin binding.gyp, asi que ese no se puede recompilar: se compila el de la
-  // raiz, se copia al standalone y la raiz vuelve al ABI de Node, que es el que usa Vitest.
-  const binary = 'node_modules/better-sqlite3/build/Release/better_sqlite3.node';
-  const rootBinary = path.join(root, binary);
-  const nodeBinary = fs.readFileSync(rootBinary);
-  try {
-    await rebuild({
-      buildPath: root,
-      electronVersion: require('electron/package.json').version,
-      onlyModules: ['better-sqlite3'],
-      force: true,
-    });
-    fs.copyFileSync(rootBinary, path.join(standalone, binary));
-  } finally {
-    fs.writeFileSync(rootBinary, nodeBinary);
-  }
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+// Next deja en el standalone el .node de la raiz, compilado para Node. Se baja encima el binario
+// oficial para Electron; el de la raiz no se toca, porque es el que usan Vitest y `next dev`.
+execFileSync(
+  process.execPath,
+  [
+    require.resolve('prebuild-install/bin.js'),
+    '--runtime=electron',
+    `--target=${require('electron/package.json').version}`,
+    '--force',
+  ],
+  { cwd: path.join(standalone, 'node_modules', 'better-sqlite3'), stdio: 'inherit' }
+);

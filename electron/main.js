@@ -16,6 +16,13 @@ const remoteMode = fixedPortEnv !== undefined && fixedPortEnv !== '';
 let activePort = null;
 let tray = null;
 
+// Dos aperturas serian dos servidores sobre la misma base. En dev no: comparte userData con la
+// app instalada y no podria abrirse a la vez.
+if (!isDev) {
+  if (!app.requestSingleInstanceLock()) app.exit();
+  app.on('second-instance', showWindow);
+}
+
 function waitForServer(port, childProcess) {
   return new Promise((resolve, reject) => {
     let settled = false;
