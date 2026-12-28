@@ -15,16 +15,27 @@ function assertNoPrivateFiles(dir) {
 }
 
 async function main() {
-  const buildPath = path.resolve(__dirname, '..', '.next', 'standalone');
-  assertNoPrivateFiles(buildPath);
+  const root = path.resolve(__dirname, '..');
+  const standalone = path.join(root, '.next', 'standalone');
+  assertNoPrivateFiles(standalone);
   const { rebuild } = require('@electron/rebuild');
 
-  await rebuild({
-    buildPath,
-    electronVersion: require('electron/package.json').version,
-    onlyModules: ['better-sqlite3'],
-    force: true,
-  });
+  // Next copia el .node sin binding.gyp, asi que ese no se puede recompilar: se compila el de la
+  // raiz, se copia al standalone y la raiz vuelve al ABI de Node, que es el que usa Vitest.
+  const binary = 'node_modules/better-sqlite3/build/Release/better_sqlite3.node';
+  const rootBinary = path.join(root, binary);
+  const nodeBinary = fs.readFileSync(rootBinary);
+  try {
+    await rebuild({
+      buildPath: root,
+      electronVersion: require('electron/package.json').version,
+      onlyModules: ['better-sqlite3'],
+      force: true,
+    });
+    fs.copyFileSync(rootBinary, path.join(standalone, binary));
+  } finally {
+    fs.writeFileSync(rootBinary, nodeBinary);
+  }
 }
 
 main().catch((error) => {

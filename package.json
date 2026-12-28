@@ -36,6 +36,7 @@
   "build": {
     "appId": "com.local.luckhelx",
     "productName": "LuckHelx",
+    "npmRebuild": false,
     "files": [
       "electron/**/*",
       "!electron/**/*.test.ts"
