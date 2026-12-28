@@ -1,18 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppState } from '@/components/AppStateProvider';
 import ConfirmModal from '@/components/ConfirmModal';
-import Header from '@/components/Header';
 import { useI18n } from '@/components/I18nProvider';
-import {
-  IconChest,
-  IconDashboard,
-  IconGift,
-  IconLedger,
-  IconSparkles,
-  IconUpgrade,
-} from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
+import { IconSparkles } from '@/components/Icons';
 import SkinDetailModal, { type SkinDetailItem } from '@/components/SkinDetailModal';
 import SkinGradeBadge, { SkinCardSkeleton } from '@/components/SkinGradeBadge';
 import TradeUpModal from '@/components/TradeUpModal';
@@ -63,6 +55,7 @@ const SELL_CONFIRM_MIN_UNITS = 1000; // 10 XP
 
 export default function InventoryPage() {
   const { t, lang, fmtXp } = useI18n();
+  const { refresh, dataVersion } = useAppState();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalUsd, setTotalUsd] = useState(0);
@@ -93,6 +86,7 @@ export default function InventoryPage() {
 
   const load = useCallback(async () => {
     setError('');
+    refresh();
     try {
       const res = await fetch('/api/inventory');
       if (!res.ok) throw new Error('inventory request failed');
@@ -107,12 +101,14 @@ export default function InventoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, refresh]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` repite la carga cuando Ajustes o el Pomodoro cambian los datos.
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, dataVersion]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: idem, la tasa de venta sale de Ajustes.
   useEffect(() => {
     fetch('/api/settings')
       .then((res) => (res.ok ? res.json() : null))
@@ -120,7 +116,7 @@ export default function InventoryPage() {
         if (data?.saleEconomy) setSellRate(data.saleEconomy.sellRate);
       })
       .catch(() => {});
-  }, []);
+  }, [dataVersion]);
 
   const sellUnitsOf = (item: InventoryItem) =>
     Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
@@ -231,24 +227,6 @@ export default function InventoryPage() {
             {successMessage}
           </div>
         )}
-
-        <Header>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconDashboard size={16} /> Dashboard
-          </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </a>
-          <button className="nav-link nav-page active" aria-label={t('nav.inventory')}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </button>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconUpgrade size={16} /> Upgrade
-          </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </a>
-        </Header>
 
         <div
           style={{
@@ -563,8 +541,6 @@ export default function InventoryPage() {
         onSuccess={load}
         inventory={items}
       />
-
-      <MobileNav activeTab="inventory" />
     </div>
   );
 }

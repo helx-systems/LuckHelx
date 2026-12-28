@@ -12,6 +12,7 @@ export const es: Record<MessageKey, string> = {
   'common.cancel': 'Cancelar',
   'common.saving': 'Guardando...',
   'common.retry': 'Reintentar',
+  'state.loadFail': 'No se pudo actualizar tu XP y tus tareas. Lo que ves puede estar desactualizado.',
   // navigation
   'nav.main': 'Navegación principal',
   'nav.dashboard': 'Dashboard',

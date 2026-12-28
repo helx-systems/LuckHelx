@@ -253,8 +253,8 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       if (data.error) {
         setError(data.error);
       } else if (data.ok) {
-        onSaved();
-        onCloseRef.current();
+        // Cambio toda la base: ninguna pantalla puede seguir con lo que tenia.
+        window.location.reload();
       }
     } catch {
       setError(t('settings.restoreFail'));
@@ -365,9 +365,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               style={{ display: 'flex', justifyContent: 'space-between' }}
             >
               <span>{t('settings.masterVolume')}</span>
-              <span style={{ color: 'var(--accent-primary)' }}>
-                {Math.round(volume * 100)}%
-              </span>
+              <span style={{ color: 'var(--accent-primary)' }}>{Math.round(volume * 100)}%</span>
             </label>
             <input
               id="master-volume"

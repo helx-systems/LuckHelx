@@ -1,72 +1,30 @@
 'use client';
 
-import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { soundFX } from '@/lib/sound';
 import { useI18n } from './I18nProvider';
-import { IconChest, IconDashboard, IconGift, IconLedger, IconUpgrade } from './Icons';
+import { NAV_PAGES } from './nav-pages';
 
-interface MobileNavProps {
-  activeTab: 'dashboard' | 'rewards' | 'inventory' | 'upgrade' | 'ledger';
-}
-
-export default function MobileNav({ activeTab }: MobileNavProps) {
+export default function MobileNav() {
   const { t } = useI18n();
+  const pathname = usePathname();
   return (
     <nav className="mobile-nav-bar">
-      <a
-        href="/"
-        className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
-        onClick={() => soundFX.ui('nav')}
-      >
-        <span className="nav-icon">
-          <IconDashboard size={19} />
-        </span>
-        <span className="nav-label">{t('nav.dashboard')}</span>
-      </a>
-
-      <a
-        href="/rewards"
-        className={`mobile-nav-item ${activeTab === 'rewards' ? 'active' : ''}`}
-        onClick={() => soundFX.ui('nav')}
-      >
-        <span className="nav-icon">
-          <IconGift size={19} />
-        </span>
-        <span className="nav-label">{t('nav.rewards')}</span>
-      </a>
-
-      <a
-        href="/inventory"
-        className={`mobile-nav-item ${activeTab === 'inventory' ? 'active' : ''}`}
-        onClick={() => soundFX.ui('nav')}
-      >
-        <span className="nav-icon">
-          <IconChest size={19} />
-        </span>
-        <span className="nav-label">{t('nav.inventory')}</span>
-      </a>
-
-      <a
-        href="/upgrade"
-        className={`mobile-nav-item ${activeTab === 'upgrade' ? 'active' : ''}`}
-        onClick={() => soundFX.ui('nav')}
-      >
-        <span className="nav-icon">
-          <IconUpgrade size={19} />
-        </span>
-        <span className="nav-label">{t('nav.upgrade')}</span>
-      </a>
-
-      <a
-        href="/ledger"
-        className={`mobile-nav-item ${activeTab === 'ledger' ? 'active' : ''}`}
-        onClick={() => soundFX.ui('nav')}
-      >
-        <span className="nav-icon">
-          <IconLedger size={19} />
-        </span>
-        <span className="nav-label">{t('nav.ledger')}</span>
-      </a>
+      {NAV_PAGES.map(({ href, mobileLabel, Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          className={`mobile-nav-item ${pathname === href ? 'active' : ''}`}
+          aria-current={pathname === href ? 'page' : undefined}
+          onClick={() => soundFX.ui('nav')}
+        >
+          <span className="nav-icon">
+            <Icon size={19} />
+          </span>
+          <span className="nav-label">{t(mobileLabel)}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

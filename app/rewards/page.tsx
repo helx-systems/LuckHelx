@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAppState } from '@/components/AppStateProvider';
 import BatchOpeningModal from '@/components/BatchOpeningModal';
 import CaseBattleModal from '@/components/CaseBattleModal';
 import ChestCard, { ChestCardSkeleton } from '@/components/ChestCard';
@@ -10,25 +11,18 @@ import CollectionsModal from '@/components/CollectionsModal';
 import Confetti from '@/components/Confetti';
 import ConfirmModal from '@/components/ConfirmModal';
 import FloatBar from '@/components/FloatBar';
-import Header from '@/components/Header';
 import { useI18n } from '@/components/I18nProvider';
 import {
-  IconChest,
   IconClose,
-  IconDashboard,
   IconEdit,
-  IconGift,
   IconLedger,
   IconLightning,
   IconPlus,
   IconSwords,
   IconTrash,
-  IconUpgrade,
 } from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
 import MultiChestReel from '@/components/MultiChestReel';
 import SkinGradeBadge from '@/components/SkinGradeBadge';
-import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import type { BatchWonItem } from '@/lib/batch-open';
 import {
@@ -47,7 +41,6 @@ import type { Rarity, TierOdds } from '@/lib/rewards';
 import { effectiveKeyCostUnits } from '@/lib/settings-store';
 import { soundFX } from '@/lib/sound';
 import { shouldElementBeInert } from '@/lib/stage-inert';
-import { calculateStreakFromDates } from '@/lib/streak';
 import { XP_SCALE } from '@/lib/xp';
 
 interface Reward {
@@ -70,8 +63,8 @@ type ChestReward = Reward & GridChest;
 export default function RewardsPage() {
   const { t, fmtXp, parseXp } = useI18n();
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [xpBalance, setXpBalance] = useState<number>(0);
-  const [streak, setStreak] = useState(1);
+  const { state, refresh, dataVersion } = useAppState();
+  const xpBalance = state?.xpBalance ?? 0;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [name, setName] = useState('');
@@ -152,38 +145,27 @@ export default function RewardsPage() {
 
   const loadRewards = useCallback(async () => {
     setError('');
+    refresh();
     try {
       const res = await fetch('/api/rewards');
       if (!res.ok) throw new Error('rewards request failed');
       const data = await res.json();
-      setXpBalance(data.xpBalance ?? 0);
       setKeyCost(data.keyCostXpUnits);
       setRewards(data.rewards ?? []);
       setCatalogTotal(data.catalogTotal ?? 0);
       setCatalogVersion((v) => v + 1);
       setChestOpens(data.chestOpens ?? []);
-
-      const stateRes = await fetch('/api/state');
-      if (stateRes.ok) {
-        const stateData = await stateRes.json();
-        setStreak(
-          calculateStreakFromDates(
-            (stateData.completions ?? []).map(
-              (t: { completed_at: string | null }) => t.completed_at
-            )
-          )
-        );
-      }
     } catch {
       setError(t('rw.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, refresh]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` repite la carga cuando Ajustes o el Pomodoro cambian los datos.
   useEffect(() => {
     loadRewards();
-  }, [loadRewards]);
+  }, [loadRewards, dataVersion]);
 
   const catalogTotalPages = Math.max(1, Math.ceil(catalogTotal / CATALOG_PAGE_SIZE));
   const catalogPageClamped = Math.min(catalogPage, catalogTotalPages - 1);
@@ -225,6 +207,7 @@ export default function RewardsPage() {
 
   // Duracion del giro, configurable desde Ajustes. Si la peticion falla, ChestReel se queda
   // con su default en vez de dejar el carrete sin girar.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` avisa que Ajustes guardo.
   useEffect(() => {
     fetch('/api/settings')
       .then((res) => (res.ok ? res.json() : null))
@@ -233,7 +216,7 @@ export default function RewardsPage() {
         if (data.openingSound) setSpinDurationMs(data.openingSound.spinDurationMs);
       })
       .catch(() => {});
-  }, []);
+  }, [dataVersion]);
 
   // Escape hace lo mismo que el click en el fondo: si todavia gira, saltea; si ya revelo,
   // cierra. El premio no depende de esto, se decidio en el servidor antes de animar nada.
@@ -259,21 +242,22 @@ export default function RewardsPage() {
   useEffect(() => {
     const stage = stageRef.current;
     if (!stageOpen || !stage) return;
-    const main = stage.parentElement;
-    const parent = main?.parentElement;
+    // Del escenario hasta el shell: en cada nivel, todo menos el camino hacia el escenario.
+    const path: HTMLElement[] = [stage];
+    while (path[0].parentElement && !path[0].classList.contains('app-shell')) {
+      path.unshift(path[0].parentElement);
+    }
 
     const inertElements = new Set<HTMLElement>();
 
     const applyInert = () => {
-      const candidates = [
-        ...Array.from(main?.children ?? []),
-        ...Array.from(parent?.children ?? []),
-      ];
-      for (const el of candidates) {
-        if (el instanceof HTMLElement && shouldElementBeInert(el, stage, main)) {
-          if (!el.hasAttribute('inert')) {
-            el.toggleAttribute('inert', true);
-            inertElements.add(el);
+      for (const [i, parent] of path.slice(0, -1).entries()) {
+        for (const el of Array.from(parent.children)) {
+          if (el instanceof HTMLElement && shouldElementBeInert(el, path[i + 1])) {
+            if (!el.hasAttribute('inert')) {
+              el.toggleAttribute('inert', true);
+              inertElements.add(el);
+            }
           }
         }
       }
@@ -285,8 +269,7 @@ export default function RewardsPage() {
     const observer = new MutationObserver(() => {
       applyInert();
     });
-    if (main) observer.observe(main, { childList: true });
-    if (parent) observer.observe(parent, { childList: true });
+    for (const parent of path.slice(0, -1)) observer.observe(parent, { childList: true });
 
     return () => {
       observer.disconnect();
@@ -666,24 +649,6 @@ export default function RewardsPage() {
             {error || catalogError}
           </div>
         )}
-
-        <Header xpBalance={xpBalance} right={<StreakBadge streak={streak} />}>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconDashboard size={16} /> Dashboard
-          </a>
-          <button className="nav-link nav-page active" aria-label={t('nav.rewards')}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </button>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconUpgrade size={16} /> Upgrade
-          </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </a>
-        </Header>
 
         <div style={{ marginBottom: '1.25rem' }}>
           <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
@@ -1451,8 +1416,6 @@ export default function RewardsPage() {
           onBattleComplete={() => loadRewards()}
         />
       )}
-
-      <MobileNav activeTab="rewards" />
     </div>
   );
 }

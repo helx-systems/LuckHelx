@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Barlow, Barlow_Condensed } from 'next/font/google';
+import AppShell from '@/components/AppShell';
+import { AppStateProvider } from '@/components/AppStateProvider';
 import { I18nProvider } from '@/components/I18nProvider';
 import { getDb } from '@/lib/db';
 import { type MessageKey, translate } from '@/lib/i18n';
@@ -101,7 +103,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <I18nProvider initialLang={lang}>
           <KeyboardShortcuts />
-          {children}
+          <AppStateProvider>
+            <AppShell>{children}</AppShell>
+          </AppStateProvider>
         </I18nProvider>
       </body>
     </html>

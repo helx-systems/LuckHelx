@@ -1,20 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppState } from '@/components/AppStateProvider';
 import Confetti from '@/components/Confetti';
-import Header from '@/components/Header';
 import { useI18n } from '@/components/I18nProvider';
 import {
   IconCheck,
   IconChest,
-  IconDashboard,
   IconGift,
-  IconLedger,
   IconLightning,
   IconShield,
   IconUpgrade,
 } from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
 import Modal from '@/components/Modal';
 import SkinGradeBadge from '@/components/SkinGradeBadge';
 import Toast, { useToast } from '@/components/Toast';
@@ -95,7 +92,8 @@ const WIN_BEAT_MS = 1100;
 export default function UpgradePage() {
   const { t, lang, fmtXp } = useI18n();
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
-  const [xpBalance, setXpBalance] = useState<number>(0);
+  const { state, refresh } = useAppState();
+  const xpBalance = state?.xpBalance ?? 0;
   const [loading, setLoading] = useState<boolean>(true);
 
   // Selecciones
@@ -181,10 +179,10 @@ export default function UpgradePage() {
       const req = ++loadReqRef.current;
       const current = () => req === loadReqRef.current;
       try {
-        const [invRes, stateRes, upgRes] = await Promise.all([
+        const [invRes, upgRes] = await Promise.all([
           keepInventory ? null : fetch('/api/inventory'),
-          fetch('/api/state'),
           fetch('/api/upgrade'),
+          refresh(),
         ]);
         if (!current()) return;
 
@@ -196,11 +194,6 @@ export default function UpgradePage() {
         } else if (invRes) {
           setInvStale((s) => (s ? 'failed' : s));
           showToast(t('upg.loadFail'), 'error');
-        }
-
-        if (stateRes.ok) {
-          const sData = await stateRes.json();
-          if (current()) setXpBalance(sData.xpBalance ?? 0);
         }
 
         if (upgRes.ok) {
@@ -219,7 +212,7 @@ export default function UpgradePage() {
         if (current()) setLoading(false);
       }
     },
-    [showToast, t]
+    [showToast, t, refresh]
   );
 
   useEffect(() => {
@@ -622,24 +615,6 @@ export default function UpgradePage() {
       <Confetti active={showConfetti} />
 
       <main className="container">
-        <Header xpBalance={xpBalance}>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconDashboard size={16} /> Dashboard
-          </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </a>
-          <button className="nav-link nav-page active" aria-label={t('nav.upgrade')}>
-            <IconUpgrade size={16} /> Upgrade
-          </button>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </a>
-        </Header>
-
         {/* Encabezado */}
         <div
           style={{
@@ -1546,8 +1521,6 @@ export default function UpgradePage() {
             </div>
           )}
         </div>
-
-        <MobileNav activeTab="upgrade" />
       </main>
     </div>
   );

@@ -8,12 +8,11 @@ import {
   listChestOpens,
   listRewardSummaries,
 } from '@/lib/rewards-store';
-import { getSaleEconomy, getXpBalance } from '@/lib/settings-store';
+import { getSaleEconomy } from '@/lib/settings-store';
 
 export async function GET() {
   const db = getDb();
   return NextResponse.json({
-    xpBalance: getXpBalance(db),
     keyCostXpUnits: getSaleEconomy(db).keyCostXpUnits,
     rewards: listRewardSummaries(db),
     catalogTotal: countChestItems(db),

@@ -3,24 +3,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
+import { useAppState } from '@/components/AppStateProvider';
 import Confetti from '@/components/Confetti';
 import ConfirmModal from '@/components/ConfirmModal';
 import DailyQuestsWidget from '@/components/DailyQuestsWidget';
 import DailySpinModal from '@/components/DailySpinModal';
-import Header from '@/components/Header';
 import { useI18n } from '@/components/I18nProvider';
-import {
-  IconCalendar,
-  IconChest,
-  IconDashboard,
-  IconDice,
-  IconGift,
-  IconLedger,
-  IconRepeat,
-  IconTrash,
-  IconUpgrade,
-} from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
+import { IconCalendar, IconDice, IconRepeat, IconTrash } from '@/components/Icons';
 import PremierRatingBadge from '@/components/PremierRatingBadge';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
@@ -28,7 +17,6 @@ import XpProgressBar from '@/components/XpProgressBar';
 import type { MessageKey } from '@/lib/i18n';
 import { derivePremierStatsFromTasks } from '@/lib/ranks';
 import { soundFX } from '@/lib/sound';
-import { calculateStreakFromDates } from '@/lib/streak';
 import {
   DIFFICULTIES,
   DIFFICULTY_XP_UNITS,
@@ -78,10 +66,12 @@ export default function Home() {
     const key = CATEGORIES.find((c) => c.id === id)?.label;
     return key ? t(key) : id;
   };
-  const [xpBalance, setXpBalance] = useState<number | null>(null);
-  const [streak, setStreak] = useState(1);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { state, failed, streak, refresh, dataVersion, setSettingsOpen } = useAppState();
+  const xpBalance = state?.xpBalance ?? 0;
+  const tasks: Task[] = state?.tasks ?? [];
+  // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
+  const completions = state?.completions ?? [];
+  const loading = !state && !failed;
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newCategory, setNewCategory] = useState<string>('general');
@@ -97,64 +87,51 @@ export default function Home() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [showDailySpin, setShowDailySpin] = useState(false);
   const [canDailySpin, setCanDailySpin] = useState(true);
-  const [showSettings, setShowSettings] = useState(false);
-  const [redemptionCount, setRedemptionCount] = useState(0);
   const [hasDeepseekKey, setHasDeepseekKey] = useState<boolean | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
   const { toasts, showToast, dismissToast } = useToast();
-  // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
-  const [completions, setCompletions] = useState<{ completed_at: string; status: string }[]>([]);
   const previousXpBalanceRef = useRef<number | null>(null);
   const previousTierRef = useRef<number | null>(null);
-  // Solo la carga mas reciente escribe: una respuesta vieja no pisa saldo ni tareas nuevas.
+  // Solo la carga mas reciente escribe: una respuesta vieja no reabre la ruleta ya girada.
   const loadReqRef = useRef(0);
+
+  useEffect(() => {
+    if (!state) return;
+    const newXp = state.xpBalance;
+    const newTier = derivePremierStatsFromTasks(state.completions, newXp).tier.tier;
+    // El ascenso de rango suena al ascender; si coincide con un nivel, manda el rango.
+    const rankedUp = previousTierRef.current !== null && newTier > previousTierRef.current;
+    previousTierRef.current = newTier;
+    if (rankedUp) soundFX.playRankUp();
+
+    if (
+      previousXpBalanceRef.current !== null &&
+      levelFromUnits(newXp) > levelFromUnits(previousXpBalanceRef.current)
+    ) {
+      if (!rankedUp) soundFX.playLevelUp();
+      showToast(t('dash.levelUp', { level: levelFromUnits(newXp) }), 'success');
+    }
+    previousXpBalanceRef.current = newXp;
+  }, [state, showToast, t]);
 
   const loadDashboard = useCallback(async () => {
     const req = ++loadReqRef.current;
-    const current = () => req === loadReqRef.current;
-    try {
-      const res = await fetch('/api/state');
-      const data = await res.json();
-      if (!current()) return;
-      const newXp = data.xpBalance ?? 0;
-      const newTier = derivePremierStatsFromTasks(data.completions ?? [], newXp).tier.tier;
-      // El ascenso de rango suena al ascender; si coincide con un nivel, manda el rango.
-      const rankedUp = previousTierRef.current !== null && newTier > previousTierRef.current;
-      previousTierRef.current = newTier;
-      if (rankedUp) soundFX.playRankUp();
+    fetch('/api/daily-spin')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((sData) => {
+        if (req === loadReqRef.current && sData?.status) {
+          setCanDailySpin(Boolean(sData.status.canSpin));
+        }
+      })
+      .catch(() => {});
+    await refresh();
+  }, [refresh]);
 
-      if (
-        previousXpBalanceRef.current !== null &&
-        levelFromUnits(newXp) > levelFromUnits(previousXpBalanceRef.current)
-      ) {
-        if (!rankedUp) soundFX.playLevelUp();
-        showToast(t('dash.levelUp', { level: levelFromUnits(newXp) }), 'success');
-      }
-
-      previousXpBalanceRef.current = newXp;
-      setXpBalance(newXp);
-      setTasks(data.tasks ?? []);
-      setCompletions(data.completions ?? []);
-      setStreak(
-        calculateStreakFromDates((data.completions ?? []).map((task: Task) => task.completed_at))
-      );
-      setRedemptionCount(data.redemptionCount ?? 0);
-
-      fetch('/api/daily-spin')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((sData) => {
-          if (current() && sData?.status) setCanDailySpin(Boolean(sData.status.canSpin));
-        })
-        .catch(() => {});
-    } finally {
-      if (current()) setLoading(false);
-    }
-  }, [showToast, t]);
-
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` repite la carga cuando Ajustes o el Pomodoro cambian los datos.
   useEffect(() => {
     loadDashboard();
-  }, [loadDashboard]);
+  }, [loadDashboard, dataVersion]);
 
   const checkSettings = useCallback(async () => {
     setSettingsError(null);
@@ -169,9 +146,10 @@ export default function Home() {
     }
   }, [t]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` avisa que Ajustes guardo la clave.
   useEffect(() => {
     checkSettings();
-  }, [checkSettings]);
+  }, [checkSettings, dataVersion]);
 
   async function createTask() {
     if (!newTitle.trim()) return;
@@ -292,34 +270,6 @@ export default function Home() {
       />
 
       <main className="container">
-        <Header
-          xpBalance={xpBalance ?? 0}
-          tasks={completions}
-          redemptionCount={redemptionCount}
-          settingsOpen={showSettings}
-          onSettingsOpenChange={setShowSettings}
-          onSettingsSaved={() => {
-            loadDashboard();
-            checkSettings();
-          }}
-        >
-          <button className="nav-link nav-page active">
-            <IconDashboard size={16} /> Dashboard
-          </button>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconUpgrade size={16} /> Upgrade
-          </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.ui('nav')}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </a>
-        </Header>
-
         {hasDeepseekKey === false && (
           <div
             style={{
@@ -338,7 +288,7 @@ export default function Home() {
               style={{ display: 'inline', padding: 0, textDecoration: 'underline' }}
               onClick={() => {
                 soundFX.ui('nav');
-                setShowSettings(true);
+                setSettingsOpen(true);
               }}
             >
               {t('dash.noKeyLink')}
@@ -378,7 +328,7 @@ export default function Home() {
                 style={{ padding: 0, textDecoration: 'underline' }}
                 onClick={() => {
                   soundFX.ui('nav');
-                  setShowSettings(true);
+                  setSettingsOpen(true);
                 }}
               >
                 {t('dash.openSettings')}
@@ -440,16 +390,16 @@ export default function Home() {
           }}
         >
           <div className="card level-card">
-            <XpProgressBar xp={xpBalance ?? 0} />
+            <XpProgressBar xp={xpBalance} />
           </div>
           <div>
-            <PremierRatingBadge tasks={completions} xpUnits={xpBalance ?? 0} />
+            <PremierRatingBadge tasks={completions} xpUnits={xpBalance} />
           </div>
         </div>
 
         <ActivityHeatmap tasks={completions} />
 
-        <DailyQuestsWidget onXpAwarded={loadDashboard} />
+        <DailyQuestsWidget key={dataVersion} onXpAwarded={loadDashboard} />
 
         {/* Dense metadata line — counts and category filters */}
         <div className="filter-bar">
@@ -789,7 +739,7 @@ export default function Home() {
             <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {t('dash.totalBalance')}
             </span>
-            <span className="ledger-total">{fmtXp(xpBalance ?? 0)} XP</span>
+            <span className="ledger-total">{state ? fmtXp(xpBalance) : '—'} XP</span>
           </div>
         </section>
       </main>
@@ -805,8 +755,6 @@ export default function Home() {
           }}
         />
       )}
-
-      <MobileNav activeTab="dashboard" />
     </div>
   );
 }

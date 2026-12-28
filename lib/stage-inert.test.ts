@@ -6,18 +6,19 @@ describe('shouldElementBeInert', () => {
   const main: ElementLike = { classList: { contains: (c) => c === 'container' } };
 
   it('no marca inert el propio escenario', () => {
-    expect(shouldElementBeInert(stage, stage, main)).toBe(false);
+    expect(shouldElementBeInert(stage, stage)).toBe(false);
   });
 
-  it('no marca inert el elemento main', () => {
-    expect(shouldElementBeInert(main, stage, main)).toBe(false);
+  it('no marca inert la rama que contiene al escenario', () => {
+    expect(shouldElementBeInert(main, main)).toBe(false);
+    expect(shouldElementBeInert(main, stage)).toBe(true);
   });
 
   it('no marca inert el contenedor de toasts', () => {
     const toast: ElementLike = {
       classList: { contains: (c) => c === 'toast-container' },
     };
-    expect(shouldElementBeInert(toast, stage, main)).toBe(false);
+    expect(shouldElementBeInert(toast, stage)).toBe(false);
   });
 
   it('no marca inert un nodo con role="alert"', () => {
@@ -25,7 +26,7 @@ describe('shouldElementBeInert', () => {
       classList: { contains: () => false },
       getAttribute: (attr) => (attr === 'role' ? 'alert' : null),
     };
-    expect(shouldElementBeInert(alertEl, stage, main)).toBe(false);
+    expect(shouldElementBeInert(alertEl, stage)).toBe(false);
   });
 
   it('no marca inert un nodo que contiene un descendiente con role="alert"', () => {
@@ -34,7 +35,7 @@ describe('shouldElementBeInert', () => {
       getAttribute: () => null,
       querySelector: (sel) => (sel === '[role="alert"]' ? {} : null),
     };
-    expect(shouldElementBeInert(containerWithAlert, stage, main)).toBe(false);
+    expect(shouldElementBeInert(containerWithAlert, stage)).toBe(false);
   });
 
   it('marca inert elementos normales hermanos (header, grid, títulos)', () => {
@@ -48,7 +49,7 @@ describe('shouldElementBeInert', () => {
       getAttribute: () => null,
       querySelector: () => null,
     };
-    expect(shouldElementBeInert(normalHeader, stage, main)).toBe(true);
-    expect(shouldElementBeInert(normalGrid, stage, main)).toBe(true);
+    expect(shouldElementBeInert(normalHeader, stage)).toBe(true);
+    expect(shouldElementBeInert(normalGrid, stage)).toBe(true);
   });
 });

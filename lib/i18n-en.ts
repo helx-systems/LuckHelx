@@ -13,6 +13,7 @@ export const en = {
   'common.cancel': 'Cancel',
   'common.saving': 'Saving...',
   'common.retry': 'Retry',
+  'state.loadFail': 'Could not refresh your XP and tasks. What you see may be out of date.',
   // navigation
   'nav.main': 'Main navigation',
   'nav.dashboard': 'Dashboard',

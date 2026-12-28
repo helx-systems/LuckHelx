@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   calculateFocusXp,
@@ -9,12 +10,14 @@ import {
   type PomodoroMode,
 } from '@/lib/pomodoro';
 import { soundFX } from '@/lib/sound';
+import { useAppState } from './AppStateProvider';
 import { useI18n } from './I18nProvider';
 import { IconCheck, IconClock } from './Icons';
 import Modal from './Modal';
 
 export default function PomodoroWidget() {
   const { t, fmtXp } = useI18n();
+  const { invalidate } = useAppState();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<PomodoroMode>('work');
   const [timeLeft, setTimeLeft] = useState(POMODORO_CONFIG.workDuration);
@@ -30,6 +33,11 @@ export default function PomodoroWidget() {
   useEffect(() => {
     if (!showCompletePrompt) createdTaskIdRef.current = null;
   }, [showCompletePrompt]);
+
+  // El widget sobrevive a la navegacion; su panel abierto taparia la pagina nueva.
+  const pathname = usePathname();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo importa que la ruta cambio.
+  useEffect(() => setIsOpen(false), [pathname]);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -134,7 +142,7 @@ export default function PomodoroWidget() {
       createdTaskIdRef.current = null;
       soundFX.playTaskComplete();
       setShowCompletePrompt(false);
-      if (typeof window !== 'undefined') window.location.reload();
+      invalidate();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : t('pomo.connectFail'));
     } finally {
