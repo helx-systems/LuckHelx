@@ -81,14 +81,17 @@ export default function Home() {
     loadDashboard();
   }, [loadDashboard, dataVersion]);
 
+  const settingsReqRef = useRef(0);
   const checkSettings = useCallback(async () => {
+    const req = ++settingsReqRef.current;
     setSettingsError(null);
     try {
       const res = await fetch('/api/settings');
       if (!res.ok) throw new Error('settings request failed');
       const data = await res.json();
-      setHasDeepseekKey(Boolean(data.hasDeepseekKey));
+      if (req === settingsReqRef.current) setHasDeepseekKey(Boolean(data.hasDeepseekKey));
     } catch {
+      if (req !== settingsReqRef.current) return;
       setHasDeepseekKey(null);
       setSettingsError(t('dash.settingsCheckFail'));
     }

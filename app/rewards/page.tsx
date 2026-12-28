@@ -81,20 +81,24 @@ export default function RewardsPage() {
 
   const { toasts, showToast, dismissToast } = useToast();
 
+  // Solo la carga mas reciente escribe.
+  const loadReqRef = React.useRef(0);
   const loadRewards = useCallback(async () => {
+    const req = ++loadReqRef.current;
     setError('');
     refresh();
     try {
       const res = await fetch('/api/rewards');
       if (!res.ok) throw new Error('rewards request failed');
       const data = await res.json();
+      if (req !== loadReqRef.current) return;
       setKeyCost(data.keyCostXpUnits);
       setRewards(data.rewards ?? []);
       setCatalogTotal(data.catalogTotal ?? 0);
       setCatalogVersion((v) => v + 1);
       setChestOpens(data.chestOpens ?? []);
     } catch {
-      setError(t('rw.loadFail'));
+      if (req === loadReqRef.current) setError(t('rw.loadFail'));
     } finally {
       setLoading(false);
     }
@@ -121,7 +125,10 @@ export default function RewardsPage() {
         setCatalog({ page: catalogPageClamped, items: data.items });
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) setCatalogError(t('rw.loadFail'));
+        if (ctrl.signal.aborted) return;
+        // Sin esto quedaba en pantalla la pagina anterior, con la skin recien borrada.
+        setCatalog(null);
+        setCatalogError(t('rw.loadFail'));
       });
     return () => ctrl.abort();
   }, [activeTab, catalogPageClamped, catalogVersion, t]);
@@ -147,13 +154,17 @@ export default function RewardsPage() {
   // con su default en vez de dejar el carrete sin girar.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` avisa que Ajustes guardo.
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/settings')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data) return;
+        if (cancelled || !data) return;
         if (data.openingSound) setSpinDurationMs(data.openingSound.spinDurationMs);
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [dataVersion]);
 
   // Escape hace lo mismo que el click en el fondo: si todavia gira, saltea; si ya revelo,

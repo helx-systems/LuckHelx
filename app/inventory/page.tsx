@@ -84,20 +84,24 @@ export default function InventoryPage() {
   const [inspectingItem, setInspectingItem] = useState<SkinDetailItem | null>(null);
   const [showTradeUpModal, setShowTradeUpModal] = useState(false);
 
+  // Solo la carga mas reciente escribe: una respuesta vieja no resucita lo que se acaba de vender.
+  const loadReqRef = useRef(0);
   const load = useCallback(async () => {
+    const req = ++loadReqRef.current;
     setError('');
     refresh();
     try {
       const res = await fetch('/api/inventory');
       if (!res.ok) throw new Error('inventory request failed');
       const data = await res.json();
+      if (req !== loadReqRef.current) return;
       setItems(data.items ?? []);
       setTotalItems(data.totalItems ?? 0);
       setTotalUsd(data.totalUsd ?? 0);
       setPendingPrices(data.pendingPrices ?? 0);
       if (data.dropStats) setDropStats(data.dropStats);
     } catch {
-      setError(t('inv.loadFail'));
+      if (req === loadReqRef.current) setError(t('inv.loadFail'));
     } finally {
       setLoading(false);
     }
@@ -110,12 +114,16 @@ export default function InventoryPage() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: idem, la tasa de venta sale de Ajustes.
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/settings')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.saleEconomy) setSellRate(data.saleEconomy.sellRate);
+        if (!cancelled && data?.saleEconomy) setSellRate(data.saleEconomy.sellRate);
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [dataVersion]);
 
   const sellUnitsOf = (item: InventoryItem) =>

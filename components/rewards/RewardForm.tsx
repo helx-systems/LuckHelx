@@ -81,7 +81,7 @@ export default function RewardForm({
           showToast(data.error, 'error');
         } else {
           showToast(t('rw.created'), 'success');
-          setName('');
+          setName((now) => (now === name ? '' : now));
           await onSaved();
         }
       }

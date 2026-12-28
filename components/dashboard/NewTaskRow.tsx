@@ -65,11 +65,12 @@ export default function NewTaskRow({
         showToast(t('dash.errorPrefix', { message: data.error }), 'error');
       } else {
         showToast(t('dash.taskCreated'), 'success');
-        setNewTitle('');
-        setNewDescription('');
-        setNewCategory('general');
-        setNewRecurrence('none');
-        setNewCustomXp('');
+        // Se limpia lo enviado, no lo que se haya escrito mientras se guardaba.
+        setNewTitle((now) => (now === newTitle ? '' : now));
+        setNewDescription((now) => (now === newDescription ? '' : now));
+        setNewCategory((now) => (now === newCategory ? 'general' : now));
+        setNewRecurrence((now) => (now === newRecurrence ? 'none' : now));
+        setNewCustomXp((now) => (now === newCustomXp ? '' : now));
         await onCreated();
       }
     } catch {
@@ -125,6 +126,7 @@ export default function NewTaskRow({
                   {t('dash.catShort')}
                 </span>
                 <select
+                  aria-label={t('rw.category')}
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
                   style={{
@@ -148,6 +150,7 @@ export default function NewTaskRow({
                   {t('dash.repeat')}
                 </span>
                 <select
+                  aria-label={t('dash.repeat')}
                   value={newRecurrence}
                   onChange={(e) => setNewRecurrence(e.target.value as 'none' | 'daily' | 'weekly')}
                   style={{
