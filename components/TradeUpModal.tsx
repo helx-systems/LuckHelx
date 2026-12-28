@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Confetti from '@/components/Confetti';
 import { useI18n } from '@/components/I18nProvider';
-import { IconClose, IconSparkles } from '@/components/Icons';
+import { IconClose } from '@/components/Icons';
 import Modal from '@/components/Modal';
 import {
   CS2_GRADES,
@@ -12,21 +12,13 @@ import {
   getNextGrade,
   TRADE_UP_INPUT_GRADES,
 } from '@/lib/cs2-grade';
-import type { RewardRow } from '@/lib/rewards-store';
 import { soundFX } from '@/lib/sound';
 import type { TradeUpPreviewResult } from '@/lib/trade-up';
-import FloatBar from './FloatBar';
-import SkinGradeBadge, { gradeTextColor } from './SkinGradeBadge';
-
-export interface TradeUpInventoryItem {
-  id: string;
-  name: string;
-  rarity: string | null;
-  rarity_color?: string | null;
-  chest_id?: string | null;
-  image: string | null;
-  count: number;
-}
+import ContractSlots from './trade-up/ContractSlots';
+import EligibleSkins, { type TradeUpInventoryItem } from './trade-up/EligibleSkins';
+import OutcomePreview from './trade-up/OutcomePreview';
+import TradeUpConfirm from './trade-up/TradeUpConfirm';
+import TradeUpReveal, { type TradeUpWonItem } from './trade-up/TradeUpReveal';
 
 interface TradeUpModalProps {
   isOpen: boolean;
@@ -36,14 +28,14 @@ interface TradeUpModalProps {
 }
 
 export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: TradeUpModalProps) {
-  const { t, fmtXp } = useI18n();
+  const { t } = useI18n();
   const [selectedGrade, setSelectedGrade] = useState<Cs2GradeId>('milspec');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<TradeUpPreviewResult | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState<'select' | 'confirm' | 'reveal'>('select');
-  const [wonItem, setWonItem] = useState<(RewardRow & { floatValue?: number | null }) | null>(null);
+  const [wonItem, setWonItem] = useState<TradeUpWonItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -355,188 +347,16 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
             </div>
           )}
 
-          {step === 'reveal' && wonItem && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-                padding: '2rem 1rem',
-                gap: '1.25rem',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 'var(--text-sm)',
-                  color: gradeTextColor(getCs2Grade(wonItem).hex),
-                  fontWeight: 600,
-                }}
-              >
-                {t('tu.signed')}
-              </span>
-
-              <div
-                style={{
-                  width: '240px',
-                  height: '180px',
-                  borderRadius: 'var(--radius-lg)',
-                  background: 'var(--bg)',
-                  border: `3px solid ${getCs2Grade(wonItem).hex}`,
-                  boxShadow: `0 0 28px color-mix(in srgb, ${getCs2Grade(wonItem).hex} 40%, transparent)`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '1rem',
-                  position: 'relative',
-                }}
-              >
-                {wonItem.image ? (
-                  <img
-                    src={wonItem.image}
-                    alt={wonItem.name}
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <IconSparkles size={48} color={getCs2Grade(wonItem).hex} />
-                )}
-              </div>
-
-              <div>
-                <h3 style={{ fontSize: 'var(--text-lg)', margin: '0 0 0.5rem' }}>{wonItem.name}</h3>
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <SkinGradeBadge grade={getCs2Grade(wonItem)} size="md" showDot />
-                </div>
-                {wonItem.floatValue !== undefined && wonItem.floatValue !== null && (
-                  <div
-                    style={{
-                      marginTop: '0.75rem',
-                      width: '100%',
-                      maxWidth: '300px',
-                      marginInline: 'auto',
-                    }}
-                  >
-                    <FloatBar float={wonItem.floatValue} showLabels />
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className="btn-action"
-                onClick={handleFinish}
-                style={{
-                  marginTop: '1rem',
-                  padding: '0.75rem 2rem',
-                  fontSize: 'var(--text-md)',
-                  fontWeight: 600,
-                  background: 'var(--accent-primary)',
-                  color: 'var(--bg)',
-                }}
-              >
-                {t('tu.toInventory')}
-              </button>
-            </div>
-          )}
+          {step === 'reveal' && wonItem && <TradeUpReveal item={wonItem} onFinish={handleFinish} />}
 
           {step === 'confirm' && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1.25rem',
-                padding: '0.5rem 0',
-              }}
-            >
-              <div
-                style={{
-                  padding: '1rem',
-                  background: 'color-mix(in srgb, var(--accent-xp) 12%, transparent)',
-                  border: '1px solid var(--accent-xp)',
-                  borderRadius: 'var(--radius-lg)',
-                }}
-              >
-                <h4 style={{ margin: '0 0 0.375rem', color: 'var(--accent-xp)' }}>
-                  {t('tu.confirmTitle')}
-                </h4>
-                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
-                  {t('tu.confirmBody')} <strong>{targetGradeInfo?.name}</strong>.
-                </p>
-                {preview && preview.feeUnits > 0 && (
-                  <p style={{ margin: '0.375rem 0 0', fontSize: 'var(--text-sm)' }}>
-                    {t('tu.fee', { xp: fmtXp(preview.feeUnits) })}
-                  </p>
-                )}
-              </div>
-
-              {preview && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                    {t('tu.odds')}
-                  </span>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                      gap: '0.5rem',
-                    }}
-                  >
-                    {preview.collections.map((col) => (
-                      <div
-                        key={col.chestId}
-                        style={{
-                          padding: '0.5rem 0.75rem',
-                          background: 'var(--bg-card)',
-                          border: '1px solid var(--border)',
-                          borderRadius: 'var(--radius)',
-                          fontSize: 'var(--text-sm)',
-                        }}
-                      >
-                        <div style={{ fontWeight: 600 }}>{col.chestName}</div>
-                        <div style={{ color: 'var(--text-muted)' }}>
-                          {t('tu.collection', {
-                            n: col.inputCount,
-                            pct: col.weightPercent.toFixed(1),
-                            outcomes: col.outcomeCount,
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '0.75rem',
-                  marginTop: '1rem',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn-action"
-                  onClick={() => setStep('select')}
-                  disabled={submitting}
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="button"
-                  className="btn-action"
-                  onClick={handleSignContract}
-                  disabled={submitting || !preview}
-                  style={{
-                    background: 'var(--accent-primary)',
-                    color: 'var(--bg)',
-                    fontWeight: 600,
-                  }}
-                >
-                  {submitting ? t('tu.signing') : t('tu.sign')}
-                </button>
-              </div>
-            </div>
+            <TradeUpConfirm
+              preview={preview}
+              targetName={targetGradeInfo?.name}
+              submitting={submitting}
+              onCancel={() => setStep('select')}
+              onSign={handleSignContract}
+            />
           )}
 
           {step === 'select' && (
@@ -598,127 +418,16 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 </div>
               </div>
 
-              {/* 10 casillas superiores del contrato */}
-              <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                    {t('tu.inContract', { n: selectedIds.length })}
-                  </span>
-                  {selectedIds.length > 0 && (
-                    <button
-                      type="button"
-                      className="nav-link"
-                      style={{ fontSize: 'var(--text-xs)', padding: 0 }}
-                      onClick={() => {
-                        soundFX.ui('select');
-                        setSelectedIds([]);
-                        setPreview(null);
-                      }}
-                    >
-                      {t('tu.clear')}
-                    </button>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(5, 1fr)',
-                    gap: '0.5rem',
-                  }}
-                >
-                  {Array.from({ length: 10 }).map((_, index) => {
-                    const item = filledSlots[index];
-                    const isFilled = index < selectedIds.length;
-
-                    return (
-                      <button
-                        type="button"
-                        key={index}
-                        disabled={!isFilled}
-                        onClick={() => isFilled && handleRemoveSlot(index)}
-                        style={{
-                          height: '84px',
-                          borderRadius: 'var(--radius)',
-                          border: isFilled
-                            ? `1px solid ${currentGradeInfo.hex}`
-                            : '1px dashed var(--border)',
-                          background: isFilled ? 'var(--bg-card)' : 'transparent',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '0.25rem',
-                          textAlign: 'center',
-                          cursor: isFilled ? 'pointer' : 'default',
-                          position: 'relative',
-                          width: '100%',
-                          color: 'inherit',
-                          font: 'inherit',
-                        }}
-                        aria-label={
-                          isFilled
-                            ? t('tu.slotFilled', { n: index + 1, name: item.name })
-                            : t('tu.slotEmpty', { n: index + 1 })
-                        }
-                        title={isFilled ? t('tu.slotRemove', { name: item.name }) : undefined}
-                      >
-                        {isFilled ? (
-                          <>
-                            {item.image ? (
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                style={{
-                                  maxHeight: '42px',
-                                  maxWidth: '100%',
-                                  objectFit: 'contain',
-                                }}
-                              />
-                            ) : (
-                              <span style={{ fontSize: 'var(--text-xs)' }}>{t('tu.skin')}</span>
-                            )}
-                            <span
-                              style={{
-                                fontSize: 'var(--text-xs)',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                maxWidth: '100%',
-                                marginTop: '0.25rem',
-                              }}
-                            >
-                              {item.name}
-                            </span>
-                            <span
-                              style={{
-                                position: 'absolute',
-                                top: '2px',
-                                right: '2px',
-                                fontSize: 'var(--text-xs)',
-                                color: 'var(--text-muted)',
-                              }}
-                            >
-                              &times;
-                            </span>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
-                            {index + 1}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <ContractSlots
+                slots={filledSlots}
+                gradeHex={currentGradeInfo.hex}
+                onRemove={handleRemoveSlot}
+                onClear={() => {
+                  soundFX.ui('select');
+                  setSelectedIds([]);
+                  setPreview(null);
+                }}
+              />
 
               {/* Vista previa de probabilidades si 10 skins están seleccionadas */}
               {loadingPreview && (
@@ -733,246 +442,16 @@ export default function TradeUpModal({ isOpen, onClose, onSuccess, inventory }: 
                 </div>
               )}
 
-              {preview && (
-                <div
-                  style={{
-                    padding: '0.75rem 1rem',
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                      {t('tu.outcomes', { n: preview.totalOutcomes })}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 'var(--text-xs)',
-                        color: gradeTextColor(preview.targetGrade.hex),
-                      }}
-                    >
-                      {preview.targetGrade.name}
-                    </span>
-                  </div>
+              {preview && <OutcomePreview preview={preview} />}
 
-                  <div
-                    style={{
-                      maxHeight: '130px',
-                      overflowY: 'auto',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.375rem',
-                    }}
-                  >
-                    {preview.outcomes.map((out) => (
-                      <div
-                        key={out.id}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          fontSize: 'var(--text-sm)',
-                          padding: '0.25rem 0.375rem',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                          <span
-                            style={{
-                              width: '6px',
-                              height: '6px',
-                              borderRadius: '50%',
-                              background: out.grade.hex,
-                            }}
-                          />
-                          <span>{out.name}</span>
-                          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
-                            ({out.chestName})
-                          </span>
-                        </div>
-                        <span
-                          style={{
-                            fontWeight: 600,
-                            color: gradeTextColor(out.grade.hex),
-                          }}
-                        >
-                          {out.chancePercent.toFixed(1)}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Inventario disponible para el grado elegido */}
-              <div>
-                <span
-                  style={{
-                    display: 'block',
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 600,
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  {t('tu.available', { grade: currentGradeInfo.name, n: eligibleInventory.length })}
-                </span>
-
-                {eligibleInventory.length === 0 ? (
-                  <p
-                    style={{
-                      color: 'var(--text-muted)',
-                      fontSize: 'var(--text-sm)',
-                      margin: '0.5rem 0',
-                    }}
-                  >
-                    {t('tu.noSkins', { grade: currentGradeInfo.name })}
-                  </p>
-                ) : (
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-                      gap: '0.5rem',
-                      maxHeight: '220px',
-                      overflowY: 'auto',
-                      padding: '0.25rem',
-                    }}
-                  >
-                    {eligibleInventory.map((item) => {
-                      const selectedCount = selectedCounts[item.id] ?? 0;
-                      const remainingCount = item.count - selectedCount;
-                      const isFullyUsed = remainingCount <= 0;
-
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={(e) => {
-                            if ((e.target as HTMLElement).tagName !== 'BUTTON') {
-                              if (!isFullyUsed && selectedIds.length < 10) {
-                                handleAddItem(item);
-                              }
-                            }
-                          }}
-                          style={{
-                            padding: '0.5rem',
-                            borderRadius: 'var(--radius)',
-                            border: `1px solid ${selectedCount > 0 ? currentGradeInfo.hex : 'var(--border)'}`,
-                            background: 'var(--bg-card)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            textAlign: 'center',
-                            gap: '0.25rem',
-                            opacity: isFullyUsed ? 0.4 : 1,
-                            cursor: isFullyUsed || selectedIds.length >= 10 ? 'default' : 'pointer',
-                          }}
-                        >
-                          <div style={{ height: '48px', display: 'flex', alignItems: 'center' }}>
-                            {item.image ? (
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                style={{
-                                  maxHeight: '44px',
-                                  maxWidth: '100%',
-                                  objectFit: 'contain',
-                                }}
-                              />
-                            ) : (
-                              <span style={{ fontSize: 'var(--text-xs)' }}>{t('tu.skin')}</span>
-                            )}
-                          </div>
-                          <span
-                            style={{
-                              fontSize: 'var(--text-xs)',
-                              fontWeight: 500,
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              maxWidth: '100%',
-                            }}
-                          >
-                            {item.name}
-                          </span>
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              width: '100%',
-                              marginTop: '0.375rem',
-                              fontSize: 'var(--text-xs)',
-                              color: 'var(--text-muted)',
-                            }}
-                          >
-                            <span>{t('tu.avail', { n: remainingCount })}</span>
-                            <div style={{ display: 'flex', gap: '0.375rem' }}>
-                              {selectedCount > 0 && (
-                                <button
-                                  type="button"
-                                  className="btn-action"
-                                  style={{
-                                    padding: 0,
-                                    minWidth: '32px',
-                                    minHeight: '32px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: 'var(--text-sm)',
-                                    fontWeight: 600,
-                                  }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRemoveItem(item.id);
-                                  }}
-                                  aria-label={t('tu.removeOneAria', { name: item.name })}
-                                  title={t('tu.removeOne')}
-                                >
-                                  -
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                className="btn-action"
-                                style={{
-                                  padding: 0,
-                                  minWidth: '32px',
-                                  minHeight: '32px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: 'var(--text-sm)',
-                                  fontWeight: 600,
-                                }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleAddItem(item);
-                                }}
-                                disabled={isFullyUsed || selectedIds.length >= 10}
-                                aria-label={t('tu.addAria', { name: item.name })}
-                                title={t('tu.add')}
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <EligibleSkins
+                items={eligibleInventory}
+                selectedCounts={selectedCounts}
+                full={selectedIds.length >= 10}
+                grade={currentGradeInfo}
+                onAdd={handleAddItem}
+                onRemove={handleRemoveItem}
+              />
 
               {/* Botón de acción */}
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
