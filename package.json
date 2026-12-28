@@ -39,7 +39,8 @@
     "npmRebuild": false,
     "files": [
       "electron/**/*",
-      "!electron/**/*.test.ts"
+      "!electron/**/*.test.ts",
+      "!node_modules/**/*"
     ],
     "extraResources": [
       {
