@@ -505,9 +505,11 @@ export function executeTradeUp(
           { id, name: `[Trade-Up] ${owned.name}`, rarity: owned.rarity, image: owned.image },
           { unitUsd: 0, xpCredited: 0, soldAt: now }
         );
+        // `available` ya lo garantiza; si dejara de hacerlo, la transaccion se revierte.
+        if (!consumed) throw new Error(`no unit left to consume for ${id}`);
 
         const itemFloat =
-          consumed?.floatValue ?? (range ? (range.minFloat + range.maxFloat) / 2 : 0.5);
+          consumed.floatValue ?? (range ? (range.minFloat + range.maxFloat) / 2 : 0.5);
 
         inputFloats.push({
           float: itemFloat,

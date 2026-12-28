@@ -12,7 +12,7 @@ describe('rutas GET', () => {
   const getOnly = routes.filter(
     ({ file, source }) =>
       /export (async )?function GET/.test(source) &&
-      !/export async function (POST|PUT|PATCH|DELETE)/.test(source) &&
+      !/export (async )?function (POST|PUT|PATCH|DELETE)/.test(source) &&
       !file.includes('[')
   );
 

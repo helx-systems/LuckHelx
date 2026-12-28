@@ -67,6 +67,15 @@ describe('fechas de redemptions e item_sales', () => {
     expect(listSales(db)).toHaveLength(2);
   });
 
+  it('ordena las ventas por instante aunque convivan los dos formatos', () => {
+    const { db, item } = mixedDates();
+    const burn = (xpCredited: number, soldAt: string) =>
+      consumeUnit(db, item, { unitUsd: 0, xpCredited, soldAt });
+    burn(2, '2026-08-02 20:00:00');
+    burn(1, '2026-08-02T10:00:00.000Z');
+    expect(listSales(db).map((s) => s.xp_credited)).toEqual([2, 1]);
+  });
+
   it('canjes y ventas nuevas se guardan en ISO', () => {
     const db = createTestDb();
     const { chest, items } = chestWith(db, ['common']);
