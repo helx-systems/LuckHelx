@@ -107,6 +107,18 @@ describe('archivos', () => {
     soundFX.playForge();
     expect(played()).toEqual(['forge']);
   });
+
+  it('volver a cargar pide solo los que faltaron', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const missing = ['error'];
+    const { soundFX, played, fetched } = await load({}, missing);
+    fetched.length = 0;
+    missing.length = 0;
+    await soundFX.load();
+    expect(fetched).toEqual(['error']);
+    soundFX.playError();
+    expect(played()).toEqual(['error']);
+  });
 });
 
 describe('que suena', () => {

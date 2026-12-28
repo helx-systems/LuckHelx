@@ -108,6 +108,7 @@ class SoundFX {
     this.loading ??= (async () => {
       const decoder = new OfflineAudioContext(1, 1, 44100);
       for (const name of SFX_NAMES) {
+        if (this.clips.has(name)) continue;
         try {
           const res = await fetch(`/sfx/${name}.mp3?v=${SFX_VERSION}`);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -117,6 +118,8 @@ class SoundFX {
           console.warn(`no se pudo cargar el sonido ${name}`, error);
         }
       }
+      // Si falto alguno, el proximo load() reintenta solo esos.
+      if (this.clips.size < SFX_NAMES.length) this.loading = null;
     })();
     return this.loading;
   }
