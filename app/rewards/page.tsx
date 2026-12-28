@@ -33,6 +33,7 @@ export default function RewardsPage() {
   const [error, setError] = useState('');
   // Sube al empezar o cancelar una edicion: remonta el formulario con sus valores iniciales.
   const [formKey, setFormKey] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
   const [editingReward, setEditingReward] = useState<Reward | null>(null);
   const [deletingReward, setDeletingReward] = useState<Reward | null>(null);
 
@@ -219,6 +220,7 @@ export default function RewardsPage() {
   const editTriggerRef = React.useRef<HTMLElement | null>(null);
 
   function startEditReward(r: Reward) {
+    if (submitting) return;
     soundFX.ui('select');
     editTriggerRef.current = document.activeElement as HTMLElement | null;
     setEditingReward(r);
@@ -512,6 +514,8 @@ export default function RewardsPage() {
             <RewardForm
               key={formKey}
               editing={editingReward}
+              submitting={submitting}
+              setSubmitting={setSubmitting}
               showToast={showToast}
               onSaved={loadRewards}
               onCancelEdit={cancelEdit}

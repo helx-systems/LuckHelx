@@ -11,11 +11,16 @@ import type { Reward } from './types';
 /** Alta y edicion. Arranca con los valores de `editing`: el padre lo remonta con otra `key`. */
 export default function RewardForm({
   editing,
+  submitting,
+  setSubmitting,
   showToast,
   onSaved,
   onCancelEdit,
 }: {
   editing: Reward | null;
+  /** Del padre: remontar el formulario no puede olvidar un guardado en vuelo. */
+  submitting: boolean;
+  setSubmitting: (submitting: boolean) => void;
   showToast: ReturnType<typeof useToast>['showToast'];
   onSaved: () => Promise<void>;
   onCancelEdit: () => void;
@@ -28,7 +33,6 @@ export default function RewardForm({
   const [xpCost, setXpCost] = useState(editing ? String(editing.xp_cost / XP_SCALE) : '10');
   const [type, setType] = useState<'shop' | 'chest' | 'chest_item'>(editing?.type ?? 'shop');
   const [rarity, setRarity] = useState(editing?.rarity ?? 'common');
-  const [submitting, setSubmitting] = useState(false);
 
   async function saveReward() {
     if (!name.trim()) return;
@@ -163,7 +167,12 @@ export default function RewardForm({
           {submitting ? '...' : editing ? t('rw.saveChanges') : t('rw.saveReward')}
         </button>
         {editing && (
-          <button className="btn btn-secondary" onClick={onCancelEdit} style={{ width: '100%' }}>
+          <button
+            className="btn btn-secondary"
+            onClick={onCancelEdit}
+            disabled={submitting}
+            style={{ width: '100%' }}
+          >
             {t('rw.cancelEdit')}
           </button>
         )}
