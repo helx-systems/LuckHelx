@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import Confetti from '@/components/Confetti';
 import {
   IconBot,
-  IconCheck,
   IconClose,
   IconCpu,
   IconCrosshair,
   IconCrown,
   IconFastForward,
-  IconScale,
   IconShield,
   IconSwords,
   IconTarget,
@@ -21,26 +19,23 @@ import { BOTS, type CaseBattleBot } from '@/lib/case-battle-bots';
 import {
   BATTLE_CELL_WIDTH,
   buildReel,
-  CELL_GAP,
   COMPACT_CELL_WIDTH,
   COMPACT_VIEWPORT_PX,
   highestRarity,
   type ReelChestItem,
   type ReelResult,
   reelTickTimes,
-  SPIN_EASING,
-  WINNER_INDEX,
 } from '@/lib/chest-reel';
 import { prepareReelMedia, REEL_PREPARE_CAP_MS } from '@/lib/chest-reel-sequence';
-import { getCs2Color } from '@/lib/cs2-grade';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
 import { battleEnd } from '@/lib/sound-value';
 import { VOICES } from '@/lib/sound-voices';
-import { XP_SCALE } from '@/lib/xp';
+import { toXpUnits } from '@/lib/xp';
+import { BattleLoot, BattleVerdict } from './battle/BattleOutcome';
+import Combatant from './battle/Combatant';
 import { useI18n } from './I18nProvider';
 import Modal from './Modal';
-import SkinGradeBadge from './SkinGradeBadge';
 
 interface ChestInfo {
   id: string;
@@ -138,10 +133,7 @@ export default function CaseBattleModal({
   const costPerRound = chest.xp_cost + keyCost;
   const totalCost = costPerRound * selectedRounds;
   const canAfford = userBalance >= totalCost;
-  const pieces = battleResult ? battleResult.rounds.length * 2 : 0;
-  const usdAsXp = (usd: number) => fmtXp(Math.round(usd * XP_SCALE));
-  const playerXp = usdAsXp(battleResult?.playerTotalUsd ?? 0);
-  const botXp = usdAsXp(battleResult?.botTotalUsd ?? 0);
+  const usdAsXp = (usd: number) => fmtXp(toXpUnits(usd));
 
   function stopAll() {
     for (const t of timersRef.current) clearTimeout(t);
@@ -517,85 +509,23 @@ export default function CaseBattleModal({
 
           {/* Arena Visuals (Dual Vertical Stacked Reels) */}
           <div className="battle-arena">
-            {/* Player Combatant Box */}
-            <div
-              className={`battle-combatant-card${
-                phase === 'finished' && battleResult
-                  ? battleResult.winner === 'player'
-                    ? ' is-winner'
-                    : battleResult.winner === 'bot'
-                      ? ' is-loser'
-                      : ''
-                  : ''
-              }`}
-            >
-              <div className="battle-combatant-header">
-                <div className="battle-combatant-identity">
+            <Combatant
+              side="player"
+              identity={
+                <>
                   <span className="battle-combatant-badge player">
                     <IconUser size={14} />
                   </span>
                   <span className="battle-combatant-name">{t('battle.you')}</span>
-                </div>
-                {phase === 'finished' && battleResult && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                    <span className="battle-combatant-value">
-                      {usdAsXp(battleResult.playerTotalUsd)} XP
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Player Reel Viewport */}
-              <div
-                className="reel-viewport battle-reel-viewport"
-                ref={playerViewportRef}
-                style={{
-                  ['--reel-cell-w' as string]: `${cellWidth}px`,
-                  ['--reel-cell-gap' as string]: `${CELL_GAP}px`,
-                }}
-              >
-                {/* Needle center line with pointers */}
-                <div className="reel-marker" />
-
-                {/* Track */}
-                <div
-                  className="reel-track"
-                  aria-hidden="true"
-                  style={{
-                    transform: `translateX(-${playerOffset}px)`,
-                    transition:
-                      phase === 'spinning' && !skip && !resetting
-                        ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
-                        : 'none',
-                  }}
-                >
-                  {(playerReel.length > 0 ? playerReel : pool.slice(0, 15)).map((item, idx) => {
-                    const isLegendary = item.rarity === 'legendary';
-                    const isWinner = phase === 'finished' && idx === WINNER_INDEX;
-                    return (
-                      <div
-                        key={`${item.id}-${idx}`}
-                        className={`reel-item battle-reel-item${isWinner ? ' is-winner' : ''}${
-                          isWinner && isLegendary ? ' is-legendary-winner' : ''
-                        }`}
-                        style={{ ['--cell-rarity' as string]: getCs2Color(item) }}
-                      >
-                        {isLegendary ? (
-                          <span className="reel-item-star">★</span>
-                        ) : item.image ? (
-                          <img src={item.image} alt={item.name} className="reel-item-img" />
-                        ) : (
-                          <div className="reel-item-blank" />
-                        )}
-                        <span title={item.name} className="battle-item-name">
-                          {isLegendary ? t('reel.special') : item.name}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+                </>
+              }
+              result={phase === 'finished' ? battleResult : null}
+              viewportRef={playerViewportRef}
+              items={playerReel.length > 0 ? playerReel : pool.slice(0, 15)}
+              offset={playerOffset}
+              cellWidth={cellWidth}
+              transitionMs={phase === 'spinning' && !skip && !resetting ? spinDurationMs : null}
+            />
 
             {/* Middle Divider */}
             <div className="battle-vs-divider">
@@ -606,20 +536,10 @@ export default function CaseBattleModal({
               <div className="battle-vs-line" />
             </div>
 
-            {/* Bot Combatant Box */}
-            <div
-              className={`battle-combatant-card${
-                phase === 'finished' && battleResult
-                  ? battleResult.winner === 'bot'
-                    ? ' is-winner'
-                    : battleResult.winner === 'player'
-                      ? ' is-loser'
-                      : ''
-                  : ''
-              }`}
-            >
-              <div className="battle-combatant-header">
-                <div className="battle-combatant-identity">
+            <Combatant
+              side="bot"
+              identity={
+                <>
                   <span className="battle-combatant-badge bot">
                     {renderBotIcon(selectedBot.avatar, 14)}
                   </span>
@@ -627,198 +547,26 @@ export default function CaseBattleModal({
                   <span className="battle-combatant-title">
                     ({t(`bot.${selectedBot.id}.title` as MessageKey)})
                   </span>
-                </div>
-                {phase === 'finished' && battleResult && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                    <span className="battle-combatant-value">
-                      {usdAsXp(battleResult.botTotalUsd)} XP
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Bot Reel Viewport */}
-              <div
-                className="reel-viewport battle-reel-viewport"
-                ref={botViewportRef}
-                style={{
-                  ['--reel-cell-w' as string]: `${cellWidth}px`,
-                  ['--reel-cell-gap' as string]: `${CELL_GAP}px`,
-                }}
-              >
-                {/* Needle center line with pointers */}
-                <div className="reel-marker" />
-
-                {/* Track */}
-                <div
-                  className="reel-track"
-                  aria-hidden="true"
-                  style={{
-                    transform: `translateX(-${botOffset}px)`,
-                    transition:
-                      phase === 'spinning' && !skip && !resetting
-                        ? `transform ${spinDurationMs}ms ${SPIN_EASING}`
-                        : 'none',
-                  }}
-                >
-                  {(botReel.length > 0 ? botReel : pool.slice(0, 15)).map((item, idx) => {
-                    const isLegendary = item.rarity === 'legendary';
-                    const isWinner = phase === 'finished' && idx === WINNER_INDEX;
-                    return (
-                      <div
-                        key={`${item.id}-${idx}`}
-                        className={`reel-item battle-reel-item${isWinner ? ' is-winner' : ''}${
-                          isWinner && isLegendary ? ' is-legendary-winner' : ''
-                        }`}
-                        style={{ ['--cell-rarity' as string]: getCs2Color(item) }}
-                      >
-                        {isLegendary ? (
-                          <span className="reel-item-star">★</span>
-                        ) : item.image ? (
-                          <img src={item.image} alt={item.name} className="reel-item-img" />
-                        ) : (
-                          <div className="reel-item-blank" />
-                        )}
-                        <span title={item.name} className="battle-item-name">
-                          {isLegendary ? t('reel.special') : item.name}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+                </>
+              }
+              result={phase === 'finished' ? battleResult : null}
+              viewportRef={botViewportRef}
+              items={botReel.length > 0 ? botReel : pool.slice(0, 15)}
+              offset={botOffset}
+              cellWidth={cellWidth}
+              transitionMs={phase === 'spinning' && !skip && !resetting ? spinDurationMs : null}
+            />
           </div>
 
-          {/* Verdict Banner (when finished). La region live existe siempre: una que aparece ya llena no se anuncia. */}
+          {/* La region live existe siempre: una que aparece ya llena no se anuncia. */}
           <div aria-live="polite">
             {phase === 'finished' && battleResult && (
-              <div className={`battle-verdict-card ${battleResult.winner}`}>
-                <div className="battle-verdict-head">
-                  {battleResult.winner === 'player' ? (
-                    <>
-                      <IconCheck size={18} color="var(--accent-primary)" />
-                      <h4>
-                        {battleResult.isTiebreaker
-                          ? t('battle.vWinTie')
-                          : t('battle.vWin', { n: pieces })}
-                      </h4>
-                    </>
-                  ) : battleResult.winner === 'bot' ? (
-                    <>
-                      <IconClose size={18} color="var(--error)" />
-                      <h4>
-                        {battleResult.isTiebreaker
-                          ? t('battle.vLoseTie')
-                          : t('battle.vLose', { n: pieces })}
-                      </h4>
-                    </>
-                  ) : (
-                    <>
-                      <IconScale size={18} color="var(--text-muted)" />
-                      <h4>{t('battle.vDraw')}</h4>
-                    </>
-                  )}
-                </div>
-                <p className="battle-verdict-desc">
-                  {battleResult.winner === 'player'
-                    ? battleResult.isTiebreaker
-                      ? t('battle.dWinTie', { player: playerXp, n: pieces })
-                      : t('battle.dWin', {
-                          bot: selectedBot.name,
-                          player: playerXp,
-                          botTotal: botXp,
-                          n: pieces,
-                        })
-                    : battleResult.winner === 'bot'
-                      ? battleResult.isTiebreaker
-                        ? t('battle.dLoseTie', { bot: selectedBot.name, player: playerXp })
-                        : t('battle.dLose', {
-                            bot: selectedBot.name,
-                            player: playerXp,
-                            botTotal: botXp,
-                          })
-                      : t('battle.dDraw', { player: playerXp })}
-                </p>
-              </div>
+              <BattleVerdict result={battleResult} botName={selectedBot.name} />
             )}
           </div>
 
-          {/* Grilla de 2N piezas en juego (resultado final) */}
           {phase === 'finished' && battleResult && (
-            <div className="battle-results-loot">
-              <div className="battle-results-title">
-                {t('battle.lootTitle', { n: battleResult.rounds.length * 2 })}
-              </div>
-              <div className="battle-items-grid">
-                {battleResult.rounds.flatMap((rnd) => [
-                  <div key={`r-${rnd.round}-player`} className="battle-result-item-card">
-                    {rnd.playerItem.image ? (
-                      <img
-                        src={rnd.playerItem.image}
-                        alt={rnd.playerItem.name}
-                        className="battle-result-item-img"
-                      />
-                    ) : (
-                      <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
-                    )}
-                    <div className="battle-result-item-info">
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                        }}
-                      >
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                          {t('battle.roundYou', { n: rnd.round })}
-                        </span>
-                        <SkinGradeBadge item={rnd.playerItem} size="xs" />
-                      </div>
-                      <span className="battle-result-item-name" title={rnd.playerItem.name}>
-                        {rnd.playerItem.name}
-                      </span>
-                      <span className="battle-result-item-val">
-                        {usdAsXp(rnd.playerItem.valueUsd)} XP
-                      </span>
-                    </div>
-                  </div>,
-                  <div key={`r-${rnd.round}-bot`} className="battle-result-item-card">
-                    {rnd.botItem.image ? (
-                      <img
-                        src={rnd.botItem.image}
-                        alt={rnd.botItem.name}
-                        className="battle-result-item-img"
-                      />
-                    ) : (
-                      <div className="reel-item-blank" style={{ width: 40, height: 30 }} />
-                    )}
-                    <div className="battle-result-item-info">
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                        }}
-                      >
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                          {t('battle.roundBot', { n: rnd.round, name: selectedBot.name })}
-                        </span>
-                        <SkinGradeBadge item={rnd.botItem} size="xs" />
-                      </div>
-                      <span className="battle-result-item-name" title={rnd.botItem.name}>
-                        {rnd.botItem.name}
-                      </span>
-                      <span className="battle-result-item-val">
-                        {usdAsXp(rnd.botItem.valueUsd)} XP
-                      </span>
-                    </div>
-                  </div>,
-                ])}
-              </div>
-            </div>
+            <BattleLoot rounds={battleResult.rounds} botName={selectedBot.name} />
           )}
 
           {/* Controls and Selectors (when idle) */}
