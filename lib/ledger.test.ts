@@ -60,6 +60,19 @@ describe('estado de cuenta', () => {
     expect(total(db)).toBe(getXpBalance(db));
   });
 
+  it('ordena por fraccion dos movimientos del mismo segundo', () => {
+    const db = ledgerDb();
+    const claim = `INSERT INTO quest_claims (id, quest_id, claimed_date, xp_awarded, claimed_at)
+                   VALUES (?, ?, '2026-01-06', 0, ?)`;
+    db.prepare(claim).run('tarde', 'a', '2026-01-06T09:00:00.500Z');
+    db.prepare(claim).run('sqlite', 'b', '2026-01-06 09:00:00');
+    expect(
+      listMovements(db)
+        .slice(0, 2)
+        .map((m) => m.id)
+    ).toEqual(['tarde', 'sqlite']);
+  });
+
   it('declara la diferencia como saldo sin movimiento, sin escribir nada', () => {
     const db = ledgerDb();
     incrementXpBalance(db, 500);

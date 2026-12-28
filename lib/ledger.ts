@@ -17,8 +17,8 @@ export interface Movement {
 }
 
 // `datetime('now')` guarda UTC sin marca y las rutas guardan ISO: sin unificarlos, el orden
-// de un mismo dia sale mal y la fecha se lee como hora local.
-const toIso = (at: string) => (at.includes('T') ? at : `${at.replace(' ', 'T')}Z`);
+// de un mismo dia (o segundo) sale mal y la fecha se lee como hora local.
+const toIso = (at: string) => (at.includes('T') ? at : `${at.replace(' ', 'T')}.000Z`);
 
 /**
  * Todo lo que movio XP, del mas nuevo al mas viejo. La suma es siempre el saldo: lo que no
