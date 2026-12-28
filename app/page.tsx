@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ActivityHeatmap from '@/components/ActivityHeatmap';
 import { useAppState } from '@/components/AppStateProvider';
@@ -8,79 +8,27 @@ import Confetti from '@/components/Confetti';
 import ConfirmModal from '@/components/ConfirmModal';
 import DailyQuestsWidget from '@/components/DailyQuestsWidget';
 import DailySpinModal from '@/components/DailySpinModal';
+import NewTaskRow from '@/components/dashboard/NewTaskRow';
+import TaskItem, { CATEGORIES, type Task } from '@/components/dashboard/TaskItem';
 import { useI18n } from '@/components/I18nProvider';
-import { IconCalendar, IconDice, IconRepeat, IconTrash } from '@/components/Icons';
+import { IconDice } from '@/components/Icons';
 import PremierRatingBadge from '@/components/PremierRatingBadge';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import XpProgressBar from '@/components/XpProgressBar';
-import type { MessageKey } from '@/lib/i18n';
 import { derivePremierStatsFromTasks } from '@/lib/ranks';
 import { soundFX } from '@/lib/sound';
-import {
-  DIFFICULTIES,
-  DIFFICULTY_XP_UNITS,
-  type Difficulty,
-  isDifficulty,
-  levelFromUnits,
-  MAX_XP_UNITS,
-  MIN_XP_UNITS,
-} from '@/lib/xp';
-
-interface Task {
-  id: string;
-  title: string;
-  description?: string;
-  category?: string;
-  recurrence?: 'none' | 'daily' | 'weekly';
-  due_date?: string | null;
-  ai_rationale?: string | null;
-  xp_value: number | null;
-  status: string;
-  completed_at: string | null;
-  created_at: string;
-}
-
-import { formatShortDate } from '@/lib/date';
-
-const CATEGORIES: { id: string; label: MessageKey }[] = [
-  { id: 'all', label: 'cat.all' },
-  { id: 'general', label: 'cat.general' },
-  { id: 'trabajo', label: 'cat.trabajo' },
-  { id: 'estudio', label: 'cat.estudio' },
-  { id: 'salud', label: 'cat.salud' },
-  { id: 'personal', label: 'cat.personal' },
-];
+import { levelFromUnits } from '@/lib/xp';
 
 export default function Home() {
-  const { t, fmtXp, parseXp, locale } = useI18n();
-  // El XP elegido a mano se guarda como código ('manual', 'difficulty:hard') y se traduce acá.
-  const rationaleLabel = (rationale: string | null | undefined): string => {
-    if (!rationale) return t('dash.aiRationale');
-    if (rationale === 'manual') return t('dash.xpCustom');
-    const d = rationale.startsWith('difficulty:') ? rationale.slice('difficulty:'.length) : null;
-    if (d !== null) return isDifficulty(d) ? t(`diff.${d}`) : rationale;
-    return rationale;
-  };
-  const categoryLabel = (id: string) => {
-    const key = CATEGORIES.find((c) => c.id === id)?.label;
-    return key ? t(key) : id;
-  };
+  const { t, fmtXp } = useI18n();
   const { state, failed, streak, refresh, dataVersion, setSettingsOpen } = useAppState();
   const xpBalance = state?.xpBalance ?? 0;
   const tasks: Task[] = state?.tasks ?? [];
   // Historial de acreditaciones: racha, rango, mapa y logros salen de aca, no de `tasks`.
   const completions = state?.completions ?? [];
   const loading = !state && !failed;
-  const [newTitle, setNewTitle] = useState('');
-  const [newDescription, setNewDescription] = useState('');
-  const [newCategory, setNewCategory] = useState<string>('general');
-  const [newRecurrence, setNewRecurrence] = useState<'none' | 'daily' | 'weekly'>('none');
-  // '' = el valor por defecto: DeepSeek si hay clave, si no la dificultad media (#34).
-  const [newXpMode, setNewXpMode] = useState<'' | 'auto' | Difficulty | 'custom'>('');
-  const [newCustomXp, setNewCustomXp] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [creating, setCreating] = useState(false);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [search, setSearch] = useState('');
@@ -150,53 +98,6 @@ export default function Home() {
   useEffect(() => {
     checkSettings();
   }, [checkSettings, dataVersion]);
-
-  async function createTask() {
-    if (!newTitle.trim()) return;
-    const xpMode = newXpMode || (hasDeepseekKey ? 'auto' : 'medium');
-    let chosenXp: { difficulty?: Difficulty; xpValueUnits?: number } = {};
-    if (xpMode === 'custom') {
-      const units = parseXp(newCustomXp);
-      if (units === null || units < MIN_XP_UNITS || units > MAX_XP_UNITS) {
-        showToast(t('dash.customXpInvalid'), 'error');
-        return;
-      }
-      chosenXp = { xpValueUnits: units };
-    } else if (xpMode !== 'auto') {
-      chosenXp = { difficulty: xpMode };
-    }
-    soundFX.ui('confirm');
-    setCreating(true);
-    try {
-      const res = await fetch('/api/tasks/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTitle,
-          description: newDescription,
-          category: newCategory,
-          recurrence: newRecurrence,
-          ...chosenXp,
-        }),
-      });
-      const data = await res.json();
-      if (data.error) {
-        showToast(t('dash.errorPrefix', { message: data.error }), 'error');
-      } else {
-        showToast(t('dash.taskCreated'), 'success');
-        setNewTitle('');
-        setNewDescription('');
-        setNewCategory('general');
-        setNewRecurrence('none');
-        setNewCustomXp('');
-        await loadDashboard();
-      }
-    } catch {
-      showToast(t('dash.taskCreateFail'), 'error');
-    } finally {
-      setCreating(false);
-    }
-  }
 
   async function completeTask(taskId: string) {
     soundFX.playTaskComplete(tasks.find((task) => task.id === taskId)?.xp_value ?? 0);
@@ -406,7 +307,11 @@ export default function Home() {
           <span
             style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginRight: '1rem' }}
           >
-            {t('dash.meta', { pending: activeTasks.length, done: completedCount, streak: streak ?? '—' })}
+            {t('dash.meta', {
+              pending: activeTasks.length,
+              done: completedCount,
+              streak: streak ?? '—',
+            })}
           </span>
           <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
             {CATEGORIES.map((cat) => (
@@ -469,271 +374,26 @@ export default function Home() {
             <ul className="ledger-list">
               <AnimatePresence initial={false}>
                 {filteredTasks.map((task) => (
-                  <motion.li
+                  <TaskItem
                     key={task.id}
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{
-                      opacity: 0,
-                      height: 0,
-                      marginBottom: 0,
-                      paddingTop: 0,
-                      paddingBottom: 0,
+                    task={task}
+                    completing={completingId === task.id}
+                    onComplete={() => completeTask(task.id)}
+                    onDelete={() => {
+                      soundFX.ui('select');
+                      setDeletingTask(task);
                     }}
-                    transition={{ duration: 0.25 }}
-                    className="ledger-row"
-                  >
-                    <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
-                      {formatShortDate(task.created_at, locale)}
-                    </span>
-                    <span
-                      className="ledger-concept"
-                      style={{
-                        fontWeight: 500,
-                        fontSize: 'var(--text-md)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.375rem',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      {task.title}
-                      {task.category && task.category !== 'general' && (
-                        <span
-                          style={{
-                            fontSize: 'var(--text-xs)',
-                            padding: '0.125rem 0.375rem',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--border)',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          {categoryLabel(task.category)}
-                        </span>
-                      )}
-                      {task.recurrence && task.recurrence !== 'none' && (
-                        <span
-                          style={{
-                            fontSize: 'var(--text-xs)',
-                            padding: '0.125rem 0.375rem',
-                            borderRadius: 'var(--radius-sm)',
-                            background:
-                              'color-mix(in srgb, var(--accent-primary) 15%, transparent)',
-                            color: 'var(--accent-primary)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                          }}
-                        >
-                          {task.recurrence === 'daily' ? (
-                            <>
-                              <IconCalendar size={11} /> {t('recur.daily')}
-                            </>
-                          ) : (
-                            <>
-                              <IconRepeat size={11} /> {t('recur.weekly')}
-                            </>
-                          )}
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      className="ledger-value"
-                      title={rationaleLabel(task.ai_rationale)}
-                      style={{ cursor: task.ai_rationale ? 'help' : 'default' }}
-                    >
-                      +{task.xp_value == null ? '?' : fmtXp(task.xp_value)}
-                    </span>
-                    <span className="ledger-status" style={{ color: 'var(--text-muted)' }}>
-                      {task.status}
-                    </span>
-                    <div
-                      className="ledger-actions"
-                      style={{
-                        display: 'flex',
-                        gap: '0.375rem',
-                        justifyContent: 'flex-end',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <button
-                        className="btn-action"
-                        onClick={() => completeTask(task.id)}
-                        disabled={completingId === task.id}
-                        aria-label={t('dash.completeAria', { title: task.title })}
-                      >
-                        {completingId === task.id ? '...' : t('dash.complete')}
-                      </button>
-                      <button
-                        className="btn-action"
-                        style={{
-                          padding: '0.5rem 0.5rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                        }}
-                        onClick={() => {
-                          soundFX.ui('select');
-                          setDeletingTask(task);
-                        }}
-                        aria-label={t('dash.deleteTaskAria', { title: task.title })}
-                        title={t('dash.deleteTask')}
-                      >
-                        <IconTrash size={15} />
-                      </button>
-                    </div>
-                  </motion.li>
+                  />
                 ))}
               </AnimatePresence>
             </ul>
           )}
 
-          {/* Blank entry row — the create-task form, not a separate card */}
-          <div className="ledger-row-new">
-            <span className="ledger-gutter">+</span>
-            <div>
-              <input
-                aria-label={t('dash.newTitleAria')}
-                data-new-task-input
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder={t('dash.newTitlePlaceholder')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
-                }}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  padding: '0.25rem 0',
-                  fontSize: 'var(--text-md)',
-                }}
-              />
-              {newTitle.trim() && (
-                <>
-                  <input
-                    aria-label={t('dash.newDescAria')}
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                    placeholder={t('dash.newDescPlaceholder')}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
-                    }}
-                    style={{ marginTop: '0.375rem', fontSize: 'var(--text-sm)' }}
-                  />
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '0.75rem',
-                      marginTop: '0.375rem',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                        {t('dash.catShort')}
-                      </span>
-                      <select
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
-                        style={{
-                          fontSize: 'var(--text-sm)',
-                          padding: '0.25rem 0.375rem',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-main)',
-                          border: '1px solid var(--border)',
-                        }}
-                      >
-                        <option value="general">{t('cat.general')}</option>
-                        <option value="trabajo">{t('cat.trabajo')}</option>
-                        <option value="estudio">{t('cat.estudio')}</option>
-                        <option value="salud">{t('cat.salud')}</option>
-                        <option value="personal">{t('cat.personal')}</option>
-                      </select>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                        {t('dash.repeat')}
-                      </span>
-                      <select
-                        value={newRecurrence}
-                        onChange={(e) =>
-                          setNewRecurrence(e.target.value as 'none' | 'daily' | 'weekly')
-                        }
-                        style={{
-                          fontSize: 'var(--text-sm)',
-                          padding: '0.25rem 0.375rem',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-main)',
-                          border: '1px solid var(--border)',
-                        }}
-                      >
-                        <option value="none">{t('recur.none')}</option>
-                        <option value="daily">{t('recur.daily')}</option>
-                        <option value="weekly">{t('recur.weekly')}</option>
-                      </select>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                        XP:
-                      </span>
-                      <select
-                        aria-label={t('dash.xpModeAria')}
-                        value={newXpMode || (hasDeepseekKey ? 'auto' : 'medium')}
-                        onChange={(e) => setNewXpMode(e.target.value as typeof newXpMode)}
-                        style={{
-                          fontSize: 'var(--text-sm)',
-                          padding: '0.25rem 0.375rem',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-main)',
-                          border: '1px solid var(--border)',
-                        }}
-                      >
-                        {hasDeepseekKey && <option value="auto">{t('dash.xpAuto')}</option>}
-                        {DIFFICULTIES.map((d) => (
-                          <option key={d} value={d}>
-                            {t(`diff.${d}`)} · {fmtXp(DIFFICULTY_XP_UNITS[d])}
-                          </option>
-                        ))}
-                        <option value="custom">{t('dash.xpCustom')}</option>
-                      </select>
-                      {newXpMode === 'custom' && (
-                        <input
-                          aria-label={t('dash.customXpAria')}
-                          inputMode="decimal"
-                          value={newCustomXp}
-                          onChange={(e) => setNewCustomXp(e.target.value)}
-                          placeholder="5–100"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && newTitle.trim() && !creating) createTask();
-                          }}
-                          style={{
-                            width: '4.5rem',
-                            fontSize: 'var(--text-sm)',
-                            padding: '0.25rem 0.375rem',
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-            <span className="ledger-value" style={{ color: 'var(--text-muted)' }}>
-              &mdash;
-            </span>
-            <span className="ledger-status" style={{ color: 'var(--text-muted)' }}>
-              &mdash;
-            </span>
-            {newTitle.trim() && (
-              <button className="btn-action" onClick={createTask} disabled={creating}>
-                {creating ? '...' : t('dash.save')}
-              </button>
-            )}
-          </div>
+          <NewTaskRow
+            hasDeepseekKey={hasDeepseekKey}
+            showToast={showToast}
+            onCreated={loadDashboard}
+          />
 
           <div className="ledger-foot">
             <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
