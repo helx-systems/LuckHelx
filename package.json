@@ -12,7 +12,7 @@
     "electron:rebuild-standalone": "node scripts/rebuild-standalone.js",
     "electron:smoke": "node scripts/smoke-packaged-server.js",
     "release:upload": "node scripts/release-upload.js",
-    "electron:build": "next build && npm run electron:rebuild-standalone && npm run electron:smoke && electron-builder --win portable"
+    "electron:build": "next build && npm run electron:rebuild-standalone && npm run electron:smoke && electron-builder --win nsis"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
@@ -61,8 +61,8 @@
       }
     ],
     "win": {
-      "target": "portable",
-      "artifactName": "LuckHelx-${version}-portable.exe",
+      "target": "nsis",
+      "artifactName": "LuckHelx-${version}-setup.exe",
       "icon": "build/icon.png"
     }
   },
