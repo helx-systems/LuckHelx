@@ -117,6 +117,7 @@ export default function RewardsPage() {
       .then(async (res) => {
         if (!res.ok) throw new Error('catalog request failed');
         const data = await res.json();
+        if (ctrl.signal.aborted) return;
         setCatalog({ page: catalogPageClamped, items: data.items });
       })
       .catch(() => {
@@ -131,7 +132,10 @@ export default function RewardsPage() {
     try {
       const res = await fetch(`/api/rewards/${encodeURIComponent(chest.id)}/pool`);
       if (!res.ok) throw new Error('pool request failed');
-      setBattle({ chest, pool: (await res.json()).pool });
+      const { pool } = await res.json();
+      // Pudo abrirse el detalle de otra caja mientras cargaba: no se apilan dos dialogos.
+      setDetailChestId(null);
+      setBattle({ chest, pool });
     } catch {
       showToast(t('rw.loadFail'), 'error');
     } finally {
@@ -157,7 +161,8 @@ export default function RewardsPage() {
   useEffect(() => {
     if (!opening) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // Un dialogo por encima (fin de un Pomodoro) se queda con su Escape.
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
         if (revealed) closeOpening();
         else setSkipSpin(true);
       }
