@@ -188,7 +188,7 @@ export function listChestContents(db: Db): { chestId: string; chestItemId: strin
 export function listChestOpens(db: Db): { chestId: string; opens: number; lastOpenedAt: string }[] {
   return db
     .prepare(
-      `SELECT r.reward_id as chestId, COUNT(*) as opens, MAX(r.redeemed_at) as lastOpenedAt
+      `SELECT r.reward_id as chestId, COUNT(*) as opens, MAX(${isoOf('r.redeemed_at')}) as lastOpenedAt
        FROM redemptions r
        JOIN rewards w ON w.id = r.reward_id AND w.type = 'chest'
        WHERE r.xp_spent > 0
@@ -196,6 +196,11 @@ export function listChestOpens(db: Db): { chestId: string; opens: number; lastOp
     )
     .all() as { chestId: string; opens: number; lastOpenedAt: string }[];
 }
+
+// Las filas viejas mezclan ISO con el `datetime('now')` de SQLite: como texto, dentro de un
+// mismo dia ordenan mal, y la UI lee el segundo como hora local. Se unifica al leer porque el
+// historial no se reescribe.
+const isoOf = (column: string) => `strftime('%Y-%m-%dT%H:%M:%fZ', ${column})`;
 
 export function countRedemptions(db: Db): number {
   const row = db.prepare('SELECT COUNT(*) as count FROM redemptions').get() as { count: number };
@@ -223,7 +228,7 @@ export function listRedemptions(db: Db): RedemptionRow[] {
       `SELECT id, reward_id, reward_name_snapshot as reward_name, xp_spent, redeemed_at,
               won_item_id, won_item_name, won_item_rarity, won_item_image, float_value
        FROM redemptions
-       ORDER BY redeemed_at DESC, rowid DESC`
+       ORDER BY ${isoOf('redeemed_at')} DESC, rowid DESC`
     )
     .all() as RedemptionRow[];
 }
@@ -261,9 +266,9 @@ export function listInventory(db: Db): InventoryRow[] {
               (SELECT cc.chest_id FROM chest_contents cc WHERE cc.chest_item_id = r.won_item_id LIMIT 1) as chest_id,
               r.won_item_image as image,
               COUNT(*) - (SELECT COUNT(*) FROM item_sales s WHERE s.item_id = r.won_item_id) as count,
-              MIN(r.redeemed_at) as first_at,
-              MAX(r.redeemed_at) as last_at,
-              (SELECT r2.float_value FROM redemptions r2 WHERE r2.won_item_id = r.won_item_id AND r2.id NOT IN (SELECT s2.redemption_id FROM item_sales s2 WHERE s2.redemption_id IS NOT NULL) AND r2.float_value IS NOT NULL ORDER BY r2.redeemed_at ASC, r2.rowid ASC LIMIT 1) as float_value
+              MIN(${isoOf('r.redeemed_at')}) as first_at,
+              MAX(${isoOf('r.redeemed_at')}) as last_at,
+              (SELECT r2.float_value FROM redemptions r2 WHERE r2.won_item_id = r.won_item_id AND r2.id NOT IN (SELECT s2.redemption_id FROM item_sales s2 WHERE s2.redemption_id IS NOT NULL) AND r2.float_value IS NOT NULL ORDER BY ${isoOf('r2.redeemed_at')} ASC, r2.rowid ASC LIMIT 1) as float_value
        FROM redemptions r
        LEFT JOIN rewards rw ON rw.id = r.won_item_id
        WHERE r.won_item_id IS NOT NULL
@@ -288,8 +293,91 @@ export interface SaleRow {
 
 export function listSales(db: Db): SaleRow[] {
   return db
-    .prepare('SELECT * FROM item_sales ORDER BY sold_at DESC, rowid DESC')
+    .prepare(`SELECT * FROM item_sales ORDER BY ${isoOf('sold_at')} DESC, rowid DESC`)
     .all() as SaleRow[];
+}
+
+/** Unidades de un objeto que siguen en el inventario: las ganadas menos las consumidas. */
+export function availableUnits(db: Db, itemId: string): number {
+  const row = db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM redemptions WHERE won_item_id = ?) -
+              (SELECT COUNT(*) FROM item_sales WHERE item_id = ?) AS available`
+    )
+    .get(itemId, itemId) as { available: number };
+  return row.available;
+}
+
+/**
+ * Saca del inventario la unidad mas vieja sin consumir (venta, trade-up o upgrade) y devuelve
+ * su float. Null si no queda ninguna. Va siempre dentro de la transaccion de quien llama.
+ */
+export function consumeUnit(
+  db: Db,
+  item: { id: string; name: string; rarity: string | null; image: string | null },
+  sale: { unitUsd: number | null; xpCredited: number; soldAt?: string }
+): { saleId: string; floatValue: number | null } | null {
+  if (availableUnits(db, item.id) <= 0) return null;
+  // Puede faltar aunque haya stock: las ventas viejas no guardaban que unidad consumian.
+  const unit = db
+    .prepare(
+      `SELECT id, float_value FROM redemptions
+       WHERE won_item_id = ?
+         AND id NOT IN (SELECT redemption_id FROM item_sales WHERE redemption_id IS NOT NULL)
+       ORDER BY ${isoOf('redeemed_at')} ASC, rowid ASC
+       LIMIT 1`
+    )
+    .get(item.id) as { id: string; float_value: number | null } | undefined;
+  const saleId = randomUUID();
+  db.prepare(
+    `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, sold_at, redemption_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    saleId,
+    item.id,
+    item.name,
+    item.rarity,
+    item.image,
+    sale.unitUsd,
+    sale.xpCredited,
+    sale.soldAt ?? new Date().toISOString(),
+    unit?.id ?? null
+  );
+  return { saleId, floatValue: unit?.float_value ?? null };
+}
+
+/** Unico escritor de `redemptions`: la fecha va siempre en ISO. */
+export function recordRedemption(
+  db: Db,
+  r: {
+    rewardId: string;
+    label: string;
+    xpSpent: number;
+    won?: {
+      id: string;
+      name: string;
+      rarity: string | null;
+      image?: string | null;
+      floatValue?: number | null;
+    };
+    at?: string;
+  }
+): void {
+  db.prepare(
+    `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    randomUUID(),
+    r.rewardId,
+    r.xpSpent,
+    r.at ?? new Date().toISOString(),
+    r.label,
+    r.won?.id ?? null,
+    r.won?.name ?? null,
+    r.won?.rarity ?? null,
+    r.won?.image ?? null,
+    r.won?.floatValue ?? null
+  );
 }
 
 /**
@@ -319,43 +407,11 @@ export function sellOneItem(
 
     if (!item) return;
 
-    const stockRow = db
-      .prepare(
-        `SELECT 
-          (SELECT COUNT(*) FROM redemptions WHERE won_item_id = ?) -
-          (SELECT COUNT(*) FROM item_sales WHERE item_id = ?) AS available`
-      )
-      .get(itemId, itemId) as { available: number };
-
-    if (!stockRow || stockRow.available <= 0) return;
-
-    const unconsumed = db
-      .prepare(
-        `SELECT id FROM redemptions 
-         WHERE won_item_id = ? 
-           AND id NOT IN (SELECT redemption_id FROM item_sales WHERE redemption_id IS NOT NULL)
-         ORDER BY redeemed_at ASC, rowid ASC
-         LIMIT 1`
-      )
-      .get(itemId) as { id: string } | undefined;
-
-    const id = randomUUID();
-    db.prepare(
-      `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, redemption_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      id,
-      itemId,
-      item.name,
-      item.rarity,
-      item.image,
-      unitUsd,
-      xpCredited,
-      unconsumed?.id ?? null
-    );
+    const consumed = consumeUnit(db, item, { unitUsd, xpCredited });
+    if (!consumed) return;
 
     incrementXpBalance(db, xpCredited);
-    sale = db.prepare('SELECT * FROM item_sales WHERE id = ?').get(id) as SaleRow;
+    sale = db.prepare('SELECT * FROM item_sales WHERE id = ?').get(consumed.saleId) as SaleRow;
   });
   tx();
 
@@ -396,21 +452,12 @@ export function redeemIfSufficient(
   const tx = db.transaction(() => {
     if (getXpBalance(db) < total) return;
     incrementXpBalance(db, -total);
-    db.prepare(
-      `INSERT INTO redemptions
-         (id, reward_id, xp_spent, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      randomUUID(),
-      reward.id,
-      total,
-      reward.name,
-      wonItem?.id ?? null,
-      wonItem?.name ?? null,
-      wonItem?.rarity ?? null,
-      wonItem?.image ?? null,
-      floatVal
-    );
+    recordRedemption(db, {
+      rewardId: reward.id,
+      label: reward.name,
+      xpSpent: total,
+      won: wonItem && { ...wonItem, floatValue: floatVal },
+    });
     redeemed = reward;
   });
   tx();

@@ -11,7 +11,14 @@ import {
 } from './cs2-grade';
 import type { Db } from './db';
 import { translate } from './i18n';
-import { getRewardById, listInventory, type RewardRow } from './rewards-store';
+import {
+  availableUnits,
+  consumeUnit,
+  getRewardById,
+  listInventory,
+  type RewardRow,
+  recordRedemption,
+} from './rewards-store';
 import { getLanguage, getSaleEconomy, getXpBalance, incrementXpBalance } from './settings-store';
 import { getSkinPrices, resolvePriceWithFallback } from './skin-prices';
 import { formatXp } from './xp';
@@ -453,7 +460,6 @@ export function executeTradeUp(
   }
 
   const tradeUpId = input.operationId || randomUUID();
-  const redemptionId = randomUUID();
   const now = new Date().toISOString();
   let outFloat: number | null = null;
 
@@ -475,24 +481,13 @@ export function executeTradeUp(
       incrementXpBalance(db, -feeUnits);
     }
 
-    const checkStockStmt = db.prepare(
-      `SELECT 
-        (SELECT COUNT(*) FROM redemptions WHERE won_item_id = ?) -
-        (SELECT COUNT(*) FROM item_sales WHERE item_id = ?) AS available`
-    );
-    const burnItemStmt = db.prepare(
-      `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, sold_at, redemption_id)
-       VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)`
-    );
-
     // 1. Quemar 10 items via item_sales para descontarlos del inventario con chequeo atomico
     // y recolectar los floats exactos de las unidades consumidas
     const inputFloats: TradeUpFloatInputItem[] = [];
 
     for (const [id, count] of Object.entries(requestedCounts)) {
       const owned = inventoryMap.get(id)!;
-      const stock = checkStockStmt.get(id, id) as { available: number } | undefined;
-      const available = stock?.available ?? 0;
+      const available = availableUnits(db, id);
       if (available < count) {
         throw new Error(
           translate(getLanguage(db), 'err.tu.stock', {
@@ -504,34 +499,15 @@ export function executeTradeUp(
       }
 
       const range = getSkinFloatRange(owned.name);
-      const unconsumed = db
-        .prepare(
-          `SELECT id, float_value FROM redemptions 
-           WHERE won_item_id = ? 
-             AND id NOT IN (SELECT redemption_id FROM item_sales WHERE redemption_id IS NOT NULL)
-           ORDER BY redeemed_at ASC, rowid ASC
-           LIMIT ?`
-        )
-        .all(id, count) as { id: string; float_value: number | null }[];
-
       for (let i = 0; i < count; i++) {
-        const consumed = unconsumed[i];
-        burnItemStmt.run(
-          randomUUID(),
-          id,
-          `[Trade-Up] ${owned.name}`,
-          owned.rarity,
-          owned.image,
-          now,
-          consumed?.id ?? null
+        const consumed = consumeUnit(
+          db,
+          { id, name: `[Trade-Up] ${owned.name}`, rarity: owned.rarity, image: owned.image },
+          { unitUsd: 0, xpCredited: 0, soldAt: now }
         );
 
         const itemFloat =
-          consumed?.float_value !== null && consumed?.float_value !== undefined
-            ? consumed.float_value
-            : range
-              ? (range.minFloat + range.maxFloat) / 2
-              : 0.5;
+          consumed?.floatValue ?? (range ? (range.minFloat + range.maxFloat) / 2 : 0.5);
 
         inputFloats.push({
           float: itemFloat,
@@ -547,20 +523,13 @@ export function executeTradeUp(
       : null;
 
     // 2. Agregar objeto mejorado a redemptions
-    db.prepare(
-      `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-       VALUES (?, ?, ?, ?, 'Contrato Trade-Up', ?, ?, ?, ?, ?)`
-    ).run(
-      redemptionId,
-      wonItem.id,
-      feeUnits,
-      now,
-      wonItem.id,
-      wonItem.name,
-      wonItem.rarity,
-      wonItem.image,
-      outFloat
-    );
+    recordRedemption(db, {
+      rewardId: wonItem.id,
+      label: 'Contrato Trade-Up',
+      xpSpent: feeUnits,
+      won: { ...wonItem, floatValue: outFloat },
+      at: now,
+    });
 
     // 3. Registrar en trade_ups
     db.prepare(

@@ -1,9 +1,8 @@
-import { randomUUID } from 'crypto';
 import { rollFloatForSkin } from './cs2-float';
 import type { Db } from './db';
 import { translate } from './i18n';
 import { pickChestItem } from './rewards';
-import { getChestPool, getRewardById } from './rewards-store';
+import { getChestPool, getRewardById, recordRedemption } from './rewards-store';
 import {
   effectiveKeyCostUnits,
   getLanguage,
@@ -90,23 +89,14 @@ export function executeBatchOpen(
       );
       const row = pool.find((r) => r.id === picked.id)!;
 
-      const redemptionId = randomUUID();
       const floatVal = rollFloatForSkin(row.name);
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        redemptionId,
-        chest.id,
-        costPerUnit,
-        now,
-        chest.name,
-        row.id,
-        row.name,
-        row.rarity,
-        row.image,
-        floatVal
-      );
+      recordRedemption(db, {
+        rewardId: chest.id,
+        label: chest.name,
+        xpSpent: costPerUnit,
+        won: { ...row, floatValue: floatVal },
+        at: now,
+      });
 
       wonItems.push({
         id: row.id,
