@@ -1,5 +1,7 @@
 # Botón de actualizar desde los releases de GitHub (#33, opción B)
 
+> 2026-12-27: el release pasa de portable a instalador NSIS (`LuckHelx-<v>-setup.exe`), porque el portable se extrae en cada apertura (~31 s). Donde esta spec dice portable, vale el instalador.
+
 Fecha: 2026-11-29.
 
 ## Por qué

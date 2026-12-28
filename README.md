@@ -47,7 +47,7 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
 | `npm run dev` | Next.js development server (web) |
 | `npm run electron:dev` | Desktop app in development |
 | `npm run build` | Next.js production build |
-| `npm run electron:build` | Builds the portable Windows executable |
+| `npm run electron:build` | Builds the Windows installer |
 | `npm test` | Runs the Vitest suite |
 | `node csgo/build-cases.js` | Needs `csgo/public/api/en/crates.json` from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (that single file is enough). Rebuilds `csgo/cs2-cases-preset.json` and fetches Steam prices. `--offline` uses only the cached quotes in `csgo/case-prices.json`; `--skinport` quotes from Skinport the cases Steam does not price |
 | `node csgo/seed-to-db.js` | Seeds cases, skins and their links into SQLite with an idempotent UPSERT |

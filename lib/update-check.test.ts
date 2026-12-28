@@ -36,10 +36,10 @@ describe('parseLatestRelease', () => {
   it('con dos assets elige el .exe, no el primero', () => {
     const r = parseLatestRelease({
       ...base,
-      assets: [asset('SHA256SUMS.txt'), asset('LuckHelx-0.4.0-portable.exe')],
+      assets: [asset('SHA256SUMS.txt'), asset('LuckHelx-0.4.0-setup.exe')],
     });
     expect(r.assetUrl).toBe(
-      'https://github.com/o/r/releases/download/v0.4.0/LuckHelx-0.4.0-portable.exe',
+      'https://github.com/o/r/releases/download/v0.4.0/LuckHelx-0.4.0-setup.exe',
     );
   });
   it('un JSON ilegible lanza', () => {

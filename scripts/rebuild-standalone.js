@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const PRIVATE_FILE = /^\.local$|^\.env|\.db(-wal|-shm)?$|\.bak/i;
 
@@ -14,20 +15,20 @@ function assertNoPrivateFiles(dir) {
   }
 }
 
-async function main() {
-  const buildPath = path.resolve(__dirname, '..', '.next', 'standalone');
-  assertNoPrivateFiles(buildPath);
-  const { rebuild } = require('@electron/rebuild');
+const root = path.resolve(__dirname, '..');
+const standalone = path.join(root, '.next', 'standalone');
+assertNoPrivateFiles(standalone);
+assertNoPrivateFiles(path.join(root, 'public'));
 
-  await rebuild({
-    buildPath,
-    electronVersion: require('electron/package.json').version,
-    onlyModules: ['better-sqlite3'],
-    force: true,
-  });
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+// Next deja en el standalone el .node de la raiz, compilado para Node. Se baja encima el binario
+// oficial para Electron; el de la raiz no se toca, porque es el que usan Vitest y `next dev`.
+execFileSync(
+  process.execPath,
+  [
+    require.resolve('prebuild-install/bin.js'),
+    '--runtime=electron',
+    `--target=${require('electron/package.json').version}`,
+    '--force',
+  ],
+  { cwd: path.join(standalone, 'node_modules', 'better-sqlite3'), stdio: 'inherit' }
+);
