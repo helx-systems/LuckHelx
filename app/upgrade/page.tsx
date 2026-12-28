@@ -4,18 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState } from '@/components/AppStateProvider';
 import Confetti from '@/components/Confetti';
 import { useI18n } from '@/components/I18nProvider';
-import {
-  IconCheck,
-  IconChest,
-  IconGift,
-  IconLightning,
-  IconShield,
-  IconUpgrade,
-} from '@/components/Icons';
-import Modal from '@/components/Modal';
-import SkinGradeBadge from '@/components/SkinGradeBadge';
+import { IconChest, IconGift, IconLightning, IconShield, IconUpgrade } from '@/components/Icons';
 import Toast, { useToast } from '@/components/Toast';
+import Approx from '@/components/upgrade/Approx';
+import FairnessModal, { type ActiveSeed } from '@/components/upgrade/FairnessModal';
+import { EntryCard, type InventoryItem, TargetCard } from '@/components/upgrade/PickerCards';
+import UpgradeHistory from '@/components/upgrade/UpgradeHistory';
+import UpgradeVictoryModal from '@/components/upgrade/UpgradeVictoryModal';
 import UpgradeWheel from '@/components/upgrade/UpgradeWheel';
+import XpContribution from '@/components/upgrade/XpContribution';
 import { getCs2Grade } from '@/lib/cs2-grade';
 import type { MessageKey } from '@/lib/i18n';
 import { soundFX } from '@/lib/sound';
@@ -38,16 +35,6 @@ import {
 } from '@/lib/upgrade-math';
 import { summarizeUpgradeEntry } from '@/lib/upgrade-wheel';
 
-interface InventoryItem {
-  id: string;
-  name: string;
-  rarity: string | null;
-  image: string | null;
-  count: number;
-  priceUsd: number | null;
-  priceIsFallback: boolean;
-}
-
 interface TargetList {
   items: UpgradeTargetCatalogItem[];
   total: number;
@@ -67,17 +54,6 @@ const DEFAULT_MULT = 2;
 const SEARCH_DEBOUNCE_MS = 250;
 const NOTICE_UNAVAILABLE_KEY: MessageKey = 'upg.noticeUnavailable';
 const LOADING_REASON_KEY: MessageKey = 'upg.loadingTargets';
-/** "~" visible; el lector de pantalla lo anuncia como "aprox." */
-const Approx = () => {
-  const { t } = useI18n();
-  return (
-    <>
-      <span aria-hidden="true">~</span>
-      <span className="sr-only">{t('upg.approx')} </span>
-    </>
-  );
-};
-
 const EMPTY_TARGETS: TargetList = { items: [], total: 0, maxValueCents: 0, byMultiplier: {} };
 
 // Misma regla que executeUpgrade: precio de la API de inventario (real o por rareza) con piso de 1.
@@ -144,11 +120,7 @@ export default function UpgradePage() {
 
   // Historial y Provably Fair
   const [history, setHistory] = useState<UpgradeRow[]>([]);
-  const [activeSeed, setActiveSeed] = useState<{
-    serverSeedHash: string;
-    clientSeed: string;
-    currentNonce: number;
-  } | null>(null);
+  const [activeSeed, setActiveSeed] = useState<ActiveSeed | null>(null);
   const [lastRevealed, setLastRevealed] = useState<RevealedSeed | null>(null);
   const [rotatingSeed, setRotatingSeed] = useState(false);
   const [showFairModal, setShowFairModal] = useState<boolean>(false);
@@ -874,102 +846,12 @@ export default function UpgradePage() {
               <IconChest size={17} /> {t('upg.yourInventory')}
             </h2>
 
-            {/* Aporte de XP directo o complementario */}
-            <div className="upg-xp-box">
-              <div className="upg-xp-header">
-                <span className="upg-xp-title">
-                  <IconLightning size={16} color="var(--accent-xp)" /> {t('upg.addXp')}
-                </span>
-                <span className="upg-xp-bal">
-                  {t('upg.balance')} <strong>{fmtXp(xpBalance)}</strong>
-                </span>
-              </div>
-              <div className="upg-xp-body">
-                <div className="upg-xp-input-wrapper">
-                  <input
-                    type="number"
-                    min={0}
-                    max={Number((xpBalance / 100).toFixed(2))}
-                    step={0.5}
-                    value={xpInputCents > 0 ? (xpInputCents / 100).toString() : ''}
-                    placeholder="0.00"
-                    disabled={locked || xpBalance <= 0}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (Number.isNaN(val) || val <= 0) {
-                        setXpInputCents(0);
-                      } else {
-                        const cents = Math.min(Math.round(val * 100), xpBalance);
-                        setXpInputCents(cents);
-                      }
-                    }}
-                    className="upg-xp-input"
-                    aria-label={t('upg.xpAria')}
-                  />
-                  <span className="upg-xp-unit">XP</span>
-                </div>
-                <div className="upg-xp-actions">
-                  <button
-                    type="button"
-                    className="btn-action upg-quick-btn"
-                    disabled={locked || xpBalance < 100}
-                    onClick={() => {
-                      soundFX.ui('select');
-                      setXpInputCents((prev) => Math.min(prev + 100, xpBalance));
-                    }}
-                  >
-                    +1 XP
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-action upg-quick-btn"
-                    disabled={locked || xpBalance < 250}
-                    onClick={() => {
-                      soundFX.ui('select');
-                      setXpInputCents((prev) => Math.min(prev + 250, xpBalance));
-                    }}
-                  >
-                    +2.50 XP
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-action upg-quick-btn"
-                    disabled={locked || xpBalance < 500}
-                    onClick={() => {
-                      soundFX.ui('select');
-                      setXpInputCents((prev) => Math.min(prev + 500, xpBalance));
-                    }}
-                  >
-                    +5 XP
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-action upg-quick-btn"
-                    disabled={locked || xpBalance <= 0 || xpInputCents === xpBalance}
-                    onClick={() => {
-                      soundFX.ui('select');
-                      setXpInputCents(xpBalance);
-                    }}
-                  >
-                    {t('upg.max')}
-                  </button>
-                  {xpInputCents > 0 && (
-                    <button
-                      type="button"
-                      className="btn-action upg-quick-btn"
-                      disabled={locked}
-                      onClick={() => {
-                        soundFX.ui('select');
-                        setXpInputCents(0);
-                      }}
-                      title={t('upg.removeXp')}
-                    >
-                      &times;
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <XpContribution
+              balance={xpBalance}
+              cents={xpInputCents}
+              onChange={setXpInputCents}
+              locked={locked}
+            />
 
             <div className="upg-tools">
               <button
@@ -994,46 +876,16 @@ export default function UpgradePage() {
               {inventoryItems.length === 0 ? (
                 <div className="upg-empty">{t('upg.invEmpty')}</div>
               ) : (
-                shownInventory.map((item) => {
-                  const qty = selectedQty[item.id] ?? 0;
-                  const valCents = inventoryValueCents(item);
-                  const grade = getCs2Grade(item);
-                  return (
-                    <button
-                      type="button"
-                      key={item.id}
-                      className="upg-card"
-                      aria-pressed={qty > 0}
-                      disabled={locked}
-                      title={`${item.name}: ${item.priceIsFallback ? `${t('upg.approx')} ` : ''}${fmtXp(valCents)} XP`}
-                      style={{ borderBottom: `3px solid ${grade.hex}` }}
-                      onClick={() => toggleInputItem(item)}
-                    >
-                      {item.image && (
-                        <img src={item.image} alt="" className="upg-img" loading="lazy" />
-                      )}
-                      <span className="upg-name">{item.name}</span>
-                      <SkinGradeBadge grade={grade} size="xs" variant="text" />
-                      <span className="upg-price">
-                        {item.priceIsFallback && <Approx />}
-                        {fmtXp(valCents)} XP
-                        {!item.priceIsFallback && (
-                          <span className="upg-chip">{t('upg.market')}</span>
-                        )}
-                      </span>
-                      {item.count > 1 && (
-                        <span className="upg-qty">
-                          {t('upg.qtyOf', { qty, count: item.count })}
-                        </span>
-                      )}
-                      {qty > 0 && (
-                        <span className="upg-check" aria-hidden="true">
-                          <IconCheck size={11} color="var(--on-accent)" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })
+                shownInventory.map((item) => (
+                  <EntryCard
+                    key={item.id}
+                    item={item}
+                    valueCents={inventoryValueCents(item)}
+                    qty={selectedQty[item.id] ?? 0}
+                    locked={locked}
+                    onToggle={() => toggleInputItem(item)}
+                  />
+                ))
               )}
             </div>
             {isMobile && inventoryItems.length > MOBILE_COLLAPSED && (
@@ -1145,40 +997,15 @@ export default function UpgradePage() {
                         : t('upg.loading')}
                 </div>
               )}
-              {shownTargets.map((target) => {
-                const targetGrade = getCs2Grade(target);
-                return (
-                  <button
-                    type="button"
-                    key={target.id}
-                    data-target-id={target.id}
-                    className="upg-card upg-card-target"
-                    aria-pressed={targetItem?.id === target.id}
-                    disabled={locked}
-                    title={`${target.name}: ${target.priceIsFallback ? `${t('upg.approx')} ` : ''}${fmtXp(target.valueCents)} XP`}
-                    style={{ borderBottom: `3px solid ${targetGrade.hex}` }}
-                    onClick={() => pickTarget(target)}
-                  >
-                    {target.image && (
-                      <img src={target.image} alt="" className="upg-img" loading="lazy" />
-                    )}
-                    <span className="upg-name">{target.name}</span>
-                    <SkinGradeBadge grade={targetGrade} size="xs" variant="text" />
-                    <span className="upg-price" style={{ color: 'var(--accent-xp)' }}>
-                      {target.priceIsFallback && <Approx />}
-                      {fmtXp(target.valueCents)} XP
-                      {!target.priceIsFallback && (
-                        <span className="upg-chip">{t('upg.market')}</span>
-                      )}
-                    </span>
-                    {targetItem?.id === target.id && (
-                      <span className="upg-check upg-check-target" aria-hidden="true">
-                        <IconCheck size={11} color="var(--on-accent)" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {shownTargets.map((target) => (
+                <TargetCard
+                  key={target.id}
+                  target={target}
+                  picked={targetItem?.id === target.id}
+                  locked={locked}
+                  onPick={() => pickTarget(target)}
+                />
+              ))}
             </div>
             {isMobile && targets.items.length > MOBILE_COLLAPSED && (
               <button
@@ -1195,332 +1022,26 @@ export default function UpgradePage() {
           </div>
         </div>
 
-        {/* Modal de Victoria al Ganar Skin */}
         {showVictoryModal && lastResult && lastOutcome === 'won' && (
-          <Modal
+          <UpgradeVictoryModal
+            item={lastResult.targetItem}
+            approx={targetApproxRef.current}
             onClose={() => setShowVictoryModal(false)}
-            closeOnBackdrop={false}
-            style={{ background: 'rgba(0,0,0,0.82)', padding: '1rem' }}
-          >
-            <div
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '2rem 1.5rem',
-                maxWidth: '420px',
-                width: '100%',
-                textAlign: 'center',
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                  marginBottom: '0.5rem',
-                }}
-              >
-                {t('upg.victory')}
-              </div>
-
-              <h2 style={{ fontSize: 'var(--text-lg)', margin: '0 0 0.5rem' }}>
-                {lastResult.targetItem.name}
-              </h2>
-
-              <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'center' }}>
-                <SkinGradeBadge item={lastResult.targetItem} size="md" showDot />
-              </div>
-
-              {lastResult.targetItem.image && (
-                <div
-                  className="prize-stage stage-dark"
-                  style={
-                    { '--light': getCs2Grade(lastResult.targetItem).hex } as React.CSSProperties
-                  }
-                >
-                  <div className="wheel-rays" />
-                  <img src={lastResult.targetItem.image} alt={lastResult.targetItem.name} />
-                </div>
-              )}
-
-              <div
-                style={{
-                  fontSize: 'var(--text-md)',
-                  color: 'var(--accent-xp)',
-                  fontWeight: 600,
-                  marginBottom: '1.25rem',
-                }}
-              >
-                {targetApproxRef.current && <Approx />}
-                {fmtXp(lastResult.targetItem.valueCents)} XP
-              </div>
-
-              <p
-                style={{
-                  fontSize: 'var(--text-sm)',
-                  color: 'var(--text-muted)',
-                  marginBottom: '1.5rem',
-                }}
-              >
-                {t('upg.inInventory')}
-              </p>
-
-              <button
-                className="btn"
-                onClick={() => setShowVictoryModal(false)}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem',
-                  fontSize: 'var(--text-md)',
-                  fontWeight: 600,
-                }}
-              >
-                {t('upg.continue')}
-              </button>
-            </div>
-          </Modal>
+          />
         )}
 
-        {/* Modal de Provably Fair */}
         {showFairModal && (
-          <Modal
+          <FairnessModal
+            activeSeed={activeSeed}
+            lastRevealed={lastRevealed}
+            rotating={rotatingSeed}
+            isSpinning={isSpinning}
+            onRotate={rotateSeed}
             onClose={() => setShowFairModal(false)}
-            style={{ background: 'rgba(0,0,0,0.75)', padding: '1rem' }}
-          >
-            <div
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-                maxWidth: '500px',
-                width: '100%',
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: 'var(--text-lg)',
-                  marginBottom: '0.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.375rem',
-                }}
-              >
-                <IconShield size={18} /> {t('upg.fairTitle')}
-              </h3>
-              <p
-                style={{
-                  fontSize: 'var(--text-sm)',
-                  color: 'var(--text-muted)',
-                  marginBottom: '1rem',
-                }}
-              >
-                {t('upg.fairIntro')}
-              </p>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.75rem',
-                  fontSize: 'var(--text-sm)',
-                }}
-              >
-                <div>
-                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.serverSeed')}</span>
-                  <div
-                    style={{
-                      wordBreak: 'break-all',
-                      background: 'var(--bg)',
-                      padding: '0.375rem',
-                      borderRadius: 'var(--radius)',
-                    }}
-                  >
-                    {activeSeed?.serverSeedHash || t('settings.loading')}
-                  </div>
-                </div>
-
-                <div>
-                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.clientSeed')}</span>
-                  <div
-                    style={{
-                      background: 'var(--bg)',
-                      padding: '0.375rem',
-                      borderRadius: 'var(--radius)',
-                    }}
-                  >
-                    {activeSeed?.clientSeed || 'luckhelx_client'}
-                  </div>
-                </div>
-
-                <div>
-                  <span style={{ color: 'var(--text-muted)' }}>{t('upg.nonce')}</span>
-                  <div
-                    style={{
-                      background: 'var(--bg)',
-                      padding: '0.375rem',
-                      borderRadius: 'var(--radius)',
-                    }}
-                  >
-                    {activeSeed?.currentNonce ?? 0}
-                  </div>
-                </div>
-              </div>
-
-              {lastRevealed && (
-                <div style={{ marginTop: '1rem', fontSize: 'var(--text-sm)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    {t('upg.lastRevealed', { n: lastRevealed.finalNonce })}
-                  </span>
-                  <div
-                    style={{
-                      wordBreak: 'break-all',
-                      background: 'var(--bg)',
-                      padding: '0.375rem',
-                      borderRadius: 'var(--radius)',
-                    }}
-                  >
-                    {lastRevealed.serverSeed}
-                  </div>
-                  <p style={{ color: 'var(--text-muted)', marginTop: '0.375rem' }}>
-                    {t('upg.revealedHash', { hash: lastRevealed.serverSeedHash.slice(0, 16) })}
-                  </p>
-                </div>
-              )}
-
-              <div
-                style={{
-                  marginTop: '1.5rem',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn-action"
-                  onClick={rotateSeed}
-                  disabled={rotatingSeed || isSpinning}
-                  style={{ padding: '0.375rem 1rem' }}
-                >
-                  {rotatingSeed ? t('upg.revealing') : t('upg.reveal')}
-                </button>
-                <button
-                  className="btn-action"
-                  onClick={() => setShowFairModal(false)}
-                  style={{ padding: '0.375rem 1rem' }}
-                >
-                  {t('upg.close')}
-                </button>
-              </div>
-            </div>
-          </Modal>
+          />
         )}
 
-        {/* Historial Reciente de Upgrades (Limpio y sin tecnicismos) */}
-        <div style={{ marginTop: '2rem', marginBottom: '3rem' }}>
-          <h2
-            style={{
-              fontSize: 'var(--text-lg)',
-              marginBottom: '0.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.375rem',
-            }}
-          >
-            <IconUpgrade size={17} /> {t('upg.history')}
-          </h2>
-          {loading ? (
-            <div
-              style={{
-                padding: '1rem',
-                color: 'var(--text-muted)',
-                textAlign: 'center',
-                fontSize: 'var(--text-sm)',
-              }}
-            >
-              {t('upg.historyLoading')}
-            </div>
-          ) : history.length === 0 ? (
-            <div
-              style={{
-                padding: '1.25rem',
-                textAlign: 'center',
-                color: 'var(--text-muted)',
-                background: 'var(--bg-card)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--border)',
-                fontSize: 'var(--text-sm)',
-              }}
-            >
-              {t('upg.historyEmpty')}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {history.slice(0, 8).map((row) => (
-                <div
-                  key={row.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.75rem 1rem',
-                    background: 'var(--bg-card)',
-                    border: `1px solid ${row.outcome === 'won' ? 'color-mix(in srgb, var(--accent-primary) 40%, transparent)' : 'var(--border)'}`,
-                    borderRadius: 'var(--radius-lg)',
-                    fontSize: 'var(--text-sm)',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span
-                      style={{
-                        padding: '0.125rem 0.5rem',
-                        borderRadius: 'var(--radius)',
-                        fontSize: 'var(--text-xs)',
-                        fontWeight: 600,
-                        background:
-                          row.outcome === 'won'
-                            ? 'color-mix(in srgb, var(--accent-primary) 20%, transparent)'
-                            : 'color-mix(in srgb, var(--error) 15%, transparent)',
-                        color: 'var(--text-main)',
-                      }}
-                    >
-                      {row.outcome === 'won' ? t('upg.won') : t('upg.lostShort')}
-                    </span>
-                    <span style={{ fontWeight: 600 }}>{row.target_item_name}</span>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    <span>
-                      {t('upg.probability', {
-                        pct: formatPercent((row.win_probability ?? 0) * 100, lang),
-                      })}
-                    </span>
-                    <span
-                      style={{
-                        color:
-                          row.outcome === 'won' ? 'var(--accent-primary)' : 'var(--text-muted)',
-                      }}
-                    >
-                      {fmtXp(row.target_value_cents)} XP
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <UpgradeHistory loading={loading} rows={history} />
       </main>
     </div>
   );
