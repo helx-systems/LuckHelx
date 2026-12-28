@@ -261,13 +261,39 @@ export function initSchema(db: Db, options?: { seedPrices?: boolean }): void {
   }
 
   // Sembrado de precios de referencia para CS2 si la tabla está vacía y se solicita explícitamente
-  if (options?.seedPrices) {
-    const countRow = db.prepare('SELECT COUNT(*) as c FROM skin_prices').get() as
-      | { c: number }
-      | undefined;
-    if (!countRow || countRow.c === 0) {
-      seedDefaultSkinPrices(db);
-    }
+  if (options?.seedPrices) seedPricesIfEmpty(db);
+}
+
+function seedPricesIfEmpty(db: Db): void {
+  const { c } = db.prepare('SELECT COUNT(*) as c FROM skin_prices').get() as { c: number };
+  if (c === 0) seedDefaultSkinPrices(db);
+}
+
+// El .exe trae las cajas de CS2 en un archivo aparte (scripts/build-catalog.js). Se copian solo
+// a una base sin ninguna, asi que no resucita cajas borradas ni pisa costos ya guardados.
+// shortcut: no actualiza un catalogo existente, hacerlo cuando un release cambie las cajas.
+export function importCatalog(db: Db, catalogPath: string): void {
+  const hasCases = db
+    .prepare("SELECT 1 FROM rewards WHERE type = 'chest' AND id LIKE 'csgo-%' LIMIT 1")
+    .get();
+  if (hasCases) return;
+  // ATTACH crea un archivo vacio si la ruta no existe.
+  if (!fs.existsSync(catalogPath)) throw new Error(`Falta el catalogo de cajas: ${catalogPath}`);
+
+  const columns = REWARDS_COLUMN_NAMES.join(', ');
+  db.prepare('ATTACH DATABASE ? AS catalog').run(catalogPath);
+  try {
+    db.transaction(() => {
+      db.exec(`
+        INSERT OR IGNORE INTO rewards (${columns}) SELECT ${columns} FROM catalog.rewards;
+        INSERT OR IGNORE INTO chest_contents (chest_id, chest_item_id)
+          SELECT chest_id, chest_item_id FROM catalog.chest_contents;
+        INSERT OR IGNORE INTO skin_prices (name, usd, wear, fetched_at)
+          SELECT name, usd, wear, fetched_at FROM catalog.skin_prices;
+      `);
+    })();
+  } finally {
+    db.exec('DETACH DATABASE catalog');
   }
 }
 
@@ -475,8 +501,17 @@ let singleton: Db | null = null;
 
 export function getDb(): Db {
   if (singleton) return singleton;
-  singleton = new Database(resolveDbPath());
-  initSchema(singleton, { seedPrices: true });
+  const db = new Database(resolveDbPath());
+  try {
+    initSchema(db);
+    // Antes que los precios de respaldo, para que valgan los de mercado del catalogo.
+    if (process.env.CATALOG_PATH) importCatalog(db, process.env.CATALOG_PATH);
+    seedPricesIfEmpty(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  singleton = db;
   return singleton;
 }
 

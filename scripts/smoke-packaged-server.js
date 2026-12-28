@@ -94,6 +94,15 @@ async function assertServesFreshData(port) {
   }
 }
 
+// Una base nueva tiene que abrir con las cajas del preset, no vacia.
+async function assertHasCatalog(port) {
+  const expected = require('../csgo/cs2-cases-preset.json').length;
+  const { rewards } = await (await fetch(`http://127.0.0.1:${port}/api/rewards`)).json();
+  const cases = rewards.filter((r) => r.type === 'chest').length;
+  if (cases !== expected) throw new Error(`El paquete abre con ${cases} cajas, no ${expected}`);
+  console.log(`Catalogo: ${cases} cajas`);
+}
+
 async function main() {
   const standaloneServer = path.resolve(__dirname, '..', '.next', 'standalone', 'server.js');
   if (!fs.existsSync(standaloneServer)) {
@@ -108,6 +117,7 @@ async function main() {
     env: {
       ...process.env,
       DB_PATH: dbPath,
+      CATALOG_PATH: path.resolve(__dirname, '..', '.next', 'catalog.db'),
       ELECTRON_RUN_AS_NODE: '1',
       HOSTNAME: '127.0.0.1',
       NODE_ENV: 'production',
@@ -119,6 +129,7 @@ async function main() {
   try {
     await waitForServer(port, child);
     await assertServesFreshData(port);
+    await assertHasCatalog(port);
     console.log(`Packaged server started successfully on 127.0.0.1:${port}`);
   } finally {
     // En Windows la base sigue abierta hasta que el proceso termina, y borrarla da EPERM.
