@@ -1,8 +1,9 @@
 import { randomUUID } from 'crypto';
 import { derivedOpenCost, isCatalogId, saleUnits } from './case-pricing';
+import type { ReelChestItem } from './chest-reel';
 import { rollFloatForSkin } from './cs2-float';
 import type { Db } from './db';
-import { expectedUnits } from './rewards';
+import { chestTierOdds, expectedUnits, type TierOdds } from './rewards';
 import {
   effectiveKeyCostUnits,
   getSaleEconomy,
@@ -23,34 +24,51 @@ export interface RewardRow {
   requires_key: number;
 }
 
+type PoolEntry = { rarity: string | null; units: number };
+
+/** Rareza y valor de venta de cada skin, por caja. Tasa cada skin una vez y no una por caja. */
+function chestPools(db: Db, chestId?: string): Map<string, PoolEntry[]> {
+  const args = chestId === undefined ? [] : [chestId];
+  const links = db
+    .prepare(
+      `SELECT chest_id, chest_item_id FROM chest_contents ${args.length ? 'WHERE chest_id = ?' : ''}`
+    )
+    .raw()
+    .all(...args) as [string, string][];
+  const items = db
+    .prepare(
+      `SELECT r.id, r.name, r.rarity, p.usd
+       FROM rewards r LEFT JOIN skin_prices p ON p.name = r.name
+       ${args.length ? 'WHERE r.id IN (SELECT chest_item_id FROM chest_contents WHERE chest_id = ?)' : ''}`
+    )
+    .raw()
+    .all(...args) as [string, string, string | null, number | null][];
+
+  const { sellRate } = getSaleEconomy(db);
+  const entries = new Map<string, PoolEntry>();
+  for (const [id, name, rarity, usd] of items) {
+    const price = resolvePriceWithFallback({ name, usd, wear: null, fetched_at: '' }, rarity, name);
+    entries.set(id, { rarity, units: saleUnits(price.usd, sellRate) });
+  }
+  const pools = new Map<string, PoolEntry[]>();
+  for (const [chest, itemId] of links) {
+    const entry = entries.get(itemId);
+    if (!entry) continue;
+    const pool = pools.get(chest);
+    if (pool) pool.push(entry);
+    else pools.set(chest, [entry]);
+  }
+  return pools;
+}
+
 // El precio de una caja del catalogo se calcula al leer, con los precios de hoy: asi sigue
 // valiendo despues de refrescarlos y la UI muestra lo mismo que se cobra. La fila guarda el
 // precio de Steam y no se reescribe.
-function withOpenPrices(db: Db, rows: RewardRow[]): RewardRow[] {
+function withOpenPrices(db: Db, rows: RewardRow[], loaded?: Map<string, PoolEntry[]>): RewardRow[] {
   const chests = rows.filter((r) => r.type === 'chest' && isCatalogId(r.id));
   if (chests.length === 0) return rows;
-  const only = chests.length === 1 ? [chests[0].id] : [];
-  const links = db
-    .prepare(
-      `SELECT c.chest_id, r.name, r.rarity, p.usd
-       FROM chest_contents c
-       JOIN rewards r ON r.id = c.chest_item_id
-       LEFT JOIN skin_prices p ON p.name = r.name
-       ${only.length ? 'WHERE c.chest_id = ?' : ''}`
-    )
-    .all(...only) as { chest_id: string; name: string; rarity: string; usd: number | null }[];
-
-  const { sellRate, keyCostXpUnits } = getSaleEconomy(db);
-  const pools = new Map<string, { rarity: string; units: number }[]>();
-  for (const { chest_id, name, rarity, usd } of links) {
-    const price = resolvePriceWithFallback({ name, usd, wear: null, fetched_at: '' }, rarity, name);
-    let pool = pools.get(chest_id);
-    if (!pool) {
-      pool = [];
-      pools.set(chest_id, pool);
-    }
-    pool.push({ rarity, units: saleUnits(price.usd, sellRate) });
-  }
+  const pools = loaded ?? chestPools(db, chests.length === 1 ? chests[0].id : undefined);
+  const { keyCostXpUnits } = getSaleEconomy(db);
 
   return rows.map((row) => {
     const pool = row.type === 'chest' && isCatalogId(row.id) ? pools.get(row.id) : undefined;
@@ -66,6 +84,61 @@ export function listRewards(db: Db): RewardRow[] {
     .prepare('SELECT * FROM rewards ORDER BY created_at ASC, rowid ASC')
     .all() as RewardRow[];
   return withOpenPrices(db, rows);
+}
+
+export interface RewardSummary extends RewardRow {
+  odds?: TierOdds[];
+  itemCount?: number;
+  hasRareDrop?: boolean;
+}
+
+/**
+ * Tienda y cajas, sin las skins: son 11 mil filas que ninguna pestaña muestra enteras. De
+ * cada caja viaja lo que la tarjeta pinta, ya calculado.
+ */
+export function listRewardSummaries(db: Db): RewardSummary[] {
+  const rows = db
+    .prepare("SELECT * FROM rewards WHERE type <> 'chest_item' ORDER BY created_at ASC, rowid ASC")
+    .all() as RewardRow[];
+  const pools = chestPools(db);
+  return withOpenPrices(db, rows, pools).map((row) => {
+    if (row.type !== 'chest') return row;
+    const pool = pools.get(row.id) ?? [];
+    const odds = chestTierOdds(pool.map((i) => i.rarity));
+    return {
+      ...row,
+      odds,
+      itemCount: pool.length,
+      hasRareDrop: odds.some((o) => o.rarity === 'legendary'),
+    };
+  });
+}
+
+export function countChestItems(db: Db): number {
+  return (
+    db.prepare("SELECT COUNT(*) as n FROM rewards WHERE type = 'chest_item'").get() as { n: number }
+  ).n;
+}
+
+export function listChestItems(db: Db, limit: number, offset: number): RewardRow[] {
+  return db
+    .prepare(
+      `SELECT * FROM rewards WHERE type = 'chest_item'
+       ORDER BY created_at ASC, rowid ASC LIMIT ? OFFSET ?`
+    )
+    .all(limit, offset) as RewardRow[];
+}
+
+/** Lo que el carrete necesita de cada skin de una caja, en el orden del catalogo. */
+export function getReelPool(db: Db, chestId: string): ReelChestItem[] {
+  return db
+    .prepare(
+      `SELECT r.id, r.name, COALESCE(r.rarity, 'common') as rarity, r.image, r.rarity_color as rarityColor
+       FROM chest_contents c JOIN rewards r ON r.id = c.chest_item_id
+       WHERE c.chest_id = ?
+       ORDER BY r.created_at ASC, r.rowid ASC`
+    )
+    .all(chestId) as ReelChestItem[];
 }
 
 export function insertReward(

@@ -2,31 +2,21 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { RARITIES, type Rarity } from '@/lib/rewards';
-import { insertReward, listChestContents, listChestOpens, listRewards } from '@/lib/rewards-store';
+import {
+  countChestItems,
+  insertReward,
+  listChestOpens,
+  listRewardSummaries,
+} from '@/lib/rewards-store';
 import { getSaleEconomy, getXpBalance } from '@/lib/settings-store';
 
 export async function GET() {
   const db = getDb();
-  const rewards = listRewards(db);
-  const chestContents = listChestContents(db);
-
-  // Se calcula acá para que el cliente no tenga que recorrer los ~16k links en cada render.
-  const legendaryItemIds = new Set(
-    rewards.filter((r) => r.rarity === 'legendary').map((r) => r.id)
-  );
-  const chestsWithRareDrop = new Set(
-    chestContents
-      .filter((link) => legendaryItemIds.has(link.chestItemId))
-      .map((link) => link.chestId)
-  );
-
   return NextResponse.json({
     xpBalance: getXpBalance(db),
     keyCostXpUnits: getSaleEconomy(db).keyCostXpUnits,
-    rewards: rewards.map((r) =>
-      r.type === 'chest' ? { ...r, hasRareDrop: chestsWithRareDrop.has(r.id) } : r
-    ),
-    chestContents,
+    rewards: listRewardSummaries(db),
+    catalogTotal: countChestItems(db),
     chestOpens: listChestOpens(db),
   });
 }

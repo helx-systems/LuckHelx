@@ -33,6 +33,7 @@ import Toast, { useToast } from '@/components/Toast';
 import type { BatchWonItem } from '@/lib/batch-open';
 import {
   buildChestSections,
+  CATALOG_PAGE_SIZE,
   type ChestOpens,
   chestOpenCostUnits,
   filterChests,
@@ -42,7 +43,7 @@ import {
 } from '@/lib/chest-grid';
 import { highestRarity, type ReelChestItem } from '@/lib/chest-reel';
 import { getCs2Grade } from '@/lib/cs2-grade';
-import { chestTierOdds, type Rarity, type TierOdds } from '@/lib/rewards';
+import type { Rarity, TierOdds } from '@/lib/rewards';
 import { effectiveKeyCostUnits } from '@/lib/settings-store';
 import { soundFX } from '@/lib/sound';
 import { shouldElementBeInert } from '@/lib/stage-inert';
@@ -58,6 +59,8 @@ interface Reward {
   image?: string | null;
   rarity_color?: string | null;
   hasRareDrop?: boolean;
+  odds?: TierOdds[];
+  itemCount?: number;
   requires_key: number;
   created_at: string;
 }
@@ -90,6 +93,7 @@ export default function RewardsPage() {
     chestName: string;
     chestImage?: string | null;
     worth: { valueUnits?: number; costUnits: number };
+    pool: ReelChestItem[];
     item: {
       id: string;
       name: string;
@@ -120,9 +124,6 @@ export default function RewardsPage() {
   } | null>(null);
   const [batchOpeningId, setBatchOpeningId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'shop' | 'chests' | 'catalog'>('shop');
-  const [chestContents, setChestContents] = useState<{ chestId: string; chestItemId: string }[]>(
-    []
-  );
   const openerRef = React.useRef<HTMLElement | null>(null);
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const [chestOpens, setChestOpens] = useState<ChestOpens[]>([]);
@@ -138,7 +139,13 @@ export default function RewardsPage() {
   const allChestsRef = React.useRef<HTMLElement | null>(null);
   const [showCollections, setShowCollections] = useState(false);
   const [catalogPage, setCatalogPage] = useState(0);
-  const [battleChest, setBattleChest] = useState<Reward | null>(null);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  // Se pide recien al abrir la pestaña. Guarda su pagina para no mostrar filas de otra.
+  const [catalog, setCatalog] = useState<{ page: number; items: Reward[] } | null>(null);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogVersion, setCatalogVersion] = useState(0);
+  const [battle, setBattle] = useState<{ chest: Reward; pool: ReelChestItem[] } | null>(null);
+  const [battleLoading, setBattleLoading] = useState(false);
   const [keyCost, setKeyCost] = useState<number>(0);
 
   const { toasts, showToast, dismissToast } = useToast();
@@ -152,7 +159,8 @@ export default function RewardsPage() {
       setXpBalance(data.xpBalance ?? 0);
       setKeyCost(data.keyCostXpUnits);
       setRewards(data.rewards ?? []);
-      setChestContents(data.chestContents ?? []);
+      setCatalogTotal(data.catalogTotal ?? 0);
+      setCatalogVersion((v) => v + 1);
       setChestOpens(data.chestOpens ?? []);
 
       const stateRes = await fetch('/api/state');
@@ -176,6 +184,40 @@ export default function RewardsPage() {
   useEffect(() => {
     loadRewards();
   }, [loadRewards]);
+
+  const catalogTotalPages = Math.max(1, Math.ceil(catalogTotal / CATALOG_PAGE_SIZE));
+  const catalogPageClamped = Math.min(catalogPage, catalogTotalPages - 1);
+  const catalogItems = catalog?.page === catalogPageClamped ? catalog.items : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `catalogVersion` repite el pedido tras editar o borrar una skin.
+  useEffect(() => {
+    if (activeTab !== 'catalog') return;
+    const ctrl = new AbortController();
+    setCatalogError('');
+    fetch(`/api/rewards/items?page=${catalogPageClamped}`, { signal: ctrl.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('catalog request failed');
+        const data = await res.json();
+        setCatalog({ page: catalogPageClamped, items: data.items });
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setCatalogError(t('rw.loadFail'));
+      });
+    return () => ctrl.abort();
+  }, [activeTab, catalogPageClamped, catalogVersion, t]);
+
+  async function openBattle(chest: Reward) {
+    if (chestBusy) return;
+    setBattleLoading(true);
+    try {
+      const res = await fetch(`/api/rewards/${encodeURIComponent(chest.id)}/pool`);
+      if (!res.ok) throw new Error('pool request failed');
+      setBattle({ chest, pool: (await res.json()).pool });
+    } catch {
+      showToast(t('rw.loadFail'), 'error');
+    } finally {
+      setBattleLoading(false);
+    }
+  }
 
   useEffect(() => {
     setChestVisible(GRID_PAGE_SIZE);
@@ -404,6 +446,7 @@ export default function RewardsPage() {
           chestName: data.chestName ?? reward.name,
           chestImage: reward.image,
           worth: { valueUnits: data.valueUnits, costUnits: reward.xp_cost + (data.keyCost ?? 0) },
+          pool: data.pool ?? [],
           item: {
             id: data.redeemed.id,
             name: data.redeemed.name,
@@ -449,7 +492,7 @@ export default function RewardsPage() {
         totalXpSpent: data.totalXpSpent,
       };
       const worth = { valueUnits: data.valueUnits, costUnits: data.totalXpSpent };
-      const pool = getPoolForChest(reward.id);
+      const pool: ReelChestItem[] = data.pool ?? [];
       const animate =
         !fastOpen &&
         !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
@@ -511,65 +554,11 @@ export default function RewardsPage() {
     setSkipSpin(false);
   }
 
-  const openingChestItemIds = new Set(
-    chestContents
-      .filter((link) => link.chestId === opening?.chestId)
-      .map((link) => link.chestItemId)
-  );
-  const chestItemPool = rewards
-    .filter((r) => r.type === 'chest_item' && openingChestItemIds.has(r.id))
-    .map((r) => ({
-      id: r.id,
-      name: r.name,
-      // El CHECK de rewards.rarity en lib/db.ts ya garantiza que el valor esté dentro
-      // del set; acá viaja como string porque llega de un fetch sin tipar.
-      rarity: (r.rarity ?? 'common') as Rarity,
-      image: r.image,
-      rarityColor: r.rarity_color,
-    }));
-
-  // Probabilidad por tier de cada caja, calculada una vez: son 16 mil vinculos y la lista
-  // pinta una fila por caja.
-  const oddsByChest = useMemo(() => {
-    const rarityById = new Map(rewards.map((r) => [r.id, r.rarity]));
-    const raritiesByChest = new Map<string, (string | null | undefined)[]>();
-    for (const link of chestContents) {
-      const list = raritiesByChest.get(link.chestId) ?? [];
-      list.push(rarityById.get(link.chestItemId));
-      raritiesByChest.set(link.chestId, list);
-    }
-    const odds = new Map<string, TierOdds[]>();
-    const counts = new Map<string, number>();
-    for (const [chestId, rarities] of raritiesByChest) {
-      odds.set(chestId, chestTierOdds(rarities));
-      counts.set(chestId, rarities.length);
-    }
-    return { odds, counts };
-  }, [rewards, chestContents]);
-
-  const getPoolForChest = (chestId: string) => {
-    const itemIds = new Set(
-      chestContents.filter((link) => link.chestId === chestId).map((link) => link.chestItemId)
-    );
-    return rewards
-      .filter((r) => r.type === 'chest_item' && itemIds.has(r.id))
-      .map((r) => ({
-        id: r.id,
-        name: r.name,
-        rarity: (r.rarity ?? 'common') as Rarity,
-        image: r.image,
-        rarityColor: r.rarity_color,
-      }));
-  };
-
   const shopRewards = rewards.filter((r) => r.type === 'shop');
   const chestRewards = useMemo(
     () => rewards.filter((r): r is ChestReward => r.type === 'chest'),
     [rewards]
   );
-  const catalogItems = rewards.filter((r) => r.type === 'chest_item');
-
-  const CATALOG_PER_PAGE = 20;
 
   const chestById = useMemo(() => new Map(chestRewards.map((c) => [c.id, c])), [chestRewards]);
   // filterChests y buildChestSections devuelven las mismas filas que reciben; el Map solo
@@ -598,18 +587,18 @@ export default function RewardsPage() {
   const activeSectionKey = chestSections.find((s) => s.id === chestSection)?.titleKey;
   const activeSectionTitle = activeSectionKey ? t(activeSectionKey) : undefined;
   const detailChest = detailChestId ? chestById.get(detailChestId) : undefined;
-  const chestBusy = !!opening || !!redeemingId || !!batchOpeningId;
+  const chestBusy = !!opening || !!redeemingId || !!batchOpeningId || battleLoading;
   const wonGrade = opening ? getCs2Grade(opening.item) : null;
 
   const renderChestCard = (r: ChestReward) => (
     <li key={r.id}>
       <ChestCard
         chest={{ ...r, image: r.image ?? null }}
-        odds={oddsByChest.odds.get(r.id) ?? []}
+        odds={r.odds ?? []}
         openCostUnits={chestOpenCostUnits(r, keyCost)}
         keyUnits={effectiveKeyCostUnits(r, keyCost)}
         xpBalance={xpBalance}
-        itemCount={oddsByChest.counts.get(r.id) ?? 0}
+        itemCount={r.itemCount ?? 0}
         onOpen={() => {
           soundFX.ui('nav');
           openerRef.current = document.activeElement as HTMLElement | null;
@@ -617,13 +606,6 @@ export default function RewardsPage() {
         }}
       />
     </li>
-  );
-
-  const catalogTotalPages = Math.max(1, Math.ceil(catalogItems.length / CATALOG_PER_PAGE));
-  const catalogPageClamped = Math.min(catalogPage, catalogTotalPages - 1);
-  const pagedCatalogItems = catalogItems.slice(
-    catalogPageClamped * CATALOG_PER_PAGE,
-    catalogPageClamped * CATALOG_PER_PAGE + CATALOG_PER_PAGE
   );
 
   return (
@@ -668,7 +650,7 @@ export default function RewardsPage() {
       />
 
       <main className="container">
-        {error && (
+        {(error || (activeTab === 'catalog' && catalogError)) && (
           <div
             role="alert"
             style={{
@@ -681,7 +663,7 @@ export default function RewardsPage() {
               borderRadius: 'var(--radius)',
             }}
           >
-            {error}
+            {error || catalogError}
           </div>
         )}
 
@@ -740,10 +722,10 @@ export default function RewardsPage() {
               </p>
               <div className="reel-stage-case">{opening.chestName}</div>
 
-              {chestItemPool.length > 0 ? (
+              {opening.pool.length > 0 ? (
                 <ChestReel
                   key={skipSpin ? 'skip' : 'spin'}
-                  pool={chestItemPool}
+                  pool={opening.pool}
                   winnerId={opening.item.id}
                   chestImage={opening.chestImage}
                   spinDurationMs={spinDurationMs}
@@ -953,7 +935,7 @@ export default function RewardsPage() {
                   setActiveTab('catalog');
                 }}
               >
-                {t('rw.tabCatalog', { n: catalogItems.length })}
+                {t('rw.tabCatalog', { n: catalogTotal })}
               </button>
             </div>
 
@@ -1105,7 +1087,7 @@ export default function RewardsPage() {
                     onClick={() => {
                       soundFX.ui('nav');
                       if (chestRewards.length > 0) {
-                        setBattleChest(chestRewards[0]);
+                        openBattle(chestRewards[0]);
                       }
                     }}
                   >
@@ -1249,7 +1231,7 @@ export default function RewardsPage() {
                     <span style={{ textAlign: 'right' }}>{t('rw.colAction')}</span>
                   </div>
 
-                  {loading ? (
+                  {loading || (catalogTotal > 0 && !catalogItems && !catalogError) ? (
                     <ul className="ledger-list">
                       {[0, 1].map((i) => (
                         <li
@@ -1263,7 +1245,7 @@ export default function RewardsPage() {
                         </li>
                       ))}
                     </ul>
-                  ) : catalogItems.length === 0 ? (
+                  ) : catalogTotal === 0 ? (
                     <>
                       <ul className="ledger-list">
                         {[0, 1].map((i) => (
@@ -1291,7 +1273,7 @@ export default function RewardsPage() {
                     </>
                   ) : (
                     <ul className="ledger-list">
-                      {pagedCatalogItems.map((r) => (
+                      {(catalogItems ?? []).map((r) => (
                         <li
                           key={r.id}
                           className="ledger-row"
@@ -1362,7 +1344,7 @@ export default function RewardsPage() {
                   )}
                 </section>
 
-                {catalogItems.length > 0 && (
+                {catalogTotal > 0 && (
                   <div
                     style={{
                       display: 'flex',
@@ -1424,7 +1406,7 @@ export default function RewardsPage() {
       {detailChest && (
         <ChestDetailModal
           chest={detailChest}
-          odds={oddsByChest.odds.get(detailChest.id) ?? []}
+          odds={detailChest.odds ?? []}
           openCostUnits={chestOpenCostUnits(detailChest, keyCost)}
           keyUnits={effectiveKeyCostUnits(detailChest, keyCost)}
           xpBalance={xpBalance}
@@ -1444,7 +1426,7 @@ export default function RewardsPage() {
           onBattle={() => {
             soundFX.ui('select');
             setDetailChestId(null);
-            setBattleChest(detailChest);
+            openBattle(detailChest);
           }}
           onEdit={() => {
             setDetailChestId(null);
@@ -1459,13 +1441,13 @@ export default function RewardsPage() {
         />
       )}
 
-      {battleChest && (
+      {battle && (
         <CaseBattleModal
-          chest={battleChest}
-          pool={getPoolForChest(battleChest.id)}
-          keyCost={effectiveKeyCostUnits(battleChest, keyCost)}
+          chest={battle.chest}
+          pool={battle.pool}
+          keyCost={effectiveKeyCostUnits(battle.chest, keyCost)}
           userBalance={xpBalance}
-          onClose={() => setBattleChest(null)}
+          onClose={() => setBattle(null)}
           onBattleComplete={() => loadRewards()}
         />
       )}

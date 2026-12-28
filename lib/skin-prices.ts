@@ -192,7 +192,20 @@ export function hashSkinName(str: string): number {
  * redondea al centavo, de modo que dos nombres pueden coincidir. Los empates que queden los
  * resuelve el desempate de executeCaseBattle (lib/case-battle.ts).
  */
+// Pura y llamada una vez por skin y caja en cada listado: se calcula una sola vez por proceso.
+const deterministicPrices = new Map<string, number>();
+
 export function getDeterministicSkinPrice(name: string, rarity?: string | null): number {
+  const key = `${rarity ?? ''}|${name}`;
+  let price = deterministicPrices.get(key);
+  if (price === undefined) {
+    price = computeDeterministicSkinPrice(name, rarity);
+    deterministicPrices.set(key, price);
+  }
+  return price;
+}
+
+function computeDeterministicSkinPrice(name: string, rarity?: string | null): number {
   const isSpecial = name.startsWith('★') || name.includes('★');
   const key = (rarity ?? 'common').toLowerCase();
 

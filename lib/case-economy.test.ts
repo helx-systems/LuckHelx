@@ -5,6 +5,7 @@ import { expectedUnits } from './rewards';
 import {
   addChestContents,
   getRewardById,
+  listRewardSummaries,
   listRewards,
   redeemIfSufficient,
   updateReward,
@@ -49,6 +50,17 @@ describe('precio de las cajas del catalogo', () => {
     expect(price(db)).toBe(1112);
     expect(stored(db)).toBe(1);
     expect(listRewards(db).find((r) => r.type === 'chest')?.xp_cost).toBe(1112);
+  });
+
+  it('con llave, la tarjeta y el cobro muestran el mismo costo y la llave no se suma dos veces', () => {
+    const db = chestWith('csgo', 1, 10);
+    db.prepare('UPDATE rewards SET requires_key = 1').run();
+    expect(price(db)).toBe(1112 - 249);
+    expect(listRewardSummaries(db)[0].xp_cost).toBe(1112 - 249);
+    incrementXpBalance(db, 2000);
+    const before = getXpBalance(db);
+    redeemIfSufficient(db, 'csgo-caja', undefined, 249);
+    expect(before - getXpBalance(db)).toBe(1112);
   });
 
   it('nunca abarata el precio listado', () => {

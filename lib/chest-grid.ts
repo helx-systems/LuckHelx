@@ -8,6 +8,7 @@ export const CHEAP_CHEST_MAX_UNITS = 500;
 export const MIN_OPENED_CHESTS = 3;
 export const SECTION_SIZE = 4;
 export const GRID_PAGE_SIZE = 24;
+export const CATALOG_PAGE_SIZE = 20;
 export const FEW_SKINS_MAX = 5;
 
 const MIN_SEGMENT_PCT = 2;

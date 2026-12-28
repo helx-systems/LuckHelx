@@ -3,7 +3,13 @@ import { rollFloatForSkin } from '@/lib/cs2-float';
 import { getDb } from '@/lib/db';
 import { prizeValueUnits } from '@/lib/prize-value';
 import { pickChestItem } from '@/lib/rewards';
-import { getChestPool, getRewardById, redeemIfSufficient, type WonItem } from '@/lib/rewards-store';
+import {
+  getChestPool,
+  getReelPool,
+  getRewardById,
+  redeemIfSufficient,
+  type WonItem,
+} from '@/lib/rewards-store';
 import { effectiveKeyCostUnits, getSaleEconomy, getXpBalance } from '@/lib/settings-store';
 import { formatXp } from '@/lib/xp';
 
@@ -100,5 +106,7 @@ export async function POST(request: Request) {
     redeemed: redeemedItem,
     keyCost,
     valueUnits,
+    // Con el canje y no en otro pedido: si ese fallara, el XP ya se gasto y no hay que animar.
+    pool: wonItem ? getReelPool(db, reward.id) : undefined,
   });
 }
