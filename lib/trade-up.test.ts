@@ -513,7 +513,7 @@ describe('trade-up contracts', () => {
       });
       const restricted = insertReward(db, {
         type: 'chest_item',
-        name: 'AK-47 | Salida A1',
+        name: 'AK-47 | Redline',
         xpCost: 200,
         rarity: 'rare',
         rarityColor: '#8847ff',
@@ -538,6 +538,8 @@ describe('trade-up contracts', () => {
       });
 
       expect(res.wonItem.id).toBe(restricted.id);
+      // Media de los floats consumidos (0,45) llevada al rango 0,1-0,7 de la Redline.
+      expect(res.wonItem.floatValue).toBeCloseTo(0.37, 5);
 
       // Verificar que las 10 ventas en item_sales tienen su redemption_id asignado
       const sales = db

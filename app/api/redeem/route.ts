@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
 import { rollFloatForSkin } from '@/lib/cs2-float';
+import { getDb } from '@/lib/db';
+import { prizeValueUnits } from '@/lib/prize-value';
 import { pickChestItem } from '@/lib/rewards';
-import { getChestPool, getRewardById, redeemIfSufficient, type WonItem } from '@/lib/rewards-store';
+import {
+  getChestPool,
+  getReelPool,
+  getRewardById,
+  redeemIfSufficient,
+  type WonItem,
+} from '@/lib/rewards-store';
 import { effectiveKeyCostUnits, getSaleEconomy, getXpBalance } from '@/lib/settings-store';
 import { formatXp } from '@/lib/xp';
 
@@ -93,5 +100,13 @@ export async function POST(request: Request) {
   // El nombre del cofre viaja aparte del premio: el encabezado del carrete anuncia la
   // caja que se abre, no lo que salió. Mandar solo `redeemed` obligaba a la UI a titular
   // con el premio y arruinaba los 5,5 segundos de giro.
-  return NextResponse.json({ chestName: reward.name, redeemed: redeemedItem, keyCost });
+  const valueUnits = wonItem ? prizeValueUnits(db, wonItem.name, wonItem.rarity) : undefined;
+  return NextResponse.json({
+    chestName: reward.name,
+    redeemed: redeemedItem,
+    keyCost,
+    valueUnits,
+    // Con el canje y no en otro pedido: si ese fallara, el XP ya se gasto y no hay que animar.
+    pool: wonItem ? getReelPool(db, reward.id) : undefined,
+  });
 }

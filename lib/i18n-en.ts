@@ -13,6 +13,7 @@ export const en = {
   'common.cancel': 'Cancel',
   'common.saving': 'Saving...',
   'common.retry': 'Retry',
+  'state.loadFail': 'Could not refresh your XP and tasks. What you see may be out of date.',
   // navigation
   'nav.main': 'Main navigation',
   'nav.dashboard': 'Dashboard',
@@ -408,6 +409,10 @@ export const en = {
   'ledger.upgrade': 'Upgrade: {name} ({outcome})',
   'ledger.upgradeWon': 'Success',
   'ledger.upgradeLost': 'Failure',
+  'ledger.spin': 'Daily spin',
+  'ledger.quest': 'Mission reward',
+  'ledger.unrecorded': 'Balance with no recorded movement',
+  'csv.adjustment': 'Adjustment',
   'csv.filename': 'account-ledger.csv',
   'csv.date': 'Date',
   'csv.type': 'Type',
@@ -423,7 +428,6 @@ export const en = {
   'csv.prize': 'Prize: {name} ({rarity})',
   'csv.steamQuote': 'Steam quote: ${usd} USD',
   'csv.inventorySale': 'Inventory sale',
-  'csv.skinSale': 'Skin sale: {name}',
   // upgrade
   'upg.noticeUnavailable':
     'The target is no longer available for this entry. Pick another, use a multiplier or "Random".',
@@ -460,6 +464,7 @@ export const en = {
     'Values are estimated by rarity unless it says market. The probability uses these same values to calculate and to charge.',
   'upg.under': 'Win below',
   'upg.over': 'Win above',
+  'upg.pickEntry': 'Choose what you put in',
   'upg.yourEntry': 'Your Entry',
   'upg.includesBalance': '(includes {xp} from your balance)',
   'upg.targetSkin': 'Target Skin',
@@ -621,7 +626,7 @@ export const en = {
   'premier.progressTo': 'Progress to {name}',
   'premier.maxTier': 'Max Tier',
   'premier.panel': 'CS2 Premier Rating panel',
-  'premier.header': 'PREMIER RATING • {name}',
+  'premier.header': 'Premier rating · {name}',
   'premier.pts': 'PTS',
   'premier.bandRange': '{name} ({min} pts)',
   'premier.maxRank': 'Max Rank',
@@ -652,15 +657,15 @@ export const en = {
   'battle.vLose': 'Defeat: your opponent takes all {n} pieces',
   'battle.vDraw': 'Draw: each side keeps its drops',
   'battle.dWinTie':
-    '50/50 tiebreaker in your favor: both sides piled up equal estimated value (${player} USD), but the roll gave you all {n} pieces in your inventory.',
+    '50/50 tiebreaker in your favor: both sides piled up equal estimated value ({player} XP), but the roll gave you all {n} pieces in your inventory.',
   'battle.dWin':
-    "Your total beat {bot}'s in estimated value (${player} vs ${botTotal} USD). The {n} pieces were credited to your inventory.",
+    "Your total beat {bot}'s in estimated value ({player} vs {botTotal} XP). The {n} pieces were credited to your inventory.",
   'battle.dLoseTie':
-    'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value (${player} USD), and the bot took the pot.',
+    'Coinflip tiebreaker in favor of {bot}. Both piled up equal estimated value ({player} XP), and the bot took the pot.',
   'battle.dLose':
-    '{bot} piled up higher estimated value (${botTotal} vs ${player} USD). Cost debited with no prize.',
+    '{bot} piled up higher estimated value ({botTotal} vs {player} XP). Cost debited with no prize.',
   'battle.dDraw':
-    'Both piled up equal estimated value (${player} USD). You keep your rewards in the inventory.',
+    'Both piled up equal estimated value ({player} XP). You keep your rewards in the inventory.',
   'battle.roundOf': 'Round {n} of {total}',
   'battle.lootTitle': 'Pieces at stake ({n} pieces, estimated value):',
   'battle.rematch': 'Rematch',
@@ -702,6 +707,8 @@ export const en = {
   'tu.toInventory': 'Send to inventory',
   'tu.confirmTitle': 'Irreversible contract confirmation',
   'tu.confirmBody': 'The 10 selected skins will be permanently destroyed to get 1 skin of grade',
+  'tu.fee': 'Signing this contract costs {xp} XP.',
+  'err.tu.feeChanged': 'The contract fee changed. Pick the skins again.',
   'tu.odds': 'Odds by Collection:',
   'tu.collection': '{n} skins ({pct}%) → {outcomes} results',
   'tu.signing': 'Signing...',

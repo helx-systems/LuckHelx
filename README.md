@@ -48,8 +48,8 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
 | `npm run electron:dev` | Desktop app in development |
 | `npm run build` | Next.js production build |
 | `npm run electron:build` | Builds the portable Windows executable |
-| `npm test` | Runs the Vitest suite (382 tests) |
-| `node csgo/build-cases.js` | Needs [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) cloned into `csgo/`. Rebuilds `csgo/cs2-cases-preset.json` from the CS2 catalog and fetches Steam prices |
+| `npm test` | Runs the Vitest suite |
+| `node csgo/build-cases.js` | Needs `csgo/public/api/en/crates.json` from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (that single file is enough). Rebuilds `csgo/cs2-cases-preset.json` and fetches Steam prices. `--offline` uses only the cached quotes in `csgo/case-prices.json`; `--skinport` quotes from Skinport the cases Steam does not price |
 | `node csgo/seed-to-db.js` | Seeds cases, skins and their links into SQLite with an idempotent UPSERT |
 
 ## How it works
@@ -67,13 +67,13 @@ It is a local desktop app packaged with Electron. There are no accounts and no c
 
 ## Case opening sound
 
-Every sound is synthesized with the Web Audio API, with no audio files. The reel plays one tick per cell that passes the marker: the app solves the spin curve ahead of time and schedules the ticks on the audio clock, so they stay in sync even when the browser drops frames. The tick pitch drops as the reel slows down. The spin length is set in Settings.
+Sounds are mixed from CC0 recordings (`public/sfx`, authors in `public/sfx/CREDITS.md`) and played with the Web Audio API. The reel plays one tick per cell that passes the marker: the app solves the spin curve ahead of time and schedules the ticks on the audio clock, so they stay in sync even when the browser drops frames. The spin length is set in Settings.
 
 Press Escape or click during the spin to skip the animation. The server decides the drop as soon as the spin starts, so skipping does not change the result. If your system has `prefers-reduced-motion` enabled, the animation is skipped entirely (0 ms).
 
 ## Visual design
 
-The interface borrows from a bookkeeping ledger: tasks are journal entries, XP is an auditable currency and rewards are stamped receipts. It uses warm ink, moss green and brass tones, with Roboto Slab for headings and IBM Plex Mono for numbers.
+The interface borrows from a bookkeeping ledger: tasks are journal entries, XP is an auditable currency and rewards are stamped receipts. It uses warm ink, moss green and brass tones, with the whole interface set in Barlow.
 
 The CS2 cases section is the one deliberate exception: it uses the game's dark background and real rarity colors to match the original opening experience.
 

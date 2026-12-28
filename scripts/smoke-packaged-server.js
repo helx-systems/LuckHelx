@@ -7,7 +7,11 @@ const { spawn } = require('child_process');
 
 function getElectronBinary() {
   const electronPackageDir = path.dirname(require.resolve('electron/package.json'));
-  return path.join(electronPackageDir, 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+  return path.join(
+    electronPackageDir,
+    'dist',
+    process.platform === 'win32' ? 'electron.exe' : 'electron'
+  );
 }
 
 function getAvailablePort() {
@@ -33,11 +37,18 @@ function getAvailablePort() {
 
 function waitForServer(port, childProcess) {
   return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => reject(new Error('Timed out waiting for packaged server startup')), 30000);
+    const timeoutId = setTimeout(
+      () => reject(new Error('Timed out waiting for packaged server startup')),
+      30000
+    );
 
     const onExit = (code, signal) => {
       clearTimeout(timeoutId);
-      reject(new Error(`Packaged server exited before readiness (code: ${code}, signal: ${signal || 'none'})`));
+      reject(
+        new Error(
+          `Packaged server exited before readiness (code: ${code}, signal: ${signal || 'none'})`
+        )
+      );
     };
 
     childProcess.once('exit', onExit);
@@ -65,6 +76,24 @@ function waitForServer(port, childProcess) {
   });
 }
 
+// Next 14 congela en el build un GET que no lee el pedido: arrancar no alcanza, hay que
+// escribir y volver a leer.
+async function assertServesFreshData(port) {
+  const base = `http://127.0.0.1:${port}`;
+  const title = `smoke-${Date.now()}`;
+  const created = await fetch(`${base}/api/tasks/create`, {
+    method: 'POST',
+    // El middleware rechaza un POST sin Origin propio.
+    headers: { 'Content-Type': 'application/json', Origin: base },
+    body: JSON.stringify({ title }),
+  });
+  if (!created.ok) throw new Error(`No se pudo crear la tarea de prueba (${created.status})`);
+  const { tasks } = await (await fetch(`${base}/api/state`)).json();
+  if (!tasks.some((task) => task.title === title)) {
+    throw new Error('/api/state no muestra la tarea recien creada: la ruta quedo prerenderizada');
+  }
+}
+
 async function main() {
   const standaloneServer = path.resolve(__dirname, '..', '.next', 'standalone', 'server.js');
   if (!fs.existsSync(standaloneServer)) {
@@ -89,9 +118,15 @@ async function main() {
 
   try {
     await waitForServer(port, child);
+    await assertServesFreshData(port);
     console.log(`Packaged server started successfully on 127.0.0.1:${port}`);
   } finally {
-    child.kill();
+    // En Windows la base sigue abierta hasta que el proceso termina, y borrarla da EPERM.
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await exited;
+    }
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }

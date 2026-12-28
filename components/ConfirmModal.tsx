@@ -30,7 +30,7 @@ export default function ConfirmModal({
   return (
     <Modal onClose={onCancel}>
       <div className="modal-dialog">
-        <h3 style={{ fontSize: '1.4rem', marginBottom: '0.75rem' }}>{title}</h3>
+        <h3 style={{ fontSize: 'var(--text-lg)', marginBottom: '0.75rem' }}>{title}</h3>
         <p style={{ color: 'var(--text-muted)', marginBottom: '1.75rem', lineHeight: 1.5 }}>
           {message}
         </p>

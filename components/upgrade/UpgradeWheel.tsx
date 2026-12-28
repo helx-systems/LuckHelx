@@ -2,18 +2,22 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { spinProgressAt } from '@/lib/chest-reel';
-import {
-  prepareReelMedia,
-  REEL_REVEAL_DELAY_MS,
-  REEL_UNLOCK_LEAD_MS,
-} from '@/lib/chest-reel-sequence';
+import { useChestReelSequence } from '@/lib/chest-reel-sequence';
 import { soundFX } from '@/lib/sound';
 import type { UpgradeCalculation, UpgradeOutcome } from '@/lib/upgrade';
 import { formatMultiplier, formatPercent } from '@/lib/upgrade-math';
 import { planUpgradeSpin, toRarity, UPGRADE_SPIN_MS, UPGRADE_TICK_DEG } from '@/lib/upgrade-wheel';
+import { barsPath, RING, RING_BARS, TUBE_LAYERS } from '@/lib/wheel-ring';
 import { useI18n } from '../I18nProvider';
+import WheelFrame, { type WheelState } from '../WheelFrame';
+
+// Radio del cubo central (.wheel-hub), en unidades del lienzo de 360.
+const HUB_RADIUS = 74;
 
 export interface UpgradeWheelProps {
+  state: WheelState;
+  /** Color de la rareza del objetivo: enciende la zona que gana. */
+  light: string;
   /** null: sin entrada u objetivo valido; el dial se dibuja sin sector ni cifras. */
   calculation: UpgradeCalculation | null;
   isSpinning: boolean;
@@ -22,21 +26,22 @@ export interface UpgradeWheelProps {
   /** Rareza del objetivo (cruda, puede ser null): decide el sonido de revelado al ganar. */
   targetRarity?: string | null;
   onSpinEnd?: () => void;
-  className?: string;
 }
 
 export default function UpgradeWheel({
+  state,
+  light,
   calculation,
   isSpinning,
   targetRollAngle,
   outcome,
   targetRarity = null,
   onSpinEnd,
-  className = '',
 }: UpgradeWheelProps) {
   const { lang } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const currentAngleRef = useRef(0);
+  const lastDrawnRef = useRef(0);
   const animFrameRef = useRef<number | null>(null);
 
   // Dibuja el estado completo del Canvas en un ángulo dado de la flecha
@@ -47,263 +52,192 @@ export default function UpgradeWheel({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // canvas no resuelve var(): se leen los tokens del tema activo. El escenario es oscuro
-      // en los dos temas (--reel-*), igual que el carrete de cajas.
-      const css = getComputedStyle(document.documentElement);
+      // canvas no resuelve var(): se leen los tokens del tema activo.
+      const css = getComputedStyle(canvas);
       const token = (name: string) => css.getPropertyValue(name).trim();
-      const moss = token('--accent-primary');
-      const stageBg = token('--reel-bg');
-      const hubBg = token('--reel-cell');
-      const ink = token('--reel-text');
-      const marker = token('--reel-marker');
-      const width = canvas.width;
-      const height = canvas.height;
-      const cx = width / 2;
-      const cy = height / 2;
-      const radius = width / 2 - 20;
+      const light = token('--light');
+      const ink = token('--text-main');
+      const { center, outer, inner } = RING;
+      const rad = (deg: number) => (deg * Math.PI) / 180;
+      const start = calculation?.sectorStartAngle ?? 0;
+      const end = calculation?.sectorEndAngle ?? 0;
 
-      ctx.clearRect(0, 0, width, height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(canvas.width / RING.size, canvas.height / RING.size);
+      ctx.translate(center, center);
+      ctx.lineCap = 'round';
 
-      // 1. Fondo del dial / sector de pérdida
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
-      ctx.fillStyle = stageBg;
-      ctx.fill();
-      ctx.globalAlpha = 0.22;
-      ctx.lineWidth = 6;
+      // 1. Tubos apagados
+      const allBars = new Path2D(barsPath());
       ctx.strokeStyle = ink;
-      ctx.stroke();
-      ctx.restore();
+      ctx.lineWidth = RING.barWidth;
+      ctx.globalAlpha = 0.11;
+      ctx.stroke(allBars);
+      ctx.globalAlpha = 1;
 
-      // 2. Sector de victoria
-      // 0 grados es las 12 en punto (-Math.PI / 2)
+      // 2. Zona que gana: recortada en su angulo exacto, no redondeada a la marca mas cercana
       if (calculation) {
-        const startAngleRad = (calculation.sectorStartAngle * Math.PI) / 180 - Math.PI / 2;
-        const endAngleRad = (calculation.sectorEndAngle * Math.PI) / 180 - Math.PI / 2;
-
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius - 2, startAngleRad, endAngleRad, false);
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, outer + 8, rad(start - 90), rad(end - 90));
         ctx.closePath();
-
-        ctx.fillStyle = moss;
-        ctx.fill();
-
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = moss;
-        ctx.stroke();
+        ctx.clip();
+        for (const { width, alpha, core } of TUBE_LAYERS) {
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = width;
+          ctx.strokeStyle = core ? '#fff' : light;
+          ctx.stroke(allBars);
+        }
         ctx.restore();
       }
 
-      // 3. Marcas perimetrales de precisión (cada UPGRADE_TICK_DEG grados)
-      ctx.save();
+      // 3. Estela: los tubos que la aguja acaba de cruzar quedan al rojo vivo un instante
+      const trail = Math.min(90, Math.max(0, angleDeg - lastDrawnRef.current) * 6);
+      lastDrawnRef.current = angleDeg;
+      if (trail > 1) {
+        ctx.strokeStyle = '#fff4d6';
+        ctx.lineWidth = RING.barWidth + 1;
+        for (const deg of RING_BARS) {
+          const behind = (((angleDeg - deg) % 360) + 360) % 360;
+          if (behind >= trail) continue;
+          ctx.globalAlpha = 0.9 * (1 - behind / trail) ** 2;
+          ctx.stroke(new Path2D(barsPath(deg - 1, deg + 1)));
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. Filo interior: el mismo sector, legible aunque sea de un grado
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 2;
       ctx.strokeStyle = ink;
-      for (let i = 0; i < 360 / UPGRADE_TICK_DEG; i++) {
-        const rad = (i * UPGRADE_TICK_DEG * Math.PI) / 180 - Math.PI / 2;
+      ctx.globalAlpha = 0.12;
+      ctx.beginPath();
+      ctx.arc(0, 0, inner - 8, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (calculation) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = light;
         ctx.beginPath();
-        ctx.moveTo(cx + (radius - 4) * Math.cos(rad), cy + (radius - 4) * Math.sin(rad));
-        ctx.lineTo(cx + (radius - 14) * Math.cos(rad), cy + (radius - 14) * Math.sin(rad));
-        ctx.globalAlpha = i % 2 === 0 ? 0.55 : 0.28;
-        ctx.lineWidth = i % 2 === 0 ? 3 : 1.5;
+        ctx.arc(0, 0, inner - 8, rad(start - 90), rad(end - 90));
         ctx.stroke();
       }
-      ctx.restore();
-
-      // 4. Borde exterior con bisel
-      ctx.save();
-      ctx.strokeStyle = ink;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+      // Un punto por cada marca que suena al pasar la aguja
+      ctx.fillStyle = ink;
       ctx.globalAlpha = 0.3;
-      ctx.lineWidth = 8;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 4, 0, 2 * Math.PI);
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-
-      // 5. Centro fijo con porcentaje y multiplicador
-      const hubRadius = radius * 0.46;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, hubRadius, 0, 2 * Math.PI);
-      ctx.fillStyle = hubBg;
-      ctx.fill();
-      ctx.globalAlpha = 0.35;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = ink;
-      ctx.stroke();
-      ctx.restore();
-
-      // Texto de probabilidad y multiplicador, bajo el eje de la aguja para que no lo tape
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '800 42px monospace';
-      ctx.fillStyle = moss;
-      ctx.fillText(
-        calculation ? `${formatPercent(calculation.winPercentage, lang)}%` : '—',
-        cx,
-        cy + 40
-      );
-      if (calculation) {
-        ctx.font = '700 26px monospace';
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = ink;
-        ctx.fillText(`${formatMultiplier(calculation.multiplier, lang)}x`, cx, cy + 82);
+      for (let deg = 0; deg < 360; deg += UPGRADE_TICK_DEG) {
+        ctx.beginPath();
+        ctx.arc((inner - 16) * Math.sin(rad(deg)), (inner - 16) * Math.cos(rad(deg)), 1.4, 0, 7);
+        ctx.fill();
       }
-      ctx.restore();
+      ctx.globalAlpha = 1;
 
-      // 6. La flecha giratoria
-      // angleDeg: 0° apunta a las 12 en punto
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate((angleDeg * Math.PI) / 180);
-
-      // Sombra de la aguja
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetX = 2;
-      ctx.shadowOffsetY = 3;
-
-      // Cuerpo de la aguja
+      // 5. Aguja afilada: nace detras del cubo central y cruza los tubos
+      ctx.rotate(rad(angleDeg));
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.lineTo(-2, -radius + 32);
-      ctx.lineTo(2, -radius + 32);
-      ctx.lineTo(4, 0);
-      ctx.fillStyle = marker;
-      ctx.fill();
-
-      // Punta triangular, con contorno claro para que se lea sobre el sector verde
-      ctx.beginPath();
-      ctx.moveTo(0, -radius + 6);
-      ctx.lineTo(-11, -radius + 30);
-      ctx.lineTo(11, -radius + 30);
+      ctx.moveTo(0, -outer - 7);
+      ctx.lineTo(7, -HUB_RADIUS);
+      ctx.lineTo(-7, -HUB_RADIUS);
       ctx.closePath();
-      ctx.fillStyle = marker;
+      ctx.fillStyle = '#fff4d6';
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = ink;
-      ctx.stroke();
-
-      // Perno central
+      ctx.shadowBlur = 0;
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, 2 * Math.PI);
-      ctx.fillStyle = hubBg;
+      ctx.moveTo(0, -outer - 7);
+      ctx.lineTo(7, -HUB_RADIUS);
+      ctx.lineTo(0, -HUB_RADIUS);
+      ctx.closePath();
+      ctx.fillStyle = '#c9a869';
       ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = marker;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, 2 * Math.PI);
-      ctx.fillStyle = marker;
-      ctx.fill();
-
-      ctx.restore();
     },
-    [calculation, lang]
+    [calculation]
   );
 
   // Redibujar rueda estática al montar o cambiar cálculos
   useEffect(() => {
-    drawWheel(currentAngleRef.current);
-  }, [drawWheel]);
+    if (!canvasRef.current) return;
+    const redraw = () => drawWheel(currentAngleRef.current);
+    redraw();
+    // El canvas no se entera solo del cambio de tema ni de que la fuente termino de cargar.
+    document.fonts.ready.then(redraw);
+    const themeObserver = new MutationObserver(redraw);
+    themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    return () => themeObserver.disconnect();
+  }, [drawWheel, light]);
 
-  // Todo lo que el giro lee va por ref: el padre recrea los callbacks en cada render y, como
-  // dependencia, reiniciaría el giro a mitad de camino.
+  // El giro lee por ref: el padre recrea los callbacks en cada render.
   const live = useRef({ drawWheel, onSpinEnd, targetRollAngle, outcome, targetRarity });
   live.current = { drawWheel, onSpinEnd, targetRollAngle, outcome, targetRarity };
 
   const ready = isSpinning && targetRollAngle !== null;
 
-  // Misma secuencia que el carrete de cajas (useChestReelSequence): preparar el clip, sonar el
-  // desbloqueo, 1 s de ventaja, ticks agendados de antemano y revelado a +REEL_REVEAL_DELAY_MS.
-  // No se usa el hook porque el cierre distingue ganar (revelado) de perder (sonido propio).
+  // Recorrido de este giro: se calcula una vez y arranca donde quedó la aguja.
+  const planRef = useRef<ReturnType<typeof planUpgradeSpin> | null>(null);
+  const startRef = useRef(0);
+  const plan = () => {
+    if (!planRef.current) {
+      startRef.current = currentAngleRef.current;
+      planRef.current = planUpgradeSpin(startRef.current, live.current.targetRollAngle ?? 0);
+    }
+    return planRef.current;
+  };
+  const stopAnimation = () => {
+    if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
+  };
+
   useEffect(() => {
     if (!ready) return;
-
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let cancelTicks: (() => void) | null = null;
-    let stopUnlock: (() => void) | null = null;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startAngle = currentAngleRef.current;
-    const plan = planUpgradeSpin(startAngle, live.current.targetRollAngle ?? 0);
-
-    const finish = () => {
-      currentAngleRef.current = plan.finalAngle;
-      live.current.drawWheel(plan.finalAngle);
-      if (live.current.outcome === 'won') soundFX.playReveal(toRarity(live.current.targetRarity));
-      else soundFX.playUpgradeLoss();
-      live.current.onSpinEnd?.();
-    };
-
-    if (reduced) {
-      timers.push(setTimeout(finish, 0));
-    } else {
-      const animate = (t0: number) => {
-        const step = (now: number) => {
-          const progress = Math.min(1, (now - t0) / UPGRADE_SPIN_MS);
-          live.current.drawWheel(startAngle + plan.totalDelta * spinProgressAt(progress));
-          if (progress < 1) {
-            animFrameRef.current = requestAnimationFrame(step);
-          } else {
-            live.current.drawWheel(plan.finalAngle);
-            timers.push(setTimeout(finish, REEL_REVEAL_DELAY_MS));
-          }
-        };
-        animFrameRef.current = requestAnimationFrame(step);
-      };
-
-      const startSpin = (unlockPlayed: boolean) => {
-        // Doble frame: el primero pinta el dial quieto y en el segundo arrancan juntos el
-        // reloj de audio de los ticks y el de la animación.
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            if (cancelled) return;
-            if (!unlockPlayed) soundFX.playUpgradeWhoosh();
-            cancelTicks = soundFX.scheduleReelTicks(plan.tickTimes);
-            animate(performance.now());
-          })
-        );
-      };
-
-      prepareReelMedia([]).then(() => {
-        if (cancelled) return;
-        stopUnlock = soundFX.playCaseUnlockClip();
-        if (stopUnlock) timers.push(setTimeout(() => startSpin(true), REEL_UNLOCK_LEAD_MS));
-        else startSpin(false);
-      });
-    }
-
     return () => {
-      cancelled = true;
-      for (const t of timers) clearTimeout(t);
-      if (animFrameRef.current !== null) cancelAnimationFrame(animFrameRef.current);
-      cancelTicks?.();
-      stopUnlock?.();
+      stopAnimation();
+      planRef.current = null;
     };
   }, [ready]);
 
-  // El contenedor escala con el ancho disponible (360 px de pantalla no admiten 320 fijos
-  // mas el padding de la tarjeta); el bitmap interno queda en 640 px.
+  useChestReelSequence({
+    ready,
+    imageUrls: [],
+    spinDurationMs: UPGRADE_SPIN_MS,
+    voice: 'upgrade',
+    winnerRarity: toRarity(targetRarity),
+    getTickTimes: () => plan().tickTimes,
+    onSpinStart: () => {
+      const { totalDelta } = plan();
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - t0) / UPGRADE_SPIN_MS);
+        live.current.drawWheel(startRef.current + totalDelta * spinProgressAt(progress));
+        if (progress < 1) animFrameRef.current = requestAnimationFrame(step);
+      };
+      animFrameRef.current = requestAnimationFrame(step);
+    },
+    onReveal: () =>
+      soundFX.playUpgradeResult(
+        live.current.outcome === 'won',
+        toRarity(live.current.targetRarity)
+      ),
+    onDone: () => {
+      stopAnimation();
+      currentAngleRef.current = plan().finalAngle;
+      live.current.drawWheel(currentAngleRef.current);
+      live.current.onSpinEnd?.();
+    },
+  });
+
   return (
-    <div className={`upgrade-wheel-canvas-container ${className}`}>
-      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: canvas decorativo, no enfocable (decision 13) */}
-      <canvas
-        ref={canvasRef}
-        width={640}
-        height={640}
-        aria-hidden="true"
-        className="upgrade-wheel-canvas"
-      />
+    <div className="upgrade-wheel" aria-hidden="true">
+      <WheelFrame state={state} light={light}>
+        <canvas ref={canvasRef} width={760} height={760} className="wheel-layer" />
+        <div className="wheel-hub">
+          <strong>
+            {calculation ? `${formatPercent(calculation.winPercentage, lang)}%` : '0%'}
+          </strong>
+          <span>{calculation ? `${formatMultiplier(calculation.multiplier, lang)}x` : '—'}</span>
+        </div>
+      </WheelFrame>
     </div>
   );
 }

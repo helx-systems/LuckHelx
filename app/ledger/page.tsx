@@ -1,22 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Header from '@/components/Header';
+import { useAppState } from '@/components/AppStateProvider';
 import { useI18n } from '@/components/I18nProvider';
-import {
-  IconChest,
-  IconDashboard,
-  IconDownload,
-  IconGift,
-  IconLedger,
-  IconUpgrade,
-} from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
+import { IconDownload } from '@/components/Icons';
 import { gradeTextColor } from '@/components/SkinGradeBadge';
 import StreakBadge from '@/components/StreakBadge';
 import Toast, { useToast } from '@/components/Toast';
 import { soundFX } from '@/lib/sound';
-import { calculateStreakFromDates } from '@/lib/streak';
 
 interface LedgerEntry {
   id: string;
@@ -36,7 +27,7 @@ export default function LedgerPage() {
   const { t, fmtXp, locale } = useI18n();
   const [xpBalance, setXpBalance] = useState<number>(0);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
-  const [streak, setStreak] = useState(1);
+  const { streak, refresh, dataVersion } = useAppState();
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(LEDGER_PAGE_SIZE);
   // "Ver más" lleva el foco al primer movimiento nuevo; si no, el teclado y el lector se
@@ -63,19 +54,6 @@ export default function LedgerPage() {
       if (!current()) return;
       setXpBalance(data.xpBalance ?? 0);
       setEntries(data.entries ?? []);
-
-      const stateRes = await fetch('/api/state');
-      if (stateRes.ok) {
-        const stateData = await stateRes.json();
-        if (!current()) return;
-        setStreak(
-          calculateStreakFromDates(
-            (stateData.completions ?? []).map(
-              (t: { completed_at: string | null }) => t.completed_at
-            )
-          )
-        );
-      }
     } catch {
       if (current()) setError(t('ledger.loadFail'));
     } finally {
@@ -83,12 +61,14 @@ export default function LedgerPage() {
     }
   }, [t]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` repite la carga cuando Ajustes o el Pomodoro cambian los datos.
   useEffect(() => {
+    refresh();
     loadLedger();
     return () => {
       loadReqRef.current++;
     };
-  }, [loadLedger]);
+  }, [loadLedger, refresh, dataVersion]);
 
   return (
     <div className="fade-in">
@@ -99,35 +79,17 @@ export default function LedgerPage() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
             }}
           >
             {error}
           </div>
         )}
-
-        <Header>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconDashboard size={16} /> Dashboard
-          </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </a>
-          <a href="/inventory" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </a>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconUpgrade size={16} /> Upgrade
-          </a>
-          <button className="nav-link nav-page active" aria-label={t('nav.ledgerLong')}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </button>
-        </Header>
 
         <div
           style={{
@@ -140,8 +102,10 @@ export default function LedgerPage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('nav.ledgerLong')}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+            <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+              {t('nav.ledgerLong')}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
               {t('ledger.intro')}
             </p>
           </div>
@@ -154,11 +118,11 @@ export default function LedgerPage() {
                 textDecoration: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.85rem',
+                gap: '0.375rem',
+                padding: '0.375rem 0.75rem',
+                fontSize: 'var(--text-sm)',
               }}
-              onClick={() => soundFX.playClick()}
+              onClick={() => soundFX.ui('confirm')}
             >
               <IconDownload size={14} /> {t('ledger.exportCsv')}
             </a>
@@ -167,8 +131,8 @@ export default function LedgerPage() {
         </div>
 
         <div className="ledger-meta">
-          <span>{t('ledger.meta', { n: entries.length, streak })}</span>
-          <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
+          <span>{t('ledger.meta', { n: entries.length, streak: streak ?? '—' })}</span>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--accent-xp)', fontWeight: 600 }}>
             {t('ledger.available', { xp: fmtXp(xpBalance) })}
           </span>
         </div>
@@ -224,7 +188,7 @@ export default function LedgerPage() {
                   <span className="ledger-date" style={{ color: 'var(--text-muted)' }}>
                     {formatShortDate(entry.at, locale)}
                   </span>
-                  <span style={{ fontWeight: 500, fontSize: '0.98rem' }}>
+                  <span style={{ fontWeight: 500, fontSize: 'var(--text-md)' }}>
                     {entry.label}
                     {entry.wonItem && (
                       <span
@@ -264,15 +228,13 @@ export default function LedgerPage() {
           )}
 
           <div className="ledger-foot">
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {t('dash.totalBalance')}
             </span>
             <span className="ledger-total">{fmtXp(xpBalance)} XP</span>
           </div>
         </section>
       </main>
-
-      <MobileNav activeTab="ledger" />
     </div>
   );
 }

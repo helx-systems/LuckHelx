@@ -12,6 +12,7 @@ export const es: Record<MessageKey, string> = {
   'common.cancel': 'Cancelar',
   'common.saving': 'Guardando...',
   'common.retry': 'Reintentar',
+  'state.loadFail': 'No se pudo actualizar tu XP y tus tareas. Lo que ves puede estar desactualizado.',
   // navigation
   'nav.main': 'Navegación principal',
   'nav.dashboard': 'Dashboard',
@@ -409,6 +410,10 @@ export const es: Record<MessageKey, string> = {
   'ledger.upgrade': 'Upgrade: {name} ({outcome})',
   'ledger.upgradeWon': 'Éxito',
   'ledger.upgradeLost': 'Fallo',
+  'ledger.spin': 'Ruleta diaria',
+  'ledger.quest': 'Recompensa de misión',
+  'ledger.unrecorded': 'Saldo sin movimiento registrado',
+  'csv.adjustment': 'Ajuste',
   'csv.filename': 'estado-de-cuenta.csv',
   'csv.date': 'Fecha',
   'csv.type': 'Tipo',
@@ -424,7 +429,6 @@ export const es: Record<MessageKey, string> = {
   'csv.prize': 'Premio: {name} ({rarity})',
   'csv.steamQuote': 'Cotización Steam: ${usd} USD',
   'csv.inventorySale': 'Venta de inventario',
-  'csv.skinSale': 'Venta de skin: {name}',
   // upgrade
   'upg.noticeUnavailable':
     'El objetivo ya no está disponible para esta entrada. Elige otro, usa un multiplicador o "Al azar".',
@@ -461,6 +465,7 @@ export const es: Record<MessageKey, string> = {
     'Valores estimados por rareza salvo donde dice mercado. La probabilidad usa estos mismos valores para calcular y para cobrar.',
   'upg.under': 'Gana por debajo',
   'upg.over': 'Gana por encima',
+  'upg.pickEntry': 'Elige qué arriesgas',
   'upg.yourEntry': 'Tu Entrada',
   'upg.includesBalance': '(incluye {xp} del saldo)',
   'upg.targetSkin': 'Skin Objetivo',
@@ -624,7 +629,7 @@ export const es: Record<MessageKey, string> = {
   'premier.progressTo': 'Progreso hacia {name}',
   'premier.maxTier': 'Tier Máximo',
   'premier.panel': 'Panel de CS2 Premier Rating',
-  'premier.header': 'PREMIER RATING • {name}',
+  'premier.header': 'Premier rating · {name}',
   'premier.pts': 'PTS',
   'premier.bandRange': '{name} ({min} pts)',
   'premier.maxRank': 'Rango Máximo',
@@ -655,15 +660,15 @@ export const es: Record<MessageKey, string> = {
   'battle.vLose': 'Derrota: El contrincante se lleva las {n} piezas',
   'battle.vDraw': 'Empate: Cada participante conserva sus drops',
   'battle.dWinTie':
-    'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente (${player} USD), pero la tirada te otorgó las {n} piezas en tu inventario.',
+    'Desempate 50/50 a tu favor: ambos acumularon valor estimado equivalente ({player} XP), pero la tirada te otorgó las {n} piezas en tu inventario.',
   'battle.dWin':
-    'Tu total superó al de {bot} en valor estimado (${player} vs ${botTotal} USD). Las {n} piezas han sido acreditadas en tu inventario.',
+    'Tu total superó al de {bot} en valor estimado ({player} vs {botTotal} XP). Las {n} piezas han sido acreditadas en tu inventario.',
   'battle.dLoseTie':
-    'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente (${player} USD), y el bot se llevó el pozo.',
+    'Desempate Coinflip a favor de {bot}. Ambos acumularon valor estimado equivalente ({player} XP), y el bot se llevó el pozo.',
   'battle.dLose':
-    '{bot} acumuló mayor valor estimado (${botTotal} vs ${player} USD). Costo debitado sin premio.',
+    '{bot} acumuló mayor valor estimado ({botTotal} vs {player} XP). Costo debitado sin premio.',
   'battle.dDraw':
-    'Ambos acumularon valor estimado equivalente (${player} USD). Conservas tus recompensas en el inventario.',
+    'Ambos acumularon valor estimado equivalente ({player} XP). Conservas tus recompensas en el inventario.',
   'battle.roundOf': 'Ronda {n} de {total}',
   'battle.lootTitle': 'Piezas en juego ({n} piezas, valor estimado):',
   'battle.rematch': 'Revancha',
@@ -706,6 +711,8 @@ export const es: Record<MessageKey, string> = {
   'tu.confirmTitle': 'Confirmación de contrato irreversible',
   'tu.confirmBody':
     'Las 10 skins seleccionadas serán destruidas permanentemente para obtener 1 skin de grado',
+  'tu.fee': 'Firmar este contrato cuesta {xp} XP.',
+  'err.tu.feeChanged': 'El cargo del contrato cambió. Vuelve a elegir las skins.',
   'tu.odds': 'Probabilidades por Colección:',
   'tu.collection': '{n} skins ({pct}%) → {outcomes} resultados',
   'tu.signing': 'Firmando...',

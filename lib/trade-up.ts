@@ -1,21 +1,27 @@
 import { randomUUID } from 'crypto';
+import { isCatalogId, saleUnits } from './case-pricing';
+import { calculateTradeUpFloat, getSkinFloatRange, type TradeUpFloatInputItem } from './cs2-float';
 import {
-  calculateTradeUpFloat,
-  getSkinFloatRange,
-  type TradeUpFloatInputItem,
-} from './cs2-float';
-import {
+  type Cs2GradeId,
+  type Cs2GradeInfo,
   getCs2Grade,
   getNextGrade,
   isTradeUpEligible,
   TRADE_UP_INPUT_GRADES,
-  type Cs2GradeId,
-  type Cs2GradeInfo,
 } from './cs2-grade';
 import type { Db } from './db';
 import { translate } from './i18n';
-import { getRewardById, listInventory, type RewardRow } from './rewards-store';
-import { getLanguage } from './settings-store';
+import {
+  availableUnits,
+  consumeUnit,
+  getRewardById,
+  listInventory,
+  type RewardRow,
+  recordRedemption,
+} from './rewards-store';
+import { getLanguage, getSaleEconomy, getXpBalance, incrementXpBalance } from './settings-store';
+import { getSkinPrices, resolvePriceWithFallback } from './skin-prices';
+import { formatXp } from './xp';
 
 export const VALID_TRADE_UP_RARITIES = ['common', 'rare', 'epic'] as const;
 export type TradeUpInputRarity = (typeof VALID_TRADE_UP_RARITIES)[number];
@@ -58,6 +64,8 @@ export interface TradeUpPreviewResult {
   collections: TradeUpCollectionPreview[];
   outcomes: TradeUpOutcome[];
   totalOutcomes: number;
+  /** XP que cuesta firmar el contrato, en unidades. */
+  feeUnits: number;
 }
 
 export interface TradeUpResult {
@@ -67,10 +75,34 @@ export interface TradeUpResult {
   wonItem: RewardRow & { floatValue?: number | null };
 }
 
+type Priced = { id: string; name: string; rarity: string | null };
+
+// Un contrato no paga en promedio mas de lo que quema: la diferencia entre el valor de venta
+// esperado de la salida y el de las 10 entradas se cobra en XP. `chance` va de 0 a 1.
+function contractFeeUnits(db: Db, inputs: Priced[], outcomes: (Priced & { chance: number })[]) {
+  if (![...inputs, ...outcomes].some((item) => isCatalogId(item.id))) return 0;
+  const prices = getSkinPrices(
+    db,
+    [...inputs, ...outcomes].map((item) => item.name)
+  );
+  const { sellRate } = getSaleEconomy(db);
+  const sale = (item: Priced) =>
+    saleUnits(
+      resolvePriceWithFallback(prices.get(item.name), item.rarity, item.name).usd,
+      sellRate
+    );
+  const expected = outcomes.reduce((sum, o) => sum + o.chance * sale(o), 0);
+  const burned = inputs.reduce((sum, item) => sum + sale(item), 0);
+  return Math.max(0, Math.ceil(expected - burned - 1e-6));
+}
+
 /**
  * Resuelve la caja o colección de origen de un objeto.
  */
-export function getChestIdForItem(db: Db, itemId: string): { chestId: string; chestName: string } | null {
+export function getChestIdForItem(
+  db: Db,
+  itemId: string
+): { chestId: string; chestName: string } | null {
   // 1. Mirar si el canje del usuario registró una caja específica
   const redemption = db
     .prepare(
@@ -128,10 +160,7 @@ function getCandidatesForChestAndGrade(
  * Calcula las probabilidades en tiempo real de un contrato de 10 skins según
  * las fórmulas proporcionales oficiales de CS2.
  */
-export function calculateTradeUpProbabilities(
-  db: Db,
-  itemIds: string[]
-): TradeUpPreviewResult {
+export function calculateTradeUpProbabilities(db: Db, itemIds: string[]): TradeUpPreviewResult {
   if (!Array.isArray(itemIds) || itemIds.length !== 10) {
     throw new Error('un contrato de intercambio requiere exactamente 10 skins');
   }
@@ -164,9 +193,7 @@ export function calculateTradeUpProbabilities(
 
   const targetGrade = getNextGrade(firstGrade.id);
   if (!targetGrade) {
-    throw new Error(
-      translate(getLanguage(db), 'err.tu.noNextGrade', { grade: firstGrade.name })
-    );
+    throw new Error(translate(getLanguage(db), 'err.tu.noNextGrade', { grade: firstGrade.name }));
   }
 
   // Agrupar entradas por caja
@@ -190,16 +217,12 @@ export function calculateTradeUpProbabilities(
   for (const [chestId, info] of chestCounts) {
     const weightPercent = (info.count / 10) * 100;
     let candidates =
-      chestId !== 'unknown'
-        ? getCandidatesForChestAndGrade(db, chestId, targetGrade.id)
-        : [];
+      chestId !== 'unknown' ? getCandidatesForChestAndGrade(db, chestId, targetGrade.id) : [];
 
     // Si la caja no tiene candidatos del grado objetivo (o era desconocida), fallback a todas las del grado
     if (candidates.length === 0) {
       candidates = (
-        db
-          .prepare("SELECT * FROM rewards WHERE type = 'chest_item'")
-          .all() as RewardRow[]
+        db.prepare("SELECT * FROM rewards WHERE type = 'chest_item'").all() as RewardRow[]
       ).filter((rw) => getCs2Grade(rw).id === targetGrade.id);
     }
 
@@ -250,6 +273,11 @@ export function calculateTradeUpProbabilities(
     collections,
     outcomes: allOutcomes,
     totalOutcomes: allOutcomes.length,
+    feeUnits: contractFeeUnits(
+      db,
+      items,
+      allOutcomes.map((o) => ({ ...o, chance: o.chancePercent / 100 }))
+    ),
   };
 }
 
@@ -260,6 +288,8 @@ export function executeTradeUp(
     inputRarity?: TradeUpInputRarity;
     itemIds: string[];
     operationId?: string;
+    /** El cargo que vio el usuario en la vista previa. */
+    expectedFeeUnits?: number;
   }
 ): TradeUpResult {
   if (input.operationId) {
@@ -361,6 +391,7 @@ export function executeTradeUp(
 
   // Sorteo de salida según fórmula CS2
   let wonItem: RewardRow | null = null;
+  let feeUnits = 0;
   const usesGradeFlow = !input.inputRarity;
 
   let preview: TradeUpPreviewResult | null = null;
@@ -376,6 +407,7 @@ export function executeTradeUp(
   }
 
   if (preview && preview.outcomes.length > 0) {
+    feeUnits = preview.feeUnits;
     // Sorteo uniforme de una de las 10 entradas, luego uniforme en los resultados de su caja
     const randomSlot = Math.floor(Math.random() * 10);
     const chosenItemId = input.itemIds[randomSlot];
@@ -411,9 +443,7 @@ export function executeTradeUp(
     }
 
     const targetCandidates = db
-      .prepare(
-        "SELECT * FROM rewards WHERE type = 'chest_item' AND rarity = ? ORDER BY RANDOM() LIMIT 1"
-      )
+      .prepare("SELECT * FROM rewards WHERE type = 'chest_item' AND rarity = ?")
       .all(targetRarity) as RewardRow[];
 
     if (targetCandidates.length === 0) {
@@ -421,24 +451,35 @@ export function executeTradeUp(
         translate(getLanguage(db), 'err.tu.noTargetRarity', { rarity: targetRarity })
       );
     }
-    wonItem = targetCandidates[0];
+    wonItem = targetCandidates[Math.floor(Math.random() * targetCandidates.length)];
+    feeUnits = contractFeeUnits(
+      db,
+      input.itemIds.map((id) => inventoryMap.get(id)!),
+      targetCandidates.map((c) => ({ ...c, chance: 1 / targetCandidates.length }))
+    );
   }
 
   const tradeUpId = input.operationId || randomUUID();
-  const redemptionId = randomUUID();
   const now = new Date().toISOString();
   let outFloat: number | null = null;
 
   db.transaction(() => {
-    const checkStockStmt = db.prepare(
-      `SELECT 
-        (SELECT COUNT(*) FROM redemptions WHERE won_item_id = ?) -
-        (SELECT COUNT(*) FROM item_sales WHERE item_id = ?) AS available`
-    );
-    const burnItemStmt = db.prepare(
-      `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, sold_at, redemption_id)
-       VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)`
-    );
+    if (input.expectedFeeUnits !== undefined && input.expectedFeeUnits !== feeUnits) {
+      throw new Error(translate(getLanguage(db), 'err.tu.feeChanged'));
+    }
+    if (feeUnits > 0) {
+      const balance = getXpBalance(db);
+      if (balance < feeUnits) {
+        const lang = getLanguage(db);
+        throw new Error(
+          translate(lang, 'err.insufficientXp', {
+            need: formatXp(feeUnits, lang),
+            have: formatXp(balance, lang),
+          })
+        );
+      }
+      incrementXpBalance(db, -feeUnits);
+    }
 
     // 1. Quemar 10 items via item_sales para descontarlos del inventario con chequeo atomico
     // y recolectar los floats exactos de las unidades consumidas
@@ -446,8 +487,7 @@ export function executeTradeUp(
 
     for (const [id, count] of Object.entries(requestedCounts)) {
       const owned = inventoryMap.get(id)!;
-      const stock = checkStockStmt.get(id, id) as { available: number } | undefined;
-      const available = stock?.available ?? 0;
+      const available = availableUnits(db, id);
       if (available < count) {
         throw new Error(
           translate(getLanguage(db), 'err.tu.stock', {
@@ -459,34 +499,17 @@ export function executeTradeUp(
       }
 
       const range = getSkinFloatRange(owned.name);
-      const unconsumed = db
-        .prepare(
-          `SELECT id, float_value FROM redemptions 
-           WHERE won_item_id = ? 
-             AND id NOT IN (SELECT redemption_id FROM item_sales WHERE redemption_id IS NOT NULL)
-           ORDER BY redeemed_at ASC, rowid ASC
-           LIMIT ?`
-        )
-        .all(id, count) as { id: string; float_value: number | null }[];
-
       for (let i = 0; i < count; i++) {
-        const consumed = unconsumed[i];
-        burnItemStmt.run(
-          randomUUID(),
-          id,
-          `[Trade-Up] ${owned.name}`,
-          owned.rarity,
-          owned.image,
-          now,
-          consumed?.id ?? null
+        const consumed = consumeUnit(
+          db,
+          { id, name: `[Trade-Up] ${owned.name}`, rarity: owned.rarity, image: owned.image },
+          { unitUsd: 0, xpCredited: 0, soldAt: now }
         );
+        // `available` ya lo garantiza; si dejara de hacerlo, la transaccion se revierte.
+        if (!consumed) throw new Error(`no unit left to consume for ${id}`);
 
         const itemFloat =
-          consumed?.float_value !== null && consumed?.float_value !== undefined
-            ? consumed.float_value
-            : range
-              ? (range.minFloat + range.maxFloat) / 2
-              : 0.5;
+          consumed.floatValue ?? (range ? (range.minFloat + range.maxFloat) / 2 : 0.5);
 
         inputFloats.push({
           float: itemFloat,
@@ -498,18 +521,17 @@ export function executeTradeUp(
 
     const targetRange = getSkinFloatRange(wonItem.name);
     outFloat = targetRange
-      ? calculateTradeUpFloat(
-          inputFloats,
-          targetRange.minFloat,
-          targetRange.maxFloat
-        )
+      ? calculateTradeUpFloat(inputFloats, targetRange.minFloat, targetRange.maxFloat)
       : null;
 
     // 2. Agregar objeto mejorado a redemptions
-    db.prepare(
-      `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-       VALUES (?, ?, 0, ?, 'Contrato Trade-Up', ?, ?, ?, ?, ?)`
-    ).run(redemptionId, wonItem.id, now, wonItem.id, wonItem.name, wonItem.rarity, wonItem.image, outFloat);
+    recordRedemption(db, {
+      rewardId: wonItem.id,
+      label: 'Contrato Trade-Up',
+      xpSpent: feeUnits,
+      won: { ...wonItem, floatValue: outFloat },
+      at: now,
+    });
 
     // 3. Registrar en trade_ups
     db.prepare(

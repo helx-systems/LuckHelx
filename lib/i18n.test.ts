@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS_CATALOG } from './achievements';
-import { BOTS } from './case-battle';
+import { BOTS } from './case-battle-bots';
 import { createTestDb } from './db';
 import { DEFAULT_LANG, isLang, MESSAGES, toLang, translate } from './i18n';
 import { en } from './i18n-en';

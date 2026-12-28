@@ -51,7 +51,11 @@
       },
       {
         "from": "public",
-        "to": "standalone/public"
+        "to": "standalone/public",
+        "filter": [
+          "**/*",
+          "!sounds/**"
+        ]
       }
     ],
     "win": {

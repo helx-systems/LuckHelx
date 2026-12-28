@@ -253,8 +253,8 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
       if (data.error) {
         setError(data.error);
       } else if (data.ok) {
-        onSaved();
-        onCloseRef.current();
+        // Cambio toda la base: ninguna pantalla puede seguir con lo que tenia.
+        window.location.reload();
       }
     } catch {
       setError(t('settings.restoreFail'));
@@ -284,7 +284,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             marginBottom: '1.25rem',
           }}
         >
-          <h2 id={titleId} style={{ fontSize: '1.4rem', margin: 0 }}>
+          <h2 id={titleId} style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
             {t('settings.title')}
           </h2>
           <button
@@ -294,7 +294,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.2rem',
+              padding: '0.25rem',
             }}
             aria-label={t('common.close')}
           >
@@ -316,7 +316,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
           <small style={{ color: 'var(--text-muted)' }}>{t('settings.languageHint')}</small>
         </div>
 
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}>
           {t('settings.deepseekIntro')}
         </p>
 
@@ -350,8 +350,12 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             marginBottom: '1.5rem',
           }}
         >
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>{t('settings.audioTitle')}</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          <h3 style={{ fontSize: 'var(--text-md)', margin: '0 0 0.375rem 0' }}>
+            {t('settings.audioTitle')}
+          </h3>
+          <p
+            style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}
+          >
             {t('settings.audioIntro')}
           </p>
 
@@ -361,9 +365,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               style={{ display: 'flex', justifyContent: 'space-between' }}
             >
               <span>{t('settings.masterVolume')}</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
-                {Math.round(volume * 100)}%
-              </span>
+              <span style={{ color: 'var(--accent-primary)' }}>{Math.round(volume * 100)}%</span>
             </label>
             <input
               id="master-volume"
@@ -376,7 +378,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
                 const val = Number(e.target.value);
                 setVolume(val);
                 soundFX.setVolume(val);
-                soundFX.playClick();
+                soundFX.ui('select');
               }}
               style={{ width: '100%', cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
             />
@@ -412,10 +414,12 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             marginBottom: '1.5rem',
           }}
         >
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>
+          <h3 style={{ fontSize: 'var(--text-md)', margin: '0 0 0.375rem 0' }}>
             {t('settings.economyTitle')}
           </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          <p
+            style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}
+          >
             {t('settings.economyIntro')}
           </p>
 
@@ -456,20 +460,22 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
         </div>
 
         <div style={{ borderTop: '1px dashed var(--divider-dash)', paddingTop: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>
+          <h3 style={{ fontSize: 'var(--text-md)', margin: '0 0 0.375rem 0' }}>
             {t('settings.backupTitle')}
           </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          <p
+            style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}
+          >
             {t('settings.backupIntro')}
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <a
               href="/api/backup"
               download
               className="btn btn-secondary"
               style={{ width: '100%', textDecoration: 'none' }}
-              onClick={() => soundFX.playClick()}
+              onClick={() => soundFX.ui('confirm')}
             >
               <IconDownload size={16} /> {t('settings.downloadBackup')}
             </a>
@@ -486,7 +492,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
               className="btn btn-secondary"
               style={{ width: '100%' }}
               onClick={() => {
-                soundFX.playClick();
+                soundFX.ui('select');
                 fileInputRef.current?.click();
               }}
               disabled={restoring}
@@ -498,8 +504,16 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
         </div>
 
         <div style={{ borderTop: '1px dashed var(--divider-dash)', paddingTop: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>{t('settings.maintTitle')}</h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '0.8rem' }}>
+          <h3 style={{ fontSize: 'var(--text-md)', margin: '0 0 0.375rem 0' }}>
+            {t('settings.maintTitle')}
+          </h3>
+          <p
+            style={{
+              color: 'var(--text-muted)',
+              fontSize: 'var(--text-sm)',
+              marginBottom: '0.75rem',
+            }}
+          >
             {t('settings.maintIntro')}
           </p>
 
@@ -507,7 +521,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             className="btn btn-secondary"
             style={{ width: '100%' }}
             onClick={async () => {
-              soundFX.playClick();
+              soundFX.ui('confirm');
               setOptimizing(true);
               setOptimizeMsg('');
               setError('');
@@ -534,7 +548,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             <p
               style={{
                 color: 'var(--accent-primary)',
-                fontSize: '0.85rem',
+                fontSize: 'var(--text-sm)',
                 marginTop: '0.5rem',
                 marginBottom: 0,
               }}
@@ -545,7 +559,14 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
         </div>
 
         {error && (
-          <p style={{ color: '#b3452f', fontSize: '0.85rem', marginTop: '1rem', marginBottom: 0 }}>
+          <p
+            style={{
+              color: '#b3452f',
+              fontSize: 'var(--text-sm)',
+              marginTop: '1rem',
+              marginBottom: 0,
+            }}
+          >
             {error}
           </p>
         )}
@@ -558,26 +579,26 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: '0.8rem',
+            fontSize: 'var(--text-sm)',
             color: 'var(--text-muted)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <IconLogo size={20} />
-            <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>LuckHelx</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>LuckHelx</span>
           </div>
-          <span style={{ fontFamily: 'var(--font-mono)' }}>
+          <span>
             {(update.data?.current ?? update.current)
               ? `v${update.data?.current ?? update.current}`
               : '—'}
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
           <p
             role="status"
             aria-live="polite"
-            style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}
+            style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}
           >
             {update.state === 'checking' && t('settings.checking')}
             {update.state === 'error' && t('settings.githubFail')}
@@ -614,7 +635,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }: SettingsModa
             aria-disabled={update.state === 'checking'}
             onClick={() => {
               if (update.state === 'checking') return;
-              soundFX.playClick();
+              soundFX.ui('confirm');
               checkUpdate(true);
             }}
           >

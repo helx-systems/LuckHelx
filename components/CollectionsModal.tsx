@@ -55,7 +55,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
           maxWidth: '680px',
           background: 'var(--bg)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-lg)',
           padding: '1.25rem',
         }}
       >
@@ -70,7 +70,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
           <div>
             <h2
               style={{
-                fontSize: '1.4rem',
+                fontSize: 'var(--text-lg)',
                 margin: 0,
                 display: 'flex',
                 alignItems: 'center',
@@ -79,7 +79,13 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
             >
               <IconBook size={20} color="var(--accent-primary)" /> {t('col.title')}
             </h2>
-            <p style={{ color: 'var(--text-muted)', margin: '0.2rem 0 0', fontSize: '0.85rem' }}>
+            <p
+              style={{
+                color: 'var(--text-muted)',
+                margin: '0.25rem 0 0',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
               {t('col.intro')}
             </p>
           </div>
@@ -91,7 +97,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.2rem',
+              padding: '0.25rem',
             }}
             aria-label={t('col.close')}
           >
@@ -112,7 +118,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-              gap: '0.85rem',
+              gap: '0.75rem',
               maxHeight: '450px',
               overflowY: 'auto',
               paddingRight: '0.25rem',
@@ -124,8 +130,8 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                 style={{
                   background: 'var(--bg-card)',
                   border: `1px solid ${col.isCompleted ? 'var(--accent-primary)' : 'var(--border)'}`,
-                  borderRadius: '6px',
-                  padding: '0.9rem 1rem',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '1rem 1rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.5rem',
@@ -134,16 +140,18 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                 <div
                   style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{col.chestName}</span>
+                  <span style={{ fontWeight: 600, fontSize: 'var(--text-md)' }}>
+                    {col.chestName}
+                  </span>
                   {col.isCompleted ? (
                     <span
                       style={{
-                        fontSize: '0.72rem',
-                        padding: '0.15rem 0.4rem',
-                        borderRadius: '3px',
+                        fontSize: 'var(--text-xs)',
+                        padding: '0.125rem 0.375rem',
+                        borderRadius: 'var(--radius-sm)',
                         background: 'var(--accent-primary)',
                         color: '#000',
-                        fontWeight: 700,
+                        fontWeight: 600,
                       }}
                     >
                       ★ Completo
@@ -151,9 +159,8 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                   ) : (
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--text-muted)',
-                        fontFamily: 'var(--font-mono)',
                       }}
                     >
                       {col.collectedItems} / {col.totalItems}
@@ -175,7 +182,7 @@ export default function CollectionsModal({ isOpen, onClose }: CollectionsModalPr
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    fontSize: '0.78rem',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--text-muted)',
                   }}
                 >

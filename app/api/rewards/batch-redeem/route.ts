@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { executeBatchOpen } from '@/lib/batch-open';
 import { getDb } from '@/lib/db';
+import { prizeValueUnits } from '@/lib/prize-value';
+import { getReelPool } from '@/lib/rewards-store';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -37,7 +39,11 @@ export async function POST(request: Request) {
 
   try {
     const result = executeBatchOpen(db, { chestId, count: numCount, operationId: safeOpId });
-    return NextResponse.json(result);
+    const valueUnits = result.items.reduce(
+      (sum, item) => sum + prizeValueUnits(db, item.name, item.rarity),
+      0
+    );
+    return NextResponse.json({ ...result, valueUnits, pool: getReelPool(db, chestId) });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'error al abrir cofres en lote';
     return NextResponse.json({ error: message }, { status: 400 });

@@ -1,6 +1,8 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   calculateFocusXp,
   formatTimer,
@@ -9,12 +11,14 @@ import {
   type PomodoroMode,
 } from '@/lib/pomodoro';
 import { soundFX } from '@/lib/sound';
+import { useAppState } from './AppStateProvider';
 import { useI18n } from './I18nProvider';
 import { IconCheck, IconClock } from './Icons';
 import Modal from './Modal';
 
 export default function PomodoroWidget() {
   const { t, fmtXp } = useI18n();
+  const { invalidate } = useAppState();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<PomodoroMode>('work');
   const [timeLeft, setTimeLeft] = useState(POMODORO_CONFIG.workDuration);
@@ -30,6 +34,11 @@ export default function PomodoroWidget() {
   useEffect(() => {
     if (!showCompletePrompt) createdTaskIdRef.current = null;
   }, [showCompletePrompt]);
+
+  // El widget sobrevive a la navegacion; su panel abierto taparia la pagina nueva.
+  const pathname = usePathname();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo importa que la ruta cambio.
+  useEffect(() => setIsOpen(false), [pathname]);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -81,12 +90,12 @@ export default function PomodoroWidget() {
   }
 
   function togglePlay() {
-    soundFX.playClick();
+    soundFX.ui('toggle');
     setIsRunning(!isRunning);
   }
 
   function resetTimer() {
-    soundFX.playClick();
+    soundFX.ui('select');
     setIsRunning(false);
     const duration =
       mode === 'work'
@@ -100,7 +109,7 @@ export default function PomodoroWidget() {
   async function handleLogTask() {
     setSavingTask(true);
     setSaveError(null);
-    soundFX.playClick();
+    soundFX.ui('confirm');
     try {
       let createdTaskId = createdTaskIdRef.current;
       if (!createdTaskId) {
@@ -134,7 +143,7 @@ export default function PomodoroWidget() {
       createdTaskIdRef.current = null;
       soundFX.playTaskComplete();
       setShowCompletePrompt(false);
-      if (typeof window !== 'undefined') window.location.reload();
+      invalidate();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : t('pomo.connectFail'));
     } finally {
@@ -148,21 +157,20 @@ export default function PomodoroWidget() {
       <button
         type="button"
         onClick={() => {
-          soundFX.playClick();
+          soundFX.ui('nav');
           setIsOpen(!isOpen);
         }}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '0.4rem',
-          padding: '0.35rem 0.65rem',
-          fontSize: '0.8rem',
+          gap: '0.375rem',
+          padding: '0.375rem 0.75rem',
+          fontSize: 'var(--text-sm)',
           background: isRunning ? 'rgba(34, 197, 94, 0.15)' : 'var(--bg-card)',
           border: `1px solid ${isRunning ? 'var(--accent-primary)' : 'var(--border)'}`,
-          borderRadius: '4px',
+          borderRadius: 'var(--radius)',
           color: isRunning ? 'var(--accent-primary)' : 'var(--text-main)',
           cursor: 'pointer',
-          fontFamily: 'var(--font-mono)',
           fontWeight: 600,
         }}
         title={t('pomo.title')}
@@ -183,7 +191,7 @@ export default function PomodoroWidget() {
             zIndex: 100,
             background: 'var(--bg)',
             border: '1px solid var(--border)',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-lg)',
             padding: '1rem',
             width: '240px',
             boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
@@ -199,11 +207,9 @@ export default function PomodoroWidget() {
           >
             <span
               style={{
-                fontSize: '0.75rem',
-                textTransform: 'uppercase',
+                fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
-                fontFamily: 'var(--font-mono)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {mode === 'work'
@@ -214,9 +220,8 @@ export default function PomodoroWidget() {
             </span>
             <span
               style={{
-                fontSize: '0.75rem',
+                fontSize: 'var(--text-xs)',
                 color: 'var(--text-muted)',
-                fontFamily: 'var(--font-mono)',
               }}
             >
               Ciclo {completedCycles}
@@ -225,9 +230,8 @@ export default function PomodoroWidget() {
 
           <div
             style={{
-              fontSize: '2rem',
-              fontWeight: 700,
-              fontFamily: 'var(--font-mono)',
+              fontSize: 'var(--text-xl)',
+              fontWeight: 600,
               textAlign: 'center',
               margin: '0.5rem 0 1rem',
               color: isRunning ? 'var(--accent-primary)' : 'var(--text-main)',
@@ -240,7 +244,7 @@ export default function PomodoroWidget() {
             <button
               type="button"
               className="btn"
-              style={{ flex: 1, padding: '0.4rem', fontSize: '0.85rem' }}
+              style={{ flex: 1, padding: '0.375rem', fontSize: 'var(--text-sm)' }}
               onClick={togglePlay}
             >
               {isRunning ? t('pomo.pause') : t('pomo.start')}
@@ -248,7 +252,7 @@ export default function PomodoroWidget() {
             <button
               type="button"
               className="btn btn-secondary"
-              style={{ padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
+              style={{ padding: '0.375rem 0.5rem', fontSize: 'var(--text-sm)' }}
               onClick={resetTimer}
             >
               {t('pomo.reset')}
@@ -258,77 +262,86 @@ export default function PomodoroWidget() {
       )}
 
       {/* Completion Modal Prompt */}
-      {showCompletePrompt && (
-        <Modal
-          // Mientras guarda no se cierra: la respuesta pendiente volveria a guardar el id de la tarea.
-          onClose={() => {
-            if (!savingTask) setShowCompletePrompt(false);
-          }}
-        >
-          <div
-            className="modal-dialog"
-            style={{
-              maxWidth: '420px',
-              background: 'var(--bg)',
-              border: '1px solid var(--accent-primary)',
-              borderRadius: '6px',
-              padding: '1.25rem',
+      {/* Portal: la cabecera queda inerte durante una apertura y el dialogo heredaria eso. */}
+      {showCompletePrompt &&
+        createPortal(
+          <Modal
+            // Mientras guarda no se cierra: la respuesta pendiente volveria a guardar el id de la tarea.
+            onClose={() => {
+              if (!savingTask) setShowCompletePrompt(false);
             }}
           >
-            <h3
+            <div
+              className="modal-dialog"
               style={{
-                fontSize: '1.2rem',
-                margin: '0 0 0.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
+                maxWidth: '420px',
+                background: 'var(--bg)',
+                border: '1px solid var(--accent-primary)',
+                borderRadius: 'var(--radius-lg)',
+                padding: '1.25rem',
               }}
             >
-              <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-              {t('pomo.doneBody')}
-            </p>
-
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label htmlFor="pomodoro-task-title">{t('pomo.activityLabel')}</label>
-              <input
-                id="pomodoro-task-title"
-                type="text"
-                value={taskTitle}
-                onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder={t('pomo.activityPlaceholder')}
-              />
-            </div>
-
-            {saveError && (
+              <h3
+                style={{
+                  fontSize: 'var(--text-lg)',
+                  margin: '0 0 0.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                <IconCheck size={20} color="var(--accent-primary)" /> {t('pomo.doneTitle')}
+              </h3>
               <p
-                role="alert"
-                className="alert error"
-                style={{ margin: '0 0 1rem', padding: '0.6rem' }}
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  color: 'var(--text-muted)',
+                  marginBottom: '1rem',
+                }}
               >
-                {saveError}
+                {t('pomo.doneBody')}
               </p>
-            )}
 
-            <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowCompletePrompt(false)}
-                disabled={savingTask}
-              >
-                {t('pomo.skip')}
-              </button>
-              <button type="button" className="btn" onClick={handleLogTask} disabled={savingTask}>
-                {savingTask
-                  ? t('pomo.logging')
-                  : t('pomo.credit', { xp: fmtXp(calculateFocusXp(25)) })}
-              </button>
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
+                <label htmlFor="pomodoro-task-title">{t('pomo.activityLabel')}</label>
+                <input
+                  id="pomodoro-task-title"
+                  type="text"
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder={t('pomo.activityPlaceholder')}
+                />
+              </div>
+
+              {saveError && (
+                <p
+                  role="alert"
+                  className="alert error"
+                  style={{ margin: '0 0 1rem', padding: '0.5rem' }}
+                >
+                  {saveError}
+                </p>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowCompletePrompt(false)}
+                  disabled={savingTask}
+                >
+                  {t('pomo.skip')}
+                </button>
+                <button type="button" className="btn" onClick={handleLogTask} disabled={savingTask}>
+                  {savingTask
+                    ? t('pomo.logging')
+                    : t('pomo.credit', { xp: fmtXp(calculateFocusXp(25)) })}
+                </button>
+              </div>
             </div>
-          </div>
-        </Modal>
-      )}
+          </Modal>,
+          document.body
+        )}
     </div>
   );
 }

@@ -4,6 +4,9 @@ import { calculateDropStats } from '@/lib/drop-stats';
 import { listInventory } from '@/lib/rewards-store';
 import { getSkinPrices, resolvePriceWithFallback } from '@/lib/skin-prices';
 
+// Sin esto `next build` congela la respuesta con los datos del dia del build.
+export const dynamic = 'force-dynamic';
+
 // Solo lectura: el inventario se deriva de los canjes, no se guarda aparte. Los precios
 // son de referencia y salen del cache o del fallback garantizado por rareza.
 export async function GET() {

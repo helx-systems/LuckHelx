@@ -25,16 +25,15 @@ export default function NotFound() {
           maxWidth: '480px',
           background: 'var(--bg-card)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-lg)',
           padding: '2.5rem',
           boxShadow: '0 8px 30px rgba(0,0,0,0.4)',
         }}
       >
         <div
           style={{
-            fontSize: '4rem',
-            fontWeight: 800,
-            fontFamily: 'var(--font-mono)',
+            fontSize: 'var(--text-2xl)',
+            fontWeight: 600,
             color: 'var(--accent-xp)',
             marginBottom: '0.5rem',
             lineHeight: 1,
@@ -42,21 +41,27 @@ export default function NotFound() {
         >
           404
         </div>
-        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>{t('notfound.title')}</h1>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.8rem', fontSize: '0.95rem' }}>
+        <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '1rem' }}>{t('notfound.title')}</h1>
+        <p
+          style={{
+            color: 'var(--text-muted)',
+            marginBottom: '1.75rem',
+            fontSize: 'var(--text-md)',
+          }}
+        >
           {t('notfound.body')}
         </p>
         <Link
           href="/"
           style={{
             display: 'inline-block',
-            padding: '0.65rem 1.4rem',
+            padding: '0.75rem 1.5rem',
             background: 'var(--accent-primary)',
             color: '#fff',
             textDecoration: 'none',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius)',
             fontWeight: 600,
-            fontSize: '0.95rem',
+            fontSize: 'var(--text-md)',
           }}
         >
           {t('notfound.home')}

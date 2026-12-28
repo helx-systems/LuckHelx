@@ -265,3 +265,9 @@ describe('seedDefaultSkinPrices', () => {
     expect(isStale(getSkinPrices(db, [name]).get(name))).toBe(true);
   });
 });
+
+it('el precio de respaldo cacheado no se mezcla entre rarezas', () => {
+  const common = getDeterministicSkinPrice('Caché | Prueba', 'common');
+  expect(getDeterministicSkinPrice('Caché | Prueba', 'epic')).toBeGreaterThan(common);
+  expect(getDeterministicSkinPrice('Caché | Prueba', 'common')).toBe(common);
+});

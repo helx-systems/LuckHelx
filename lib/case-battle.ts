@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
+import { BOTS, type CaseBattleBot } from './case-battle-bots';
 import { rollFloatForSkin } from './cs2-float';
 import type { Db } from './db';
 import { translate } from './i18n';
 import { type ChestItem, pickChestItem } from './rewards';
-import { getChestPool, getRewardById } from './rewards-store';
+import { getChestPool, getRewardById, recordRedemption } from './rewards-store';
 import {
   effectiveKeyCostUnits,
   getLanguage,
@@ -12,52 +13,6 @@ import {
   incrementXpBalance,
 } from './settings-store';
 import { formatXp } from './xp';
-
-export interface CaseBattleBot {
-  id: string;
-  name: string;
-  title: string;
-  avatar: string;
-  personality: string;
-}
-
-export const BOTS: CaseBattleBot[] = [
-  {
-    id: 'bot-gaben',
-    name: 'Lord Gaben',
-    title: 'El Patriarca del Drop',
-    avatar: 'crown',
-    personality: 'Estos cuchillos toman tiempo, pero la paciencia siempre rinde.',
-  },
-  {
-    id: 'bot-clucky',
-    name: 'Clucky',
-    title: 'Táctico de Banana',
-    avatar: 'target',
-    personality: 'Entrada agresiva en Mirage y reflejos calibrados.',
-  },
-  {
-    id: 'bot-neo',
-    name: 'Neo-Sniper',
-    title: 'El Francotirador Silencioso',
-    avatar: 'crosshair',
-    personality: 'Un disparo, un objetivo. La matemática del drop es exacta.',
-  },
-  {
-    id: 'bot-jarvis',
-    name: 'Jarvis AI',
-    title: 'Algoritmo Cuántico',
-    avatar: 'cpu',
-    personality: 'Cálculo probabilístico optimizado sobre 14 millones de variantes.',
-  },
-  {
-    id: 'bot-boris',
-    name: 'Boris Rush-B',
-    title: 'Defensa Firme',
-    avatar: 'shield',
-    personality: 'Control de ángulo y presión constante.',
-  },
-];
 
 export { TIER_FALLBACK_USD } from './skin-prices';
 
@@ -359,47 +314,25 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
     }
 
     // Ledger Impact in `redemptions`
+    const record = (label: string, xpSpent: number, item?: (typeof rounds)[number]['playerItem']) =>
+      recordRedemption(db, {
+        rewardId: chest.id,
+        label,
+        xpSpent,
+        won: item && { ...item, floatValue: rollFloatForSkin(item.name) },
+        at: now,
+      });
     if (winner === 'player') {
       const victorySnapshot = isTiebreaker
         ? `${chest.name} (Case Battle - Victoria por Desempate)`
         : `${chest.name} (Case Battle)`;
       const botSnapshot = `Bot Loot: ${selectedBot.name} (Case Battle${isTiebreaker ? ' - Desempate' : ''})`;
 
-      for (const round of rounds) {
-        const playerFloat = rollFloatForSkin(round.playerItem.name);
-        db.prepare(
-          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(
-          randomUUID(),
-          chest.id,
-          costPerRound,
-          now,
-          victorySnapshot,
-          round.playerItem.id,
-          round.playerItem.name,
-          round.playerItem.rarity,
-          round.playerItem.image,
-          playerFloat
-        );
+      for (const { playerItem } of rounds) {
+        record(victorySnapshot, costPerRound, playerItem);
       }
-
-      for (const round of rounds) {
-        const botFloat = rollFloatForSkin(round.botItem.name);
-        db.prepare(
-          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-           VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(
-          randomUUID(),
-          chest.id,
-          now,
-          botSnapshot,
-          round.botItem.id,
-          round.botItem.name,
-          round.botItem.rarity,
-          round.botItem.image,
-          botFloat
-        );
+      for (const { botItem } of rounds) {
+        record(botSnapshot, 0, botItem);
       }
     } else if (winner === 'bot') {
       const defeatSnapshot = isTiebreaker
@@ -407,29 +340,11 @@ export function executeCaseBattle(db: Db, input: ExecuteCaseBattleInput): CaseBa
         : `${chest.name} (Case Battle - Derrota vs ${selectedBot.name})`;
 
       for (let r = 0; r < roundsCount; r++) {
-        db.prepare(
-          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-           VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL)`
-        ).run(randomUUID(), chest.id, costPerRound, now, defeatSnapshot);
+        record(defeatSnapshot, costPerRound);
       }
     } else {
-      for (const round of rounds) {
-        const tieFloat = rollFloatForSkin(round.playerItem.name);
-        db.prepare(
-          `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(
-          randomUUID(),
-          chest.id,
-          costPerRound,
-          now,
-          `${chest.name} (Case Battle - Empate)`,
-          round.playerItem.id,
-          round.playerItem.name,
-          round.playerItem.rarity,
-          round.playerItem.image,
-          tieFloat
-        );
+      for (const { playerItem } of rounds) {
+        record(`${chest.name} (Case Battle - Empate)`, costPerRound, playerItem);
       }
     }
 

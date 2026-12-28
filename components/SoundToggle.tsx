@@ -16,7 +16,7 @@ export default function SoundToggle() {
   function toggle() {
     const next = soundFX.toggleSound();
     setEnabled(next);
-    if (next) soundFX.playClick();
+    if (next) soundFX.ui('toggle');
   }
 
   return (

@@ -6,6 +6,7 @@ import { useI18n } from '@/components/I18nProvider';
 import { IconClose, IconEdit, IconSwords, IconTrash } from '@/components/Icons';
 import { type ChestPriceSummary, formatPercent } from '@/lib/chest-grid';
 import type { TierOdds } from '@/lib/rewards';
+import { steamThumb } from '@/lib/steam-image';
 
 import Modal from './Modal';
 
@@ -87,7 +88,7 @@ export default function ChestDetailModal({
         </div>
 
         <div className="chest-detail-lead">
-          {chest.image && <img src={chest.image} alt="" width={160} height={120} />}
+          {chest.image && <img src={steamThumb(chest.image)} alt="" width={160} height={120} />}
           <div>
             <p className="chest-detail-label">{t('detail.cost')}</p>
             <p className="chest-detail-cost">{fmtXp(openCostUnits)} XP</p>

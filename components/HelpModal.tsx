@@ -27,7 +27,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <IconLogo size={26} />
-            <h2 style={{ fontSize: '1.5rem', margin: 0 }}>{t('help.title')}</h2>
+            <h2 style={{ fontSize: 'var(--text-xl)', margin: 0 }}>{t('help.title')}</h2>
           </div>
           <button
             onClick={onClose}
@@ -36,7 +36,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.2rem',
+              padding: '0.25rem',
             }}
             aria-label={t('help.close')}
           >
@@ -50,7 +50,7 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             flexDirection: 'column',
             gap: '1.25rem',
             color: 'var(--text-main)',
-            fontSize: '0.95rem',
+            fontSize: 'var(--text-md)',
             lineHeight: 1.6,
           }}
         >
@@ -65,14 +65,16 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
+                fontWeight: 600,
                 flexShrink: 0,
               }}
             >
               1
             </div>
             <div>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
+              <strong
+                style={{ fontSize: 'var(--text-md)', display: 'block', marginBottom: '0.25rem' }}
+              >
                 {t('help.s1.title')}
               </strong>
               {t('help.s1.body')}
@@ -90,14 +92,16 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
+                fontWeight: 600,
                 flexShrink: 0,
               }}
             >
               2
             </div>
             <div>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
+              <strong
+                style={{ fontSize: 'var(--text-md)', display: 'block', marginBottom: '0.25rem' }}
+              >
                 {t('help.s2.title')}
               </strong>
               {t('help.s2.body')} <strong>XP</strong> {t('help.s2.tail')}
@@ -115,14 +119,16 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
+                fontWeight: 600,
                 flexShrink: 0,
               }}
             >
               3
             </div>
             <div>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
+              <strong
+                style={{ fontSize: 'var(--text-md)', display: 'block', marginBottom: '0.25rem' }}
+              >
                 {t('help.s3.title')}
               </strong>
               {t('help.s3.body')} <strong>{t('help.s3.shop')}</strong> {t('help.s3.mid')}{' '}
@@ -141,19 +147,20 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
+                fontWeight: 600,
                 flexShrink: 0,
               }}
             >
               4
             </div>
             <div>
-              <strong style={{ fontSize: '1.05rem', display: 'block', marginBottom: '0.2rem' }}>
+              <strong
+                style={{ fontSize: 'var(--text-md)', display: 'block', marginBottom: '0.25rem' }}
+              >
                 {t('help.s4.title')}
               </strong>
               {t('help.s4.body')} <strong>{t('help.s4.streak')}</strong> {t('help.s4.mid')}{' '}
-              <strong>{t('help.s4.ach')}</strong>{' '}
-              {t('help.s4.tail')}
+              <strong>{t('help.s4.ach')}</strong> {t('help.s4.tail')}
             </div>
           </div>
         </div>

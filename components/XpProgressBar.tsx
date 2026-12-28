@@ -17,13 +17,13 @@ export default function XpProgressBar({ xp }: { xp: number }) {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          fontSize: '0.88rem',
+          fontSize: 'var(--text-sm)',
         }}
       >
-        <span style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
+        <span style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>
           {t('xpbar.level', { n: currentLevel })}
         </span>
-        <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+        <span style={{ color: 'var(--text-muted)', }}>
           <strong style={{ color: 'var(--accent-xp)' }}>
             {/* El contador animado cuenta enteros: se le da el XP redondeado, y el valor
                 exacto con centesimas vive en el saldo del pie. */}

@@ -74,10 +74,10 @@ export default function SkinDetailModal({
           }}
         >
           <div>
-            <div style={{ marginBottom: '0.4rem' }}>
+            <div style={{ marginBottom: '0.375rem' }}>
               <SkinGradeBadge grade={grade} size="sm" showDot />
             </div>
-            <h2 style={{ fontSize: '1.4rem', margin: 0 }}>{item.name}</h2>
+            <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>{item.name}</h2>
           </div>
           <button
             type="button"
@@ -87,7 +87,7 @@ export default function SkinDetailModal({
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: '0.2rem',
+              padding: '0.25rem',
             }}
             aria-label={t('skin.close')}
           >
@@ -99,7 +99,7 @@ export default function SkinDetailModal({
           style={{
             background: 'rgba(0,0,0,0.25)',
             border: '1px solid var(--border)',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-lg)',
             padding: '1.5rem',
             display: 'flex',
             justifyContent: 'center',
@@ -136,52 +136,56 @@ export default function SkinDetailModal({
             gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
             gap: '0.75rem',
             marginBottom: '1.25rem',
-            fontSize: '0.85rem',
+            fontSize: 'var(--text-sm)',
           }}
         >
           <div
             style={{
               background: 'var(--bg-card)',
-              padding: '0.6rem',
-              borderRadius: '4px',
+              padding: '0.5rem',
+              borderRadius: 'var(--radius)',
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('skin.qty')}</div>
-            <div style={{ fontWeight: 700, fontSize: '1rem', marginTop: '0.2rem' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+              {t('skin.qty')}
+            </div>
+            <div style={{ fontWeight: 600, fontSize: 'var(--text-md)', marginTop: '0.25rem' }}>
               &times;{item.count}
             </div>
           </div>
           <div
             style={{
               background: 'var(--bg-card)',
-              padding: '0.6rem',
-              borderRadius: '4px',
+              padding: '0.5rem',
+              borderRadius: 'var(--radius)',
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('skin.wear')}</div>
-            <div style={{ fontWeight: 600, marginTop: '0.2rem' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+              {t('skin.wear')}
+            </div>
+            <div style={{ fontWeight: 600, marginTop: '0.25rem' }}>
               {item.priceWear ?? t('skin.wearStd')}
             </div>
           </div>
           <div
             style={{
               background: 'var(--bg-card)',
-              padding: '0.6rem',
-              borderRadius: '4px',
+              padding: '0.5rem',
+              borderRadius: 'var(--radius)',
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
               {item.priceIsFallback ? t('skin.priceBase') : t('skin.priceRef')}
             </div>
             <div
               style={{
-                fontWeight: 700,
+                fontWeight: 600,
                 color: 'var(--accent-xp)',
-                fontSize: '1rem',
-                marginTop: '0.2rem',
+                fontSize: 'var(--text-md)',
+                marginTop: '0.25rem',
               }}
             >
               {item.priceUsd !== null ? (
@@ -190,10 +194,10 @@ export default function SkinDetailModal({
                   {item.priceIsFallback ? (
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--text-muted)',
-                        marginLeft: '0.35rem',
-                        fontWeight: 'normal',
+                        marginLeft: '0.375rem',
+                        fontWeight: 400,
                       }}
                     >
                       {t('skin.base')}
@@ -201,10 +205,10 @@ export default function SkinDetailModal({
                   ) : item.priceStale ? (
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--text-muted)',
-                        marginLeft: '0.35rem',
-                        fontWeight: 'normal',
+                        marginLeft: '0.375rem',
+                        fontWeight: 400,
                       }}
                     >
                       {t('skin.stale')}
@@ -218,7 +222,13 @@ export default function SkinDetailModal({
           </div>
         </div>
 
-        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
+        <div
+          style={{
+            fontSize: 'var(--text-sm)',
+            color: 'var(--text-muted)',
+            marginBottom: '1.25rem',
+          }}
+        >
           <div>{t('skin.first', { date: formatDate(item.first_at, locale) })}</div>
           {item.count > 1 && (
             <div>{t('skin.last', { date: formatDate(item.last_at, locale) })}</div>
@@ -230,7 +240,7 @@ export default function SkinDetailModal({
             <button
               type="button"
               className="btn-action"
-              style={{ flex: 1, minWidth: '160px', padding: '0.6rem' }}
+              style={{ flex: 1, minWidth: '160px', padding: '0.5rem' }}
               onClick={() => onSell(item)}
               disabled={selling}
             >

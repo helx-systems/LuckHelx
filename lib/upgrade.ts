@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'crypto';
 import type { Db } from './db';
 import { rollFloatForSkin } from './cs2-float';
-import { getRewardById } from './rewards-store';
+import { consumeUnit, getRewardById, recordRedemption } from './rewards-store';
 import { translate } from './i18n';
 import { getLanguage, getXpBalance, incrementXpBalance } from './settings-store';
 import { formatXp } from './xp';
@@ -439,16 +439,13 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
         throw new Error(`Ítem de entrada no encontrado en el registro: ${itemId}`);
       }
 
-      // Verificar stock disponible
-      const stock = db
-        .prepare(
-          `SELECT 
-            (SELECT COUNT(*) FROM redemptions WHERE won_item_id = ?) -
-            (SELECT COUNT(*) FROM item_sales WHERE item_id = ?) AS available`
-        )
-        .get(itemId, itemId) as { available: number };
-
-      if (!stock || stock.available <= 0) {
+      // Quema (xp_credited = 0, unit_usd = 0) de una unidad disponible
+      const burned = consumeUnit(
+        db,
+        { ...itemRow, name: `[Upgrade] ${itemRow.name}` },
+        { unitUsd: 0, xpCredited: 0, soldAt: now }
+      );
+      if (!burned) {
         throw new Error(translate(getLanguage(db), 'err.upgrade.stock', { name: itemRow.name }));
       }
 
@@ -467,24 +464,6 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
       });
 
       itemsValueCents += valCents;
-
-      // Obtener la unidad especifica no consumida para asociarla en item_sales
-      const unconsumed = db
-        .prepare(
-          `SELECT id FROM redemptions 
-           WHERE won_item_id = ? 
-             AND id NOT IN (SELECT redemption_id FROM item_sales WHERE redemption_id IS NOT NULL)
-           ORDER BY redeemed_at ASC, rowid ASC
-           LIMIT 1`
-        )
-        .get(itemRow.id) as { id: string } | undefined;
-
-      // Registrar quema en item_sales (xp_credited = 0, unit_usd = 0)
-      const saleId = randomUUID();
-      db.prepare(
-        `INSERT INTO item_sales (id, item_id, item_name, item_rarity, item_image, unit_usd, xp_credited, sold_at, redemption_id)
-         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?)`
-      ).run(saleId, itemRow.id, `[Upgrade] ${itemRow.name}`, itemRow.rarity, itemRow.image, now, unconsumed?.id ?? null);
     }
 
     const totalInCents = itemsValueCents + xpSpentCents;
@@ -528,22 +507,14 @@ export function executeUpgrade(db: Db, input: ExecuteUpgradeInput): UpgradeResul
     // 6. Si gana, adjudicar la skin objetivo en redemptions con su float correspondiente
     let wonSkinFloat: number | null = null;
     if (outcome === 'won') {
-      const redemptionId = randomUUID();
       wonSkinFloat = rollFloatForSkin(targetReward.name);
-      db.prepare(
-        `INSERT INTO redemptions (id, reward_id, xp_spent, redeemed_at, reward_name_snapshot, won_item_id, won_item_name, won_item_rarity, won_item_image, float_value)
-         VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        redemptionId,
-        targetReward.id,
-        now,
-        `${targetReward.name} (Upgrade)`,
-        targetReward.id,
-        targetReward.name,
-        targetReward.rarity,
-        targetReward.image,
-        wonSkinFloat
-      );
+      recordRedemption(db, {
+        rewardId: targetReward.id,
+        label: `${targetReward.name} (Upgrade)`,
+        xpSpent: 0,
+        won: { ...targetReward, floatValue: wonSkinFloat },
+        at: now,
+      });
     }
 
     // 7. Registrar en el historial inmutable de upgrades

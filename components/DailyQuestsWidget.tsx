@@ -38,7 +38,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
 
   async function handleClaim(quest: QuestProgress) {
     if (claimingId || !quest.completed || quest.claimed) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setClaimingId(quest.id);
     setClaimError(null);
     try {
@@ -71,15 +71,15 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
         style={{
           background: 'var(--bg-card)',
           border: '1px solid var(--border)',
-          borderRadius: '6px',
-          padding: '0.9rem 1.25rem',
+          borderRadius: 'var(--radius-lg)',
+          padding: '1rem 1.25rem',
           marginBottom: '1.5rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '0.75rem',
           flexWrap: 'wrap',
-          fontSize: '0.88rem',
+          fontSize: 'var(--text-sm)',
           color: 'var(--text-muted)',
         }}
       >
@@ -88,7 +88,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
           type="button"
           className="btn-action"
           onClick={() => {
-            soundFX.playClick();
+            soundFX.ui('select');
             loadQuests();
           }}
         >
@@ -107,8 +107,8 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
       style={{
         background: 'var(--bg-card)',
         border: '1px solid var(--border)',
-        borderRadius: '6px',
-        padding: '1.1rem 1.25rem',
+        borderRadius: 'var(--radius-lg)',
+        padding: '1rem 1.25rem',
         marginBottom: '1.5rem',
       }}
     >
@@ -120,8 +120,8 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
             border: '1px solid var(--error)',
             color: 'var(--error)',
             padding: '0.5rem 0.75rem',
-            borderRadius: '4px',
-            fontSize: '0.85rem',
+            borderRadius: 'var(--radius)',
+            fontSize: 'var(--text-sm)',
             marginBottom: '0.75rem',
           }}
         >
@@ -133,31 +133,38 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '0.9rem',
+          marginBottom: '1rem',
           flexWrap: 'wrap',
           gap: '0.5rem',
         }}
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <h3 style={{ fontSize: '1.05rem', margin: 0, fontWeight: 700 }}>{t('quests.title')}</h3>
+            <h3 style={{ fontSize: 'var(--text-md)', margin: 0, fontWeight: 600 }}>
+              {t('quests.title')}
+            </h3>
             {completedUnclaimed > 0 && (
               <span
                 style={{
-                  fontSize: '0.72rem',
-                  padding: '0.15rem 0.45rem',
-                  borderRadius: '3px',
+                  fontSize: 'var(--text-xs)',
+                  padding: '0.125rem 0.5rem',
+                  borderRadius: 'var(--radius-sm)',
                   background: 'var(--accent-xp)',
                   color: 'var(--bg)',
-                  fontWeight: 700,
-                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 600,
                 }}
               >
                 {t('quests.toClaim', { n: completedUnclaimed })}
               </span>
             )}
           </div>
-          <p style={{ margin: '0.15rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          <p
+            style={{
+              margin: '0.125rem 0 0',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--text-muted)',
+            }}
+          >
             {t('quests.intro')}
           </p>
         </div>
@@ -179,8 +186,8 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
               style={{
                 background: 'var(--bg)',
                 border: `1px solid ${q.claimed ? 'var(--border)' : q.completed ? 'var(--accent-primary)' : 'var(--border)'}`,
-                borderRadius: '4px',
-                padding: '0.75rem 0.9rem',
+                borderRadius: 'var(--radius)',
+                padding: '0.75rem 1rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -194,35 +201,34 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: '0.2rem',
+                    marginBottom: '0.25rem',
                   }}
                 >
                   <span
                     style={{
-                      fontSize: '0.7rem',
-                      textTransform: 'uppercase',
-                      fontFamily: 'var(--font-mono)',
+                      fontSize: 'var(--text-xs)',
                       color: q.type === 'weekly' ? 'var(--accent-xp)' : 'var(--accent-primary)',
-                      fontWeight: 700,
+                      fontWeight: 600,
                     }}
                   >
                     {q.type === 'weekly' ? t('recur.weekly') : t('recur.daily')}
                   </span>
                   <span
                     style={{
-                      fontSize: '0.78rem',
+                      fontSize: 'var(--text-xs)',
                       color: 'var(--accent-xp)',
-                      fontWeight: 700,
-                      fontFamily: 'var(--font-mono)',
+                      fontWeight: 600,
                     }}
                   >
                     +{fmtXp(q.bonusXp)} XP
                   </span>
                 </div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.2rem' }}>
+                <div
+                  style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: '0.25rem' }}
+                >
                   {q.title}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                   {q.description}
                 </div>
               </div>
@@ -232,10 +238,9 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    fontSize: '0.72rem',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--text-muted)',
-                    marginBottom: '0.3rem',
-                    fontFamily: 'var(--font-mono)',
+                    marginBottom: '0.25rem',
                   }}
                 >
                   <span>{t('quests.progress')}</span>
@@ -243,7 +248,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     {q.progress} / {q.target}
                   </span>
                 </div>
-                <div className="xp-progress-bar" style={{ height: '4px', marginBottom: '0.6rem' }}>
+                <div className="xp-progress-bar" style={{ height: '4px', marginBottom: '0.5rem' }}>
                   <div
                     className="xp-progress-fill"
                     style={{
@@ -261,7 +266,12 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                   <button
                     className="btn-action"
                     disabled
-                    style={{ width: '100%', padding: '0.3rem', fontSize: '0.78rem', opacity: 0.5 }}
+                    style={{
+                      width: '100%',
+                      padding: '0.25rem',
+                      fontSize: 'var(--text-xs)',
+                      opacity: 0.5,
+                    }}
                   >
                     {t('quests.claimed')}
                   </button>
@@ -272,11 +282,11 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     disabled={claimingId === q.id}
                     style={{
                       width: '100%',
-                      padding: '0.3rem',
-                      fontSize: '0.78rem',
+                      padding: '0.25rem',
+                      fontSize: 'var(--text-xs)',
                       background: 'var(--accent-primary)',
                       color: 'var(--bg)',
-                      fontWeight: 700,
+                      fontWeight: 600,
                     }}
                   >
                     {claimingId === q.id ? t('quests.claiming') : t('quests.claim')}
@@ -286,7 +296,7 @@ export default function DailyQuestsWidget({ onXpAwarded }: DailyQuestsWidgetProp
                     style={{
                       display: 'block',
                       textAlign: 'center',
-                      fontSize: '0.78rem',
+                      fontSize: 'var(--text-xs)',
                       color: 'var(--text-muted)',
                     }}
                   >

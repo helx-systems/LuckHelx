@@ -35,6 +35,7 @@ HELX_AUDIT.md
 # se clona aparte en csgo/. Solo se versionan los scripts propios de siembra.
 csgo/*
 !csgo/build-cases.js
+!csgo/build-cases.test.ts
 !csgo/case-prices.json
 !csgo/rarity.js
 !csgo/rarity.test.ts

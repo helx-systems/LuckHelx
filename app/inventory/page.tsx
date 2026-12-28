@@ -1,18 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppState } from '@/components/AppStateProvider';
 import ConfirmModal from '@/components/ConfirmModal';
-import Header from '@/components/Header';
 import { useI18n } from '@/components/I18nProvider';
-import {
-  IconChest,
-  IconDashboard,
-  IconGift,
-  IconLedger,
-  IconSparkles,
-  IconUpgrade,
-} from '@/components/Icons';
-import MobileNav from '@/components/MobileNav';
+import { IconSparkles } from '@/components/Icons';
 import SkinDetailModal, { type SkinDetailItem } from '@/components/SkinDetailModal';
 import SkinGradeBadge, { SkinCardSkeleton } from '@/components/SkinGradeBadge';
 import TradeUpModal from '@/components/TradeUpModal';
@@ -63,6 +55,7 @@ const SELL_CONFIRM_MIN_UNITS = 1000; // 10 XP
 
 export default function InventoryPage() {
   const { t, lang, fmtXp } = useI18n();
+  const { refresh, dataVersion } = useAppState();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [totalUsd, setTotalUsd] = useState(0);
@@ -91,36 +84,47 @@ export default function InventoryPage() {
   const [inspectingItem, setInspectingItem] = useState<SkinDetailItem | null>(null);
   const [showTradeUpModal, setShowTradeUpModal] = useState(false);
 
+  // Solo la carga mas reciente escribe: una respuesta vieja no resucita lo que se acaba de vender.
+  const loadReqRef = useRef(0);
   const load = useCallback(async () => {
+    const req = ++loadReqRef.current;
     setError('');
+    refresh();
     try {
       const res = await fetch('/api/inventory');
       if (!res.ok) throw new Error('inventory request failed');
       const data = await res.json();
+      if (req !== loadReqRef.current) return;
       setItems(data.items ?? []);
       setTotalItems(data.totalItems ?? 0);
       setTotalUsd(data.totalUsd ?? 0);
       setPendingPrices(data.pendingPrices ?? 0);
       if (data.dropStats) setDropStats(data.dropStats);
     } catch {
-      setError(t('inv.loadFail'));
+      if (req === loadReqRef.current) setError(t('inv.loadFail'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, refresh]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dataVersion` repite la carga cuando Ajustes o el Pomodoro cambian los datos.
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, dataVersion]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: idem, la tasa de venta sale de Ajustes.
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/settings')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.saleEconomy) setSellRate(data.saleEconomy.sellRate);
+        if (!cancelled && data?.saleEconomy) setSellRate(data.saleEconomy.sellRate);
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [dataVersion]);
 
   const sellUnitsOf = (item: InventoryItem) =>
     Math.max(1, Math.round((item.priceUsd ?? 0) * XP_SCALE * sellRate));
@@ -134,7 +138,7 @@ export default function InventoryPage() {
 
   async function sell(item: InventoryItem) {
     if (selling) return;
-    soundFX.playClick();
+    soundFX.ui('confirm');
     setSelling(item.id);
     setError('');
     try {
@@ -149,11 +153,11 @@ export default function InventoryPage() {
         setError(data?.error ?? t('inv.sellFail'));
         return;
       }
-      soundFX.playSale();
       if (inspectingItem?.id === item.id) {
         setInspectingItem(null);
       }
       const credited = data?.xpCredited ?? sellUnitsOf(item);
+      soundFX.playSale(credited);
       setSuccessMessage(t('inv.sold', { xp: fmtXp(credited) }));
       await load();
     } catch {
@@ -165,7 +169,7 @@ export default function InventoryPage() {
   }
 
   async function refreshPrices() {
-    soundFX.playClick();
+    soundFX.ui('select');
     setPricing(true);
     setError('');
     try {
@@ -203,12 +207,12 @@ export default function InventoryPage() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--text-muted)',
               background: 'var(--bg-card)',
               border: '1px solid var(--border)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
             }}
           >
             {error}
@@ -219,36 +223,18 @@ export default function InventoryPage() {
           <div
             style={{
               marginBottom: '1rem',
-              padding: '0.6rem 0.9rem',
-              fontSize: '0.85rem',
+              padding: '0.5rem 1rem',
+              fontSize: 'var(--text-sm)',
               color: 'var(--accent-primary)',
               background: 'rgba(34, 197, 94, 0.1)',
               border: '1px solid var(--accent-primary)',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius)',
               fontWeight: 600,
             }}
           >
             {successMessage}
           </div>
         )}
-
-        <Header>
-          <a href="/" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconDashboard size={16} /> Dashboard
-          </a>
-          <a href="/rewards" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconGift size={16} /> {t('nav.rewards')}
-          </a>
-          <button className="nav-link nav-page active" aria-label={t('nav.inventory')}>
-            <IconChest size={16} /> {t('nav.inventory')}
-          </button>
-          <a href="/upgrade" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconUpgrade size={16} /> Upgrade
-          </a>
-          <a href="/ledger" className="nav-link nav-page" onClick={() => soundFX.playClick()}>
-            <IconLedger size={16} /> {t('nav.ledgerLong')}
-          </a>
-        </Header>
 
         <div
           style={{
@@ -261,22 +247,24 @@ export default function InventoryPage() {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '1.8rem', marginBottom: '0.25rem' }}>{t('inv.title')}</h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem' }}>
+            <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '0.25rem' }}>
+              {t('inv.title')}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: 'var(--text-md)' }}>
               {t('inv.intro')}
             </p>
           </div>
           <button
             className="btn-action"
             onClick={() => {
-              soundFX.playClick();
+              soundFX.ui('nav');
               setShowTradeUpModal(true);
             }}
             style={{
               background: 'var(--accent-xp)',
-              color: '#000',
+              color: 'var(--bg)',
               borderColor: 'var(--accent-xp)',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             <IconSparkles size={16} /> {t('inv.tradeUp')}
@@ -293,7 +281,9 @@ export default function InventoryPage() {
             {legendaryCount > 0 && ` · ${t('inv.legendaryCount', { n: legendaryCount })}`}
           </span>
           {totalUsd > 0 && (
-            <span className="mono-value" style={{ fontSize: '0.9rem', color: 'var(--accent-xp)' }}>
+            <span
+              style={{ fontSize: 'var(--text-sm)', color: 'var(--accent-xp)', fontWeight: 600 }}
+            >
               {items.some((i) => i.priceIsFallback) ? '~' : ''}
               {t('inv.xpRef', { xp: fmtXp(usdToUnits(totalUsd)) })}
             </span>
@@ -310,9 +300,9 @@ export default function InventoryPage() {
                 legendary: dropStats.rarityCounts.legendary,
               })}
               style={{
-                fontSize: '0.78rem',
-                padding: '0.15rem 0.5rem',
-                borderRadius: '4px',
+                fontSize: 'var(--text-xs)',
+                padding: '0.125rem 0.5rem',
+                borderRadius: 'var(--radius)',
                 background:
                   dropStats.luckRating === 'lucky'
                     ? 'rgba(34, 197, 94, 0.15)'
@@ -339,69 +329,44 @@ export default function InventoryPage() {
               ({dropStats.luckScorePercent}%)
             </span>
           )}
+        </div>
 
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              marginLeft: 'auto',
-            }}
-          >
-            <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
-              {RARITY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  onClick={() => {
-                    soundFX.playClick();
-                    setRarityFilter(opt.id);
-                  }}
-                  style={{
-                    fontSize: '0.75rem',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '3px',
-                    border: `1px solid ${rarityFilter === opt.id ? 'var(--accent-primary)' : 'var(--border)'}`,
-                    background: rarityFilter === opt.id ? 'var(--accent-primary)' : 'transparent',
-                    color: rarityFilter === opt.id ? 'var(--bg)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    fontWeight: rarityFilter === opt.id ? 700 : 400,
-                  }}
-                >
-                  {t(opt.label)}
-                </button>
-              ))}
-            </div>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label={t('inv.sortAria')}
-              style={{
-                fontSize: '0.8rem',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '3px',
-                background: 'var(--bg-card)',
-                color: 'var(--text-main)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              {SORT_OPTIONS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {t(s.label)}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="text"
-              placeholder={t('inv.search')}
-              aria-label={t('inv.searchAria')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ maxWidth: '160px', padding: '0.3rem 0.6rem', fontSize: '0.82rem' }}
-            />
+        <div className="filter-bar">
+          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+            {RARITY_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                className="filter-chip"
+                aria-pressed={rarityFilter === opt.id}
+                onClick={() => {
+                  soundFX.ui('select');
+                  setRarityFilter(opt.id);
+                }}
+              >
+                {t(opt.label)}
+              </button>
+            ))}
           </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label={t('inv.sortAria')}
+          >
+            {SORT_OPTIONS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {t(s.label)}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            placeholder={t('inv.search')}
+            aria-label={t('inv.searchAria')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
 
         {items.length > 0 && (
@@ -416,7 +381,7 @@ export default function InventoryPage() {
             <button className="btn-action" onClick={refreshPrices} disabled={pricing}>
               {pricing ? t('inv.refreshing') : t('inv.refresh')}
             </button>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {pendingPrices > 0 ? t('inv.pending', { n: pendingPrices }) : t('inv.pricesFresh')}
             </span>
           </div>
@@ -446,7 +411,7 @@ export default function InventoryPage() {
                     cursor: 'pointer',
                   }}
                   onClick={() => {
-                    soundFX.playClick();
+                    soundFX.ui('nav');
                     setInspectingItem(item);
                   }}
                 >
@@ -468,7 +433,7 @@ export default function InventoryPage() {
                       color: 'inherit',
                       fontFamily: 'inherit',
                       lineHeight: 'inherit',
-                      fontSize: '0.86rem',
+                      fontSize: 'var(--text-sm)',
                       cursor: 'pointer',
                     }}
                     title={t('inv.viewDetail')}
@@ -477,19 +442,18 @@ export default function InventoryPage() {
                   </button>
                   <div
                     style={{
-                      marginTop: '0.15rem',
+                      marginTop: '0.125rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '0.35rem',
+                      gap: '0.375rem',
                     }}
                   >
                     <SkinGradeBadge grade={grade} size="xs" variant="text" />
                     {item.floatValue !== undefined && item.floatValue !== null && (
                       <span
                         style={{
-                          fontSize: '0.68rem',
-                          fontFamily: 'var(--font-mono, monospace)',
+                          fontSize: 'var(--text-xs)',
                           color: 'var(--text-muted)',
                           fontWeight: 600,
                         }}
@@ -518,7 +482,7 @@ export default function InventoryPage() {
                       <button
                         type="button"
                         className="btn-action"
-                        style={{ marginTop: '0.35rem', width: '100%' }}
+                        style={{ marginTop: '0.375rem', width: '100%' }}
                         onClick={(e) => {
                           e.stopPropagation();
                           requestSell(item);
@@ -585,8 +549,6 @@ export default function InventoryPage() {
         onSuccess={load}
         inventory={items}
       />
-
-      <MobileNav activeTab="inventory" />
     </div>
   );
 }

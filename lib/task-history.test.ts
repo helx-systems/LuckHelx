@@ -4,7 +4,8 @@ import { GET as getLedger } from '@/app/api/ledger/route';
 import { exportBackup, restoreBackup } from './backup';
 import { createTestDb, type Db, initSchema } from './db';
 import { listQuestsWithProgress } from './quests';
-import { derivePremierStatsFromTasks, syncPremierRating } from './ranks';
+import { derivePremierStatsFromTasks } from './ranks';
+import { syncPremierRating } from './ranks-store';
 import { getXpBalance } from './settings-store';
 import { completeTask, deleteTask, insertTask, resetRecurringTasks } from './tasks-store';
 
@@ -39,7 +40,11 @@ function threeDays() {
   return task;
 }
 
-const credits = async () => (await (await getLedger()).json()).entries as { xp: number }[];
+// Algunos casos escriben completados sin acreditar saldo: la linea calculada no es un credito.
+const credits = async () =>
+  ((await (await getLedger()).json()).entries as { id: string; xp: number }[]).filter(
+    (e) => e.id !== 'unrecorded'
+  );
 
 describe('historial de tareas recurrentes', () => {
   beforeEach(() => {

@@ -40,7 +40,7 @@ export default function PrivacyPage() {
           style={{
             color: 'var(--accent-xp)',
             textDecoration: 'none',
-            fontSize: '0.9rem',
+            fontSize: 'var(--text-sm)',
             display: 'inline-flex',
             alignItems: 'center',
             minHeight: 44,
@@ -50,11 +50,13 @@ export default function PrivacyPage() {
         </Link>
       </div>
 
-      <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>{t('privacy.title')}</h1>
+      <h1 style={{ fontSize: 'var(--text-xl)', marginBottom: '1rem' }}>{t('privacy.title')}</h1>
       <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>{t('legal.updated')}</p>
 
       <section style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>{t('privacy.s1.title')}</h2>
+        <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: '0.5rem' }}>
+          {t('privacy.s1.title')}
+        </h2>
         <p>
           {t('privacy.s1.pre')}
           <strong>{t('privacy.s1.strong')}</strong>
@@ -64,7 +66,7 @@ export default function PrivacyPage() {
 
       {SECTIONS.map((section) => (
         <section key={section.title} style={{ marginBottom: '2rem' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '0.5rem' }}>{t(section.title)}</h2>
+          <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: '0.5rem' }}>{t(section.title)}</h2>
           <p>{t(section.body)}</p>
         </section>
       ))}
